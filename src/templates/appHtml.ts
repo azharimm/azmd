@@ -13,6 +13,7 @@ export function renderAppHtml(user: UserSession): string {
   <title>MarkSync Workspace</title>
   <script src="https://cdn.tailwindcss.com"><\/script>
   <script src="https://unpkg.com/lucide@latest"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -252,46 +253,22 @@ export function renderAppHtml(user: UserSession): string {
       parent: document.getElementById('cm-editor'),
     });
 
-    // ── Markdown Preview (lightweight renderer) ────────────────────────────────
-    function escapeHtml(s) {
-      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    }
+    // ── Markdown Preview (via marked) ──────────────────────────────────────────
     function renderPreview(md) {
       const el = document.getElementById('md-preview-content');
       if (!el) return;
-      // Extract fenced code blocks first
-      const blocks = [];
-      const safe = md.replace(/\`\`\`([\w]*)\n?([\s\S]*?)\`\`\`/g, (_, lang, code) => {
-        blocks.push('<pre><code>' + escapeHtml(code) + '<\/code><\/pre>');
-        return '@@CODEBLOCK_' + (blocks.length - 1) + '@@';
-      });
-      let html = escapeHtml(safe)
-        .replace(/^######\s+(.+)$/gm,'<h6>$1<\/h6>')
-        .replace(/^#####\s+(.+)$/gm,'<h5>$1<\/h5>')
-        .replace(/^####\s+(.+)$/gm,'<h4>$1<\/h4>')
-        .replace(/^###\s+(.+)$/gm,'<h3>$1<\/h3>')
-        .replace(/^##\s+(.+)$/gm,'<h2>$1<\/h2>')
-        .replace(/^#\s+(.+)$/gm,'<h1>$1<\/h1>')
-        .replace(/\*\*(.+?)\*\*/g,'<strong>$1<\/strong>')
-        .replace(/\*(.+?)\*/g,'<em>$1<\/em>')
-        .replace(/\`([^\`]+)\`/g,'<code>$1<\/code>')
-        .replace(/^---$/gm,'<hr>')
-        .replace(/^\s*[-*+]\s+(.+)$/gm,'<li>$1<\/li>')
-        .replace(/(<li>[\s\S]*?<\/li>\n?)+/g, m => '<ul>' + m + '<\/ul>')
-        .replace(/^\d+\.\s+(.+)$/gm,'<li>$1<\/li>')
-        .replace(/^&gt;\s+(.+)$/gm,'<blockquote>$1<\/blockquote>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank">$1<\/a>')
-        .replace(/\n\n+/g,'<\/p><p>')
-        .replace(/\n/g,'<br>');
-      // Restore code blocks (unescaped)
-      html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => blocks[parseInt(i)]);
-      el.innerHTML = '<p>' + html + '<\/p>';
+      if (window.marked && typeof window.marked.parse === 'function') {
+        el.innerHTML = window.marked.parse(md || '');
+      } else {
+        el.textContent = md || '';
+      }
     }
 
     function updateWordCount(text) {
-      const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+      const trimmed = (text || '').trim();
+      const words = trimmed === '' ? 0 : trimmed.split(/\\s+/).length;
       const el = document.getElementById('char-count');
-      if (el) el.textContent = words + ' words \u2022 ' + text.length + ' chars';
+      if (el) el.textContent = words + ' words • ' + (text || '').length + ' chars';
     }
 
     // ── Autosave ───────────────────────────────────────────────────────────────
