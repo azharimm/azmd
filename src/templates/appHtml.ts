@@ -1066,13 +1066,16 @@ export function renderAppHtml(user: UserSession): string {
         renderDocList();
 
         const paramDocId = new URLSearchParams(window.location.search).get('doc');
-        const allList = [...(allDocs.own || []), ...(allDocs.shared || [])];
-        if (paramDocId && allList.some(d => d.id === paramDocId)) {
-          await openDoc(paramDocId, false);
-        } else if (allDocs.own && allDocs.own.length > 0) {
-          await openDoc(allDocs.own[0].id, true);
-        } else if (allDocs.shared && allDocs.shared.length > 0) {
-          await openDoc(allDocs.shared[0].id, true);
+        let opened = false;
+        if (paramDocId) {
+          opened = await openDoc(paramDocId, false);
+        }
+        if (!opened) {
+          if (allDocs.own && allDocs.own.length > 0) {
+            await openDoc(allDocs.own[0].id, true);
+          } else if (allDocs.shared && allDocs.shared.length > 0) {
+            await openDoc(allDocs.shared[0].id, true);
+          }
         }
       } catch {
         hide('sidebar-docs-loading');
@@ -1091,7 +1094,13 @@ export function renderAppHtml(user: UserSession): string {
     function renderDocList() {
       const own = allDocs.own || [], shared = allDocs.shared || [];
       hide('sidebar-docs-loading');
-      if (own.length + shared.length === 0) { show('sidebar-docs-empty'); setCount(0); return; }
+      if (own.length + shared.length === 0) {
+        show('sidebar-docs-empty');
+        hide('sidebar-docs-list');
+        setCount(0);
+        return;
+      }
+      hide('sidebar-docs-empty');
       const list = document.getElementById('sidebar-docs-list');
       list.innerHTML = '';
       const addSection = (items, label, isShared) => {
@@ -1249,8 +1258,8 @@ export function renderAppHtml(user: UserSession): string {
 
     // ── Open / Create ──────────────────────────────────────────────────────────
     async function openDoc(id, push = true) {
-      if (!id) return;
-      if (id === activeDocId) return;
+      if (!id) return false;
+      if (id === activeDocId) return true;
 
       loadingDocId = id;
       setSyncStatus('Connecting...');
@@ -1269,9 +1278,24 @@ export function renderAppHtml(user: UserSession): string {
         const doc = await res.json();
 
         // Stale response check
-        if (loadingDocId !== id) return;
+        if (loadingDocId !== id) return false;
 
         activeDocId = id;
+
+        // Ensure doc appears in the sidebar lists
+        const inOwn = (allDocs.own || []).some(d => d.id === id);
+        const inShared = (allDocs.shared || []).some(d => d.id === id);
+        if (!inOwn && !inShared) {
+          if (!allDocs.shared) allDocs.shared = [];
+          allDocs.shared.unshift({
+            id: doc.id,
+            title: doc.title || 'Untitled',
+            word_count: doc.word_count || 0,
+            char_count: doc.char_count || 0,
+            updated_at: doc.updated_at || Math.floor(Date.now() / 1000),
+            role: 'editor',
+          });
+        }
 
         document.getElementById('header-doc-title').textContent = doc.title || 'Untitled';
         document.title = (doc.title || 'Untitled') + ' — MarkSync';
@@ -1282,11 +1306,13 @@ export function renderAppHtml(user: UserSession): string {
         if (window.innerWidth < 768) {
           window.toggleSidebar(false);
         }
+        return true;
       } catch {
         if (loadingDocId === id) {
           setSyncStatus('Error');
           showToast('Failed to load document');
         }
+        return false;
       }
     }
 

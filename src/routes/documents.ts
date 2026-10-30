@@ -106,13 +106,22 @@ docs.get('/:id', async (c) => {
 
   if (!doc) return c.json({ error: 'Not found' }, 404);
 
-  // Access check: owner, or shared, or public
+  // Access check: owner, or shared, or public. Auto-grant link access for authenticated users
   if (doc.owner_id !== user.userId && !doc.is_public) {
-    const share = await db
+    let share = await db
       .prepare(`SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?`)
       .bind(docId, user.userId)
       .first();
-    if (!share) return c.json({ error: 'Forbidden' }, 403);
+    if (!share) {
+      await ensureUser(db, user);
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO document_shares (id, doc_id, user_id, role)
+           VALUES (?, ?, ?, 'editor')`
+        )
+        .bind(crypto.randomUUID(), docId, user.userId)
+        .run();
+    }
   }
 
   return c.json(doc);
@@ -133,11 +142,22 @@ docs.patch('/:id', async (c) => {
   if (!doc) return c.json({ error: 'Not found' }, 404);
 
   if (doc.owner_id !== user.userId) {
-    const share = await db
+    let share = await db
       .prepare(`SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?`)
       .bind(docId, user.userId)
       .first();
-    if (!share || share.role === 'viewer') return c.json({ error: 'Forbidden' }, 403);
+    if (!share) {
+      await ensureUser(db, user);
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO document_shares (id, doc_id, user_id, role)
+           VALUES (?, ?, ?, 'editor')`
+        )
+        .bind(crypto.randomUUID(), docId, user.userId)
+        .run();
+      share = { role: 'editor' };
+    }
+    if (share.role === 'viewer') return c.json({ error: 'Forbidden' }, 403);
   }
 
   const body = await c.req.json().catch(() => ({}));
@@ -205,11 +225,20 @@ docs.get('/:id/ws', async (c) => {
   if (!doc) return c.json({ error: 'Document not found' }, 404);
 
   if (doc.owner_id !== user.userId && !doc.is_public) {
-    const share = await db
+    let share = await db
       .prepare('SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?')
       .bind(docId, user.userId)
       .first();
-    if (!share) return c.json({ error: 'Forbidden' }, 403);
+    if (!share) {
+      await ensureUser(db, user);
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO document_shares (id, doc_id, user_id, role)
+           VALUES (?, ?, ?, 'editor')`
+        )
+        .bind(crypto.randomUUID(), docId, user.userId)
+        .run();
+    }
   }
 
   const doNamespace = (c.env as any).DOCUMENT_ROOM;
