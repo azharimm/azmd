@@ -372,14 +372,16 @@ export function renderAppHtml(user: UserSession): string {
       const div = document.createElement('div');
       div.className = 'flex items-center justify-between px-2.5 py-2 rounded-lg cursor-pointer transition-colors ' +
         (isActive ? 'bg-brand-500/10 border border-brand-500/20 text-brand-300' : 'hover:bg-slate-800 text-slate-300');
-      div.onclick = () => openDoc(doc.id);
-      div.innerHTML = `
-        <div class="flex items-center gap-2 min-w-0">
-          <i data-lucide="${isShared ? 'users' : 'file-text'}" class="size-3.5 ${isShared ? 'text-violet-400' : (isActive ? 'text-brand-400' : 'text-slate-400')} shrink-0"></i>
-          <span class="truncate font-medium">${doc.title || 'Untitled'}</span>
-        </div>
-        <span class="text-[10px] text-slate-500 shrink-0">${relTime(doc.updated_at)}</span>
-      `;
+      div.onclick = function() { openDoc(doc.id); };
+      const iconName = isShared ? 'users' : 'file-text';
+      const iconColor = isShared ? 'text-violet-400' : (isActive ? 'text-brand-400' : 'text-slate-400');
+      const title = doc.title || 'Untitled';
+      const time = relTime(doc.updated_at);
+      div.innerHTML = '<div class="flex items-center gap-2 min-w-0">' +
+        '<i data-lucide="' + iconName + '" class="size-3.5 ' + iconColor + ' shrink-0"></i>' +
+        '<span class="truncate font-medium">' + title + '</span>' +
+        '</div>' +
+        '<span class="text-[10px] text-slate-500 shrink-0">' + time + '</span>';
       return div;
     }
 
