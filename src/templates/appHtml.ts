@@ -246,52 +246,55 @@ export function renderAppHtml(user: UserSession): string {
       color: #0f172a;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
     }
+    body.theme-light #sidebar-backdrop {
+      background-color: rgba(15, 23, 42, 0.4) !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
 
   <!-- TOP NAV -->
-  <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 select-none">
-    <div class="flex items-center gap-3 min-w-0">
-      <button onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+  <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-30 select-none">
+    <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+      <button onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
         <i data-lucide="panel-left" class="size-4"></i>
       </button>
-      <a href="/" class="flex items-center gap-2 text-slate-200 hover:text-white group">
+      <a href="/" class="flex items-center gap-2 text-slate-200 hover:text-white group shrink-0">
         <img src="/marksync-logo.svg" class="size-7 shrink-0" alt="MarkSync" />
         <span class="font-extrabold text-sm tracking-tight hidden md:inline">MarkSync</span>
       </a>
-      <div class="h-4 w-px bg-slate-800 hidden sm:block"></div>
+      <div class="h-4 w-px bg-slate-800 hidden sm:block shrink-0"></div>
       <!-- View layout toggle -->
-      <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-semibold">
+      <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-semibold shrink-0">
         <button id="view-raw"     onclick="setLayout('raw')"     class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Raw</button>
-        <button id="view-split"   onclick="setLayout('split')"   class="px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn">Split</button>
+        <button id="view-split"   onclick="setLayout('split')"   class="hidden sm:inline-block px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn">Split</button>
         <button id="view-preview" onclick="setLayout('preview')" class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Preview</button>
       </div>
-      <div class="h-4 w-px bg-slate-800 hidden sm:block"></div>
+      <div class="h-4 w-px bg-slate-800 hidden md:block shrink-0"></div>
       <!-- Active doc title -->
-      <div class="flex items-center gap-2 min-w-0">
-        <div id="header-title-display" class="group flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-800/80 px-2 py-1 rounded-md cursor-pointer max-w-[240px] truncate transition-colors" onclick="startInlineRename()">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <div id="header-title-display" class="group flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-800/80 px-1.5 sm:px-2 py-1 rounded-md cursor-pointer max-w-[100px] xs:max-w-[130px] sm:max-w-[200px] md:max-w-[240px] truncate transition-colors" onclick="startInlineRename()">
           <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
-          <span id="header-doc-title">—</span>
+          <span id="header-doc-title" class="truncate">—</span>
           <i data-lucide="pencil" class="size-3 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0"></i>
         </div>
         <div id="header-title-edit" class="hidden flex items-center gap-1.5">
           <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
           <input id="header-doc-input" type="text"
-            class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-mono font-semibold outline-none w-44 sm:w-60 transition-all shadow-inner"
+            class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-mono font-semibold outline-none w-24 xs:w-32 sm:w-44 md:w-60 transition-all shadow-inner"
             placeholder="Document title..." />
         </div>
-        <div class="hidden lg:flex items-center gap-1 text-[11px] text-slate-400">
+        <div class="hidden lg:flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
           <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
           <span id="sync-status-text">—</span>
         </div>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all" title="Toggle theme">
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Toggle theme">
         <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
       </button>
-      <div class="relative">
+      <div class="relative shrink-0">
         <button onclick="toggleGoogleMenu()" class="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-slate-700 transition-all">
           ${avatarHtml}
         </button>
@@ -309,14 +312,20 @@ export function renderAppHtml(user: UserSession): string {
   </header>
 
   <!-- WORKSPACE -->
-  <div class="flex-1 flex overflow-hidden">
+  <div class="flex-1 flex overflow-hidden relative">
 
-    <!-- LEFT SIDEBAR -->
-    <aside id="doc-sidebar" class="w-64 border-r border-slate-800 bg-slate-900/60 flex flex-col shrink-0 text-xs select-none">
-      <div class="p-3 border-b border-slate-800">
-        <button id="new-doc-btn" onclick="createNewDoc()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2 transition-all border border-slate-700/60">
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs md:hidden transition-opacity"></div>
+
+    <!-- LEFT SIDEBAR (Desktop static, Mobile Off-canvas Drawer) -->
+    <aside id="doc-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full md:translate-x-0 md:static md:w-64 border-r border-slate-800 bg-slate-900 md:bg-slate-900/60 flex flex-col shrink-0 text-xs select-none transition-transform duration-200 shadow-2xl md:shadow-none">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between gap-2">
+        <button id="new-doc-btn" onclick="createNewDoc()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2 transition-all border border-slate-700/60">
           <i data-lucide="plus" class="size-4 text-brand-400"></i>
           <span>New Document (.md)</span>
+        </button>
+        <button onclick="toggleSidebar(false)" class="p-2 rounded-lg text-slate-400 hover:text-white md:hidden" title="Close sidebar">
+          <i data-lucide="x" class="size-4"></i>
         </button>
       </div>
       <div class="flex-1 overflow-y-auto p-2 custom-scrollbar">
@@ -362,7 +371,7 @@ export function renderAppHtml(user: UserSession): string {
             <span class="size-1 rounded-full bg-slate-700"></span>
             <span class="text-[11px] text-slate-500">UTF-8</span>
           </div>
-          <span id="char-count" class="font-mono text-[11px]">0 words • 0 chars</span>
+          <span id="char-count" class="font-mono text-[11px]">0 words</span>
         </div>
         <div id="cm-editor" class="flex-1 overflow-hidden"></div>
       </div>
@@ -376,7 +385,7 @@ export function renderAppHtml(user: UserSession): string {
             <span class="text-[10px] text-brand-400 bg-brand-500/10 px-1.5 rounded border border-brand-500/20 font-semibold">Live</span>
           </div>
         </div>
-        <div class="flex-1 overflow-y-auto custom-scrollbar p-6 sm:p-10 w-full">
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 md:p-10 w-full">
           <div id="md-preview-content" class="md-preview text-sm leading-relaxed w-full max-w-4xl mx-auto transition-all"></div>
         </div>
       </div>
@@ -601,9 +610,10 @@ export function renderAppHtml(user: UserSession): string {
 
     function updateWordCount(text) {
       const trimmed = (text || '').trim();
-      const words = trimmed === '' ? 0 : trimmed.split(/\\s+/).length;
+      const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+      const chars = (text || '').length;
       const el = document.getElementById('char-count');
-      if (el) el.textContent = words + ' words • ' + (text || '').length + ' chars';
+      if (el) el.innerHTML = words + ' words<span class="hidden sm:inline"> • ' + chars + ' chars</span>';
     }
 
     // ── Autosave ───────────────────────────────────────────────────────────────
@@ -762,8 +772,9 @@ export function renderAppHtml(user: UserSession): string {
 
       menu.classList.remove('hidden');
       const rect = e.currentTarget.getBoundingClientRect();
-      const top = Math.min(rect.bottom + 4, window.innerHeight - 100);
-      const left = Math.min(rect.left, window.innerWidth - 180);
+      const menuWidth = 176;
+      const top = Math.min(rect.bottom + 4, window.innerHeight - 120);
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - menuWidth - 12);
       menu.style.top = top + 'px';
       menu.style.left = left + 'px';
       lucide.createIcons();
@@ -905,6 +916,9 @@ export function renderAppHtml(user: UserSession): string {
         updateWordCount(doc.content || '');
         setSyncStatus('Synced');
         renderDocList();
+        if (window.innerWidth < 768) {
+          window.toggleSidebar(false);
+        }
       } catch {
         if (loadingDocId === id) {
           setSyncStatus('Error');
@@ -929,6 +943,9 @@ export function renderAppHtml(user: UserSession): string {
         const doc = await res.json();
         allDocs.own.unshift({ id: doc.id, title: doc.title, updated_at: Math.floor(Date.now()/1000) });
         renderDocList();
+        if (window.innerWidth < 768) {
+          window.toggleSidebar(false);
+        }
         await openDoc(doc.id, true);
         showToast('New document created');
       } catch { showToast('Failed to create document'); }
@@ -999,25 +1016,63 @@ export function renderAppHtml(user: UserSession): string {
     }
 
     // ── Layout ─────────────────────────────────────────────────────────────────
+    let currentLayout = 'split';
     window.setLayout = function(mode) {
+      currentLayout = mode;
       const editor = document.getElementById('pane-editor');
       const preview = document.getElementById('pane-preview');
       ['view-raw','view-split','view-preview'].forEach(id => {
         const b = document.getElementById(id);
-        if (b) b.className = 'px-2 py-1 rounded text-slate-400 hover:text-white transition-colors';
+        if (b) {
+          const isSplit = id === 'view-split';
+          b.className = (isSplit ? 'hidden sm:inline-block ' : '') + 'px-2 py-1 rounded text-slate-400 hover:text-white transition-colors';
+        }
       });
       const map = { raw: 'view-raw', split: 'view-split', preview: 'view-preview' };
       const active = document.getElementById(map[mode]);
-      if (active) active.className = 'px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn';
+      if (active) {
+        const isSplit = mode === 'split';
+        active.className = (isSplit ? 'hidden sm:inline-block ' : '') + 'px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn';
+      }
       editor.classList.toggle('hidden', mode === 'preview');
       preview.classList.toggle('hidden', mode === 'raw');
     };
 
-    window.toggleSidebar = () => {
+    window.toggleSidebar = (force) => {
       const s = document.getElementById('doc-sidebar');
-      s.style.display = s.style.display === 'none' ? '' : 'none';
+      const b = document.getElementById('sidebar-backdrop');
+      if (!s) return;
+      const isMobile = window.innerWidth < 768;
+      if (isMobile) {
+        const isCurrentlyOpen = !s.classList.contains('-translate-x-full');
+        const shouldOpen = typeof force === 'boolean' ? force : !isCurrentlyOpen;
+        if (shouldOpen) {
+          s.classList.remove('-translate-x-full');
+          b?.classList.remove('hidden');
+        } else {
+          s.classList.add('-translate-x-full');
+          b?.classList.add('hidden');
+        }
+      } else {
+        const isHidden = s.style.display === 'none';
+        const shouldShow = typeof force === 'boolean' ? force : isHidden;
+        s.style.display = shouldShow ? '' : 'none';
+        s.classList.remove('-translate-x-full');
+        b?.classList.add('hidden');
+      }
     };
     window.toggleGoogleMenu = () => document.getElementById('google-menu').classList.toggle('hidden');
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768) {
+        document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+        document.getElementById('doc-sidebar')?.classList.remove('-translate-x-full');
+      } else {
+        if (window.innerWidth < 640 && currentLayout === 'split') {
+          setLayout('raw');
+        }
+      }
+    });
 
     // ── Theme Management (Dark / Light) ────────────────────────────────────────
     function applyTheme(theme) {
@@ -1092,6 +1147,9 @@ export function renderAppHtml(user: UserSession): string {
     // ── Init ───────────────────────────────────────────────────────────────────
     window.loadDocList = loadDocList;
     window.openDoc = openDoc;
+    if (window.innerWidth < 640) {
+      setLayout('raw');
+    }
     applyTheme(savedTheme);
     lucide.createIcons();
     loadDocList();
