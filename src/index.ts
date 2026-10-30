@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { authRoutes } from './routes/auth.js';
+import { documentRoutes } from './routes/documents.js';
 import { getSession } from './utils/auth.js';
 import { renderLandingHtml } from './templates/landingHtml.js';
 import { renderAppHtml } from './templates/appHtml.js';
@@ -49,14 +50,17 @@ app.get('/api/health', (c) => {
   return c.json({
     status: 'ok',
     name: 'MarkSync.md',
-    phase: 'Phase 1: Landing Page & Google OAuth 2.0',
-    version: '1.0.0',
+    phase: 'Phase 2: D1 Scaffolding, Document CRUD & CodeMirror',
+    version: '2.0.0',
     timestamp: new Date().toISOString(),
   });
 });
 
-// Mount Authentication Routes (/auth/google, /auth/google/callback, /auth/dev-login, /auth/me, /auth/logout)
+// Authentication routes
 app.route('/auth', authRoutes);
+
+// Document CRUD API (auth guarded inside the router)
+app.route('/api/documents', documentRoutes);
 
 // Landing Page
 app.get('/', async (c) => {
@@ -75,7 +79,6 @@ app.get('/app', async (c) => {
 
 const port = parseInt(typeof process !== 'undefined' ? process.env?.PORT || '3001' : '3001', 10);
 
-// Export compatible with both Cloudflare Workers and Bun.serve
 export default {
   port,
   fetch(req: Request, env: any, ctx: any) {
