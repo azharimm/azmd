@@ -536,7 +536,9 @@ export function renderAppHtml(user: UserSession): string {
             placeholder="Document title..." />
         </div>
         <div class="hidden lg:flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
-          <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
+          <span id="sync-icon-wrapper" class="flex items-center">
+            <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
+          </span>
           <span id="sync-status-text">—</span>
         </div>
       </div>
@@ -898,23 +900,25 @@ export function renderAppHtml(user: UserSession): string {
     // ── Sync & Connection Status ───────────────────────────────────────────────
     function setSyncStatus(status) {
       const txt = document.getElementById('sync-status-text');
-      const icon = document.getElementById('sync-icon');
+      const wrapper = document.getElementById('sync-icon-wrapper') || document.getElementById('sync-icon')?.parentElement;
       if (txt) txt.textContent = status;
-      if (icon) {
+      if (wrapper) {
+        let lucideName = 'cloud-check';
+        let cls = 'size-3.5 text-slate-400';
         if (status === 'Connecting...' || status === 'Saving...' || status === 'Loading...') {
-          icon.setAttribute('data-lucide', 'loader-2');
-          icon.className = 'size-3.5 text-amber-400 animate-spin';
+          lucideName = 'loader-2';
+          cls = 'size-3.5 text-amber-400 animate-spin';
         } else if (status === 'Live' || status === 'Synced') {
-          icon.setAttribute('data-lucide', 'cloud-check');
-          icon.className = 'size-3.5 text-emerald-400';
+          lucideName = 'cloud-check';
+          cls = 'size-3.5 text-emerald-400';
         } else if (status === 'Offline' || status === 'Error') {
-          icon.setAttribute('data-lucide', 'cloud-off');
-          icon.className = 'size-3.5 text-rose-400';
-        } else {
-          icon.setAttribute('data-lucide', 'cloud-check');
-          icon.className = 'size-3.5 text-slate-400';
+          lucideName = 'cloud-off';
+          cls = 'size-3.5 text-rose-400';
         }
-        lucide.createIcons();
+        wrapper.innerHTML = '<i data-lucide="' + lucideName + '" class="' + cls + '"></i>';
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
       }
     }
 
