@@ -147,6 +147,10 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     expect(html).toContain('Azhari Muhammad M');
     expect(html).toContain('azhari.marzan@gmail.com');
     expect(html).toContain('/auth/logout');
+    expect(html).toContain('view-dashboard');
+    expect(html).toContain('view-editor');
+    expect(html).toContain('switchMainView');
+    expect(html).toContain('setAppState');
   });
 
   it('GET /auth/logout should clear session cookie and redirect to /?logged_out=1', async () => {
