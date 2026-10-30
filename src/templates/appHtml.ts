@@ -99,9 +99,16 @@ export function renderAppHtml(user: UserSession): string {
       <div class="h-4 w-px bg-slate-800 hidden sm:block"></div>
       <!-- Active doc title -->
       <div class="flex items-center gap-2 min-w-0">
-        <div class="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-800/80 px-2 py-1 rounded-md cursor-pointer max-w-[200px] truncate" onclick="startRenameDoc()">
+        <div id="header-title-display" class="group flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-800/80 px-2 py-1 rounded-md cursor-pointer max-w-[240px] truncate transition-colors" onclick="startInlineRename()">
           <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
           <span id="header-doc-title">—</span>
+          <i data-lucide="pencil" class="size-3 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0"></i>
+        </div>
+        <div id="header-title-edit" class="hidden flex items-center gap-1.5">
+          <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
+          <input id="header-doc-input" type="text"
+            class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-mono font-semibold outline-none w-44 sm:w-60 transition-all shadow-inner"
+            placeholder="Document title..." />
         </div>
         <div class="hidden lg:flex items-center gap-1 text-[11px] text-slate-400">
           <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
@@ -198,7 +205,9 @@ export function renderAppHtml(user: UserSession): string {
             <span class="text-[10px] text-brand-400 bg-brand-500/10 px-1.5 rounded border border-brand-500/20 font-semibold">Live</span>
           </div>
         </div>
-        <div id="md-preview-content" class="flex-1 overflow-y-auto p-6 sm:p-8 custom-scrollbar md-preview text-sm leading-relaxed max-w-3xl"></div>
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-6 sm:p-10 w-full">
+          <div id="md-preview-content" class="md-preview text-sm leading-relaxed w-full max-w-4xl mx-auto transition-all"></div>
+        </div>
       </div>
 
     </main>
@@ -209,6 +218,38 @@ export function renderAppHtml(user: UserSession): string {
     <div class="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
       <i data-lucide="check-circle" class="size-3.5 text-brand-400"></i>
       <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <!-- CONTEXT MENU FOR DOC ITEMS -->
+  <div id="doc-context-menu" class="hidden fixed z-50 w-44 rounded-xl border border-slate-700 bg-slate-900/95 backdrop-blur-md shadow-2xl p-1 text-xs text-slate-200">
+    <button id="ctx-rename-btn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+      <i data-lucide="pencil" class="size-3.5 text-slate-400"></i>
+      <span>Rename</span>
+    </button>
+    <button id="ctx-delete-btn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 transition-colors">
+      <i data-lucide="trash-2" class="size-3.5"></i>
+      <span>Delete Document</span>
+    </button>
+  </div>
+
+  <!-- DELETE CONFIRMATION MODAL -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="size-9 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
+          <i data-lucide="trash-2" class="size-4"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white">Hapus dokumen?</h3>
+          <p class="text-[11px] text-slate-400">Tindakan ini tidak dapat dibatalkan.</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-300">Dokumen <span id="delete-modal-doc-title" class="font-semibold text-white"></span> akan dihapus permanen.</p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button onclick="closeDeleteModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">Batal</button>
+        <button id="confirm-delete-btn" onclick="confirmDeleteDoc()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors shadow-sm">Hapus</button>
+      </div>
     </div>
   </div>
 
@@ -302,7 +343,10 @@ export function renderAppHtml(user: UserSession): string {
       } catch { setSyncStatus('Error'); }
     }
 
-    // ── Document List ──────────────────────────────────────────────────────────
+    // ── Document List & Selection ──────────────────────────────────────────────
+    let contextMenuDoc = null;
+    let pendingDeleteDocId = null;
+
     async function loadDocList() {
       show('sidebar-docs-loading');
       hide('sidebar-docs-list'); hide('sidebar-docs-empty'); hide('sidebar-docs-error');
@@ -311,6 +355,16 @@ export function renderAppHtml(user: UserSession): string {
         if (!res.ok) throw new Error();
         allDocs = await res.json();
         renderDocList();
+
+        const paramDocId = new URLSearchParams(window.location.search).get('doc');
+        const allList = [...(allDocs.own || []), ...(allDocs.shared || [])];
+        if (paramDocId && allList.some(d => d.id === paramDocId)) {
+          await openDoc(paramDocId, false);
+        } else if (allDocs.own && allDocs.own.length > 0) {
+          await openDoc(allDocs.own[0].id, true);
+        } else if (allDocs.shared && allDocs.shared.length > 0) {
+          await openDoc(allDocs.shared[0].id, true);
+        }
       } catch {
         hide('sidebar-docs-loading');
         show('sidebar-docs-error');
@@ -347,24 +401,140 @@ export function renderAppHtml(user: UserSession): string {
     function makeItem(doc, isShared) {
       const isActive = doc.id === activeDocId;
       const div = document.createElement('div');
-      div.className = 'flex items-center justify-between px-2.5 py-2 rounded-lg cursor-pointer transition-colors ' +
+      div.className = 'group relative flex items-center justify-between px-2.5 py-2 rounded-lg cursor-pointer transition-colors ' +
         (isActive ? 'bg-brand-500/10 border border-brand-500/20 text-brand-300' : 'hover:bg-slate-800 text-slate-300');
-      div.onclick = function() { openDoc(doc.id); };
+      div.onclick = function() { openDoc(doc.id, true); };
       const iconName = isShared ? 'users' : 'file-text';
       const iconColor = isShared ? 'text-violet-400' : (isActive ? 'text-brand-400' : 'text-slate-400');
       const title = doc.title || 'Untitled';
       const time = relTime(doc.updated_at);
-      div.innerHTML = '<div class="flex items-center gap-2 min-w-0">' +
+      div.innerHTML = '<div class="flex items-center gap-2 min-w-0 pr-1">' +
         '<i data-lucide="' + iconName + '" class="size-3.5 ' + iconColor + ' shrink-0"></i>' +
         '<span class="truncate font-medium">' + title + '</span>' +
         '</div>' +
-        '<span class="text-[10px] text-slate-500 shrink-0">' + time + '</span>';
+        '<div class="flex items-center shrink-0">' +
+        '<span class="text-[10px] text-slate-500 group-hover:hidden">' + time + '</span>' +
+        '<button class="dots-btn hidden group-hover:flex size-6 items-center justify-center rounded-md hover:bg-slate-700 text-slate-400 hover:text-white transition-colors" title="Options">' +
+        '<i data-lucide="more-vertical" class="size-3.5"></i>' +
+        '</button>' +
+        '</div>';
+
+      const dotsBtn = div.querySelector('.dots-btn');
+      if (dotsBtn) {
+        dotsBtn.onclick = function(e) {
+          e.stopPropagation();
+          openContextMenu(e, doc, isShared);
+        };
+      }
       return div;
     }
 
+    // ── Context Menu (3-Dots) ──────────────────────────────────────────────────
+    function openContextMenu(e, doc, isShared) {
+      contextMenuDoc = doc;
+      const menu = document.getElementById('doc-context-menu');
+      const deleteBtn = document.getElementById('ctx-delete-btn');
+      if (deleteBtn) deleteBtn.style.display = isShared ? 'none' : '';
+
+      menu.classList.remove('hidden');
+      const rect = e.currentTarget.getBoundingClientRect();
+      const top = Math.min(rect.bottom + 4, window.innerHeight - 100);
+      const left = Math.min(rect.left, window.innerWidth - 180);
+      menu.style.top = top + 'px';
+      menu.style.left = left + 'px';
+      lucide.createIcons();
+    }
+
+    function closeContextMenu() {
+      document.getElementById('doc-context-menu')?.classList.add('hidden');
+      contextMenuDoc = null;
+    }
+
+    document.getElementById('ctx-rename-btn').onclick = function(e) {
+      e.stopPropagation();
+      if (!contextMenuDoc) return;
+      const doc = contextMenuDoc;
+      closeContextMenu();
+      if (activeDocId !== doc.id) {
+        openDoc(doc.id, true).then(() => startInlineRename());
+      } else {
+        startInlineRename();
+      }
+    };
+
+    document.getElementById('ctx-delete-btn').onclick = function(e) {
+      e.stopPropagation();
+      if (!contextMenuDoc) return;
+      const doc = contextMenuDoc;
+      closeContextMenu();
+      promptDeleteDoc(doc.id, doc.title || 'Untitled');
+    };
+
+    // ── Delete Confirmation Modal ──────────────────────────────────────────────
+    window.promptDeleteDoc = function(id, title) {
+      pendingDeleteDocId = id;
+      document.getElementById('delete-modal-doc-title').textContent = '"' + title + '"';
+      show('delete-modal');
+      lucide.createIcons();
+    };
+
+    window.closeDeleteModal = function() {
+      hide('delete-modal');
+      pendingDeleteDocId = null;
+    };
+
+    window.confirmDeleteDoc = async function() {
+      if (!pendingDeleteDocId) return;
+      const idToDelete = pendingDeleteDocId;
+      const btn = document.getElementById('confirm-delete-btn');
+      btn.disabled = true;
+      btn.textContent = 'Menghapus...';
+      try {
+        const res = await fetch('/api/documents/' + idToDelete, { method: 'DELETE' });
+        if (!res.ok) throw new Error();
+        allDocs.own = (allDocs.own || []).filter(d => d.id !== idToDelete);
+        allDocs.shared = (allDocs.shared || []).filter(d => d.id !== idToDelete);
+
+        closeDeleteModal();
+        showToast('Dokumen berhasil dihapus');
+        renderDocList();
+
+        if (activeDocId === idToDelete) {
+          if (allDocs.own && allDocs.own.length > 0) {
+            await openDoc(allDocs.own[0].id, true);
+          } else if (allDocs.shared && allDocs.shared.length > 0) {
+            await openDoc(allDocs.shared[0].id, true);
+          } else {
+            activeDocId = null;
+            view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '' } });
+            document.getElementById('header-doc-title').textContent = '—';
+            document.title = 'MarkSync Workspace';
+            renderPreview('');
+            updateWordCount('');
+            setSyncStatus('—');
+            const url = new URL(window.location);
+            url.searchParams.delete('doc');
+            window.history.pushState({}, '', url.toString());
+          }
+        }
+      } catch {
+        showToast('Gagal menghapus dokumen');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Hapus';
+      }
+    };
+
     // ── Open / Create ──────────────────────────────────────────────────────────
-    async function openDoc(id) {
+    async function openDoc(id, push = true) {
       activeDocId = id;
+      if (push) {
+        const url = new URL(window.location);
+        if (url.searchParams.get('doc') !== id) {
+          url.searchParams.set('doc', id);
+          window.history.pushState({ docId: id }, '', url.toString());
+        }
+      }
       setSyncStatus('Loading...');
       try {
         const res = await fetch('/api/documents/' + id);
@@ -391,29 +561,74 @@ export function renderAppHtml(user: UserSession): string {
         const doc = await res.json();
         allDocs.own.unshift({ id: doc.id, title: doc.title, updated_at: Math.floor(Date.now()/1000) });
         renderDocList();
-        await openDoc(doc.id);
+        await openDoc(doc.id, true);
         showToast('New document created');
       } catch { showToast('Failed to create document'); }
     };
 
-    window.startRenameDoc = async function() {
+    // ── Inline Title Editing ───────────────────────────────────────────────────
+    window.startInlineRename = function() {
       if (!activeDocId) return;
-      const cur = document.getElementById('header-doc-title').textContent;
-      const next = prompt('Rename document:', cur);
-      if (next && next !== cur) {
+      const display = document.getElementById('header-title-display');
+      const edit = document.getElementById('header-title-edit');
+      const input = document.getElementById('header-doc-input');
+      const currentTitle = document.getElementById('header-doc-title').textContent || '';
+      input.value = currentTitle === '—' ? '' : currentTitle;
+      display.classList.add('hidden');
+      edit.classList.remove('hidden');
+      input.focus();
+      input.select();
+    };
+
+    window.finishInlineRename = async function(save = true) {
+      const display = document.getElementById('header-title-display');
+      const edit = document.getElementById('header-title-edit');
+      const input = document.getElementById('header-doc-input');
+      if (edit.classList.contains('hidden')) return;
+
+      const oldTitle = document.getElementById('header-doc-title').textContent || '';
+      const newTitle = input.value.trim();
+
+      edit.classList.add('hidden');
+      display.classList.remove('hidden');
+
+      if (!save || !newTitle || newTitle === oldTitle || !activeDocId) {
+        return;
+      }
+
+      document.getElementById('header-doc-title').textContent = newTitle;
+      document.title = newTitle + ' — MarkSync';
+      const d = (allDocs.own || []).find(x => x.id === activeDocId);
+      if (d) d.title = newTitle;
+      renderDocList();
+
+      try {
         await fetch('/api/documents/' + activeDocId, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: next }),
+          body: JSON.stringify({ title: newTitle }),
         });
-        document.getElementById('header-doc-title').textContent = next;
-        document.title = next + ' — MarkSync';
-        const d = allDocs.own.find(x => x.id === activeDocId);
-        if (d) d.title = next;
-        renderDocList();
         showToast('Renamed');
+      } catch {
+        showToast('Failed to rename');
       }
     };
+
+    const headerInput = document.getElementById('header-doc-input');
+    if (headerInput) {
+      headerInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finishInlineRename(true);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          finishInlineRename(false);
+        }
+      });
+      headerInput.addEventListener('blur', () => {
+        finishInlineRename(true);
+      });
+    }
 
     // ── Layout ─────────────────────────────────────────────────────────────────
     window.setLayout = function(mode) {
@@ -445,6 +660,27 @@ export function renderAppHtml(user: UserSession): string {
       clearTimeout(toastT);
       toastT = setTimeout(() => hide('toast'), 3000);
     };
+
+    // ── Global Dismiss Listeners & Popstate ────────────────────────────────────
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#doc-context-menu') && !e.target.closest('.dots-btn')) {
+        closeContextMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeContextMenu();
+        closeDeleteModal();
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      const docId = new URLSearchParams(window.location.search).get('doc');
+      if (docId && docId !== activeDocId) {
+        openDoc(docId, false);
+      }
+    });
 
     // ── DOM helpers ────────────────────────────────────────────────────────────
     function show(id) { document.getElementById(id)?.classList.remove('hidden'); }
