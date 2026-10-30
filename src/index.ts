@@ -1,0 +1,84 @@
+import { Hono } from 'hono';
+import { authRoutes } from './routes/auth.js';
+import { getSession } from './utils/auth.js';
+import { renderLandingHtml } from './templates/landingHtml.js';
+import { renderAppHtml } from './templates/appHtml.js';
+
+export const app = new Hono();
+
+// Static Logo SVG endpoint
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <linearGradient id="marksync-grad-primary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="50%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="marksync-grad-accent" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <filter id="marksync-shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#059669" flood-opacity="0.25" />
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#marksync-grad-primary)" filter="url(#marksync-shadow)" />
+  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" stroke="#34d399" stroke-width="1.5" stroke-opacity="0.3" fill="none" />
+  <path d="M12 14C12 12.8954 12.8954 12 14 12H30L36 18V34C36 35.1046 35.1046 36 34 36H14C12.8954 36 12 35.1046 12 34V14Z" fill="#064e3b" fill-opacity="0.45" />
+  <path d="M15 32V20L20.5 25.5L24 22L27.5 25.5L33 20V32" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="24" cy="14" r="2.75" fill="url(#marksync-grad-accent)" stroke="#ffffff" stroke-width="1.5" />
+  <path d="M21 34H27M27 34L25 32M27 34L25 36" stroke="url(#marksync-grad-accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+</svg>`;
+
+app.get('/marksync-logo.svg', (c) => {
+  return c.body(LOGO_SVG, 200, {
+    'Content-Type': 'image/svg+xml',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
+app.get('/logo.svg', (c) => {
+  return c.body(LOGO_SVG, 200, {
+    'Content-Type': 'image/svg+xml',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
+// Health check endpoint
+app.get('/api/health', (c) => {
+  return c.json({
+    status: 'ok',
+    name: 'MarkSync.md',
+    phase: 'Phase 1: Landing Page & Google OAuth 2.0',
+    version: '1.0.0',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Mount Authentication Routes (/auth/google, /auth/google/callback, /auth/dev-login, /auth/me, /auth/logout)
+app.route('/auth', authRoutes);
+
+// Landing Page
+app.get('/', async (c) => {
+  const user = await getSession(c);
+  return c.html(renderLandingHtml(user));
+});
+
+// Workspace Studio (Protected Route)
+app.get('/app', async (c) => {
+  const user = await getSession(c);
+  if (!user) {
+    return c.redirect('/?login=required');
+  }
+  return c.html(renderAppHtml(user));
+});
+
+const port = parseInt(typeof process !== 'undefined' ? process.env?.PORT || '3001' : '3001', 10);
+
+// Export compatible with both Cloudflare Workers and Bun.serve
+export default {
+  port,
+  fetch(req: Request, env: any, ctx: any) {
+    return app.fetch(req, env, ctx);
+  },
+};
