@@ -57,6 +57,13 @@ app.get('/logo.svg', (c) => {
   });
 });
 
+app.get('/favicon.ico', (c) => {
+  return c.body(LOGO_SVG, 200, {
+    'Content-Type': 'image/svg+xml',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
 // Health check endpoint
 app.get('/api/health', (c) => {
   return c.json({

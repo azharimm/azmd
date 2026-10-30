@@ -1304,22 +1304,6 @@ export function renderAppHtml(user: UserSession): string {
         showToast('New document created');
       } catch { showToast('Failed to create document'); }
     };
-        const res = await fetch('/api/documents', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: 'Untitled', content: '' }),
-        });
-        if (!res.ok) throw new Error();
-        const doc = await res.json();
-        allDocs.own.unshift({ id: doc.id, title: doc.title, updated_at: Math.floor(Date.now()/1000) });
-        renderDocList();
-        if (window.innerWidth < 768) {
-          window.toggleSidebar(false);
-        }
-        await openDoc(doc.id, true);
-        showToast('New document created');
-      } catch { showToast('Failed to create document'); }
-    };
 
     // ── Inline Title Editing ───────────────────────────────────────────────────
     window.startInlineRename = function() {

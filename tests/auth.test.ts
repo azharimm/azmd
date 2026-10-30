@@ -149,6 +149,13 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     expect(html).toContain('collab-presence');
     expect(html).toContain('/assets/collab.bundle.js');
     expect(html).toContain('doc-sidebar');
+
+    // Ensure the embedded client-side script has zero syntax errors
+    const match = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+    expect(match).not.toBeNull();
+    const script = match![1] as string;
+    const transpiler = new Bun.Transpiler({ loader: 'js' });
+    expect(() => transpiler.transformSync(script)).not.toThrow();
   });
 
   it('GET /auth/logout should clear session cookie and redirect to /?logged_out=1', async () => {
