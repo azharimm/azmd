@@ -263,8 +263,12 @@ export function renderAppHtml(user: UserSession): string {
 
     // ── State ──────────────────────────────────────────────────────────────────
     let activeDocId = null;
+    let loadingDocId = null;
     let allDocs = { own: [], shared: [] };
     let saveTimer = null;
+    let pendingSaveDocId = null;
+    let pendingSaveContent = null;
+    let isProgrammaticChange = false;
 
     // ── CodeMirror Setup ───────────────────────────────────────────────────────
     const updateListener = EditorView.updateListener.of((update) => {
@@ -272,7 +276,9 @@ export function renderAppHtml(user: UserSession): string {
         const text = view.state.doc.toString();
         renderPreview(text);
         updateWordCount(text);
-        scheduleAutosave();
+        if (!isProgrammaticChange && activeDocId) {
+          scheduleAutosave(activeDocId, text);
+        }
       }
     });
 
@@ -323,24 +329,42 @@ export function renderAppHtml(user: UserSession): string {
       }
     }
 
-    function scheduleAutosave() {
-      if (!activeDocId) return;
+    function scheduleAutosave(docId, content) {
+      if (!docId) return;
+      pendingSaveDocId = docId;
+      pendingSaveContent = content;
       setSyncStatus('Unsaved');
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(saveDoc, 1500);
+      saveTimer = setTimeout(flushPendingSave, 1200);
     }
 
-    async function saveDoc() {
-      if (!activeDocId) return;
-      setSyncStatus('Saving...');
+    async function flushPendingSave() {
+      if (!pendingSaveDocId) return;
+      const docId = pendingSaveDocId;
+      const content = pendingSaveContent;
+      pendingSaveDocId = null;
+      pendingSaveContent = null;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+
+      if (activeDocId === docId) {
+        setSyncStatus('Saving...');
+      }
+
       try {
-        await fetch('/api/documents/' + activeDocId, {
+        await fetch('/api/documents/' + docId, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content: view.state.doc.toString() }),
+          body: JSON.stringify({ content }),
         });
-        setSyncStatus('Synced');
-      } catch { setSyncStatus('Error'); }
+        if (activeDocId === docId) {
+          setSyncStatus('Synced');
+        }
+      } catch {
+        if (activeDocId === docId) {
+          setSyncStatus('Error');
+        }
+      }
     }
 
     // ── Document List & Selection ──────────────────────────────────────────────
@@ -486,6 +510,12 @@ export function renderAppHtml(user: UserSession): string {
     window.confirmDeleteDoc = async function() {
       if (!pendingDeleteDocId) return;
       const idToDelete = pendingDeleteDocId;
+      if (pendingSaveDocId === idToDelete) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        pendingSaveDocId = null;
+        pendingSaveContent = null;
+      }
       const btn = document.getElementById('confirm-delete-btn');
       btn.disabled = true;
       btn.textContent = 'Menghapus...';
@@ -506,7 +536,12 @@ export function renderAppHtml(user: UserSession): string {
             await openDoc(allDocs.shared[0].id, true);
           } else {
             activeDocId = null;
-            view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '' } });
+            isProgrammaticChange = true;
+            try {
+              view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '' } });
+            } finally {
+              isProgrammaticChange = false;
+            }
             document.getElementById('header-doc-title').textContent = '—';
             document.title = 'MarkSync Workspace';
             renderPreview('');
@@ -527,7 +562,17 @@ export function renderAppHtml(user: UserSession): string {
 
     // ── Open / Create ──────────────────────────────────────────────────────────
     async function openDoc(id, push = true) {
-      activeDocId = id;
+      if (!id) return;
+      if (id === activeDocId && !saveTimer && !pendingSaveDocId) return;
+
+      // 1. Flush any pending autosave from previous document first
+      if (saveTimer || pendingSaveDocId) {
+        await flushPendingSave();
+      }
+
+      loadingDocId = id;
+      setSyncStatus('Loading...');
+
       if (push) {
         const url = new URL(window.location);
         if (url.searchParams.get('doc') !== id) {
@@ -535,27 +580,50 @@ export function renderAppHtml(user: UserSession): string {
           window.history.pushState({ docId: id }, '', url.toString());
         }
       }
-      setSyncStatus('Loading...');
+
       try {
         const res = await fetch('/api/documents/' + id);
         if (!res.ok) throw new Error();
         const doc = await res.json();
-        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: doc.content || '' } });
+
+        // Stale response check
+        if (loadingDocId !== id) return;
+
+        activeDocId = id;
+
+        // Apply new content with programmatic guard so updateListener won't trigger autosave
+        isProgrammaticChange = true;
+        try {
+          view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: doc.content || '' } });
+        } finally {
+          isProgrammaticChange = false;
+        }
+
         document.getElementById('header-doc-title').textContent = doc.title || 'Untitled';
         document.title = (doc.title || 'Untitled') + ' — MarkSync';
         renderPreview(doc.content || '');
         updateWordCount(doc.content || '');
         setSyncStatus('Synced');
         renderDocList();
-      } catch { setSyncStatus('Error'); showToast('Failed to load document'); }
+      } catch {
+        if (loadingDocId === id) {
+          setSyncStatus('Error');
+          showToast('Failed to load document');
+        }
+      }
     }
 
     window.createNewDoc = async function() {
+      // Flush pending save from previous document if any
+      if (saveTimer || pendingSaveDocId) {
+        await flushPendingSave();
+      }
+
       try {
         const res = await fetch('/api/documents', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: 'Untitled' }),
+          body: JSON.stringify({ title: 'Untitled', content: '' }),
         });
         if (!res.ok) throw new Error();
         const doc = await res.json();
