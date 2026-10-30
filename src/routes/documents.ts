@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { getSession, type UserSession } from '../utils/auth.js';
 import type { D1Database } from '@cloudflare/workers-types';
 
-type Env = { DB: D1Database };
+type Env = { DB: D1Database; DOCUMENT_ROOM: any };
 type Variables = { user: UserSession };
 
 const docs = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -188,6 +188,36 @@ docs.delete('/:id', async (c) => {
 
   await db.prepare(`DELETE FROM documents WHERE id = ?`).bind(docId).run();
   return c.json({ ok: true });
+});
+
+// ─── GET /api/documents/:id/ws  — Real-time collaboration WebSocket ───────────
+docs.get('/:id/ws', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare('SELECT owner_id, is_public FROM documents WHERE id = ?')
+    .bind(docId)
+    .first<any>();
+
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  if (doc.owner_id !== user.userId && !doc.is_public) {
+    const share = await db
+      .prepare('SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?')
+      .bind(docId, user.userId)
+      .first();
+    if (!share) return c.json({ error: 'Forbidden' }, 403);
+  }
+
+  const doNamespace = (c.env as any).DOCUMENT_ROOM;
+  if (!doNamespace) return c.json({ error: 'Durable Object not configured' }, 503);
+
+  const doId = doNamespace.idFromName(docId);
+  const stub = doNamespace.get(doId);
+  return stub.fetch(c.req.raw);
 });
 
 export { docs as documentRoutes };

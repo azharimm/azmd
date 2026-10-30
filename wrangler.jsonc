@@ -16,5 +16,21 @@
       "database_id": "c74de0e4-bf89-4db5-b2a9-51ef7b8c3f80",
       "migrations_dir": "migrations"
     }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DOCUMENT_ROOM",
+        "class_name": "DocumentRoomDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "DocumentRoomDO"
+      ]
+    }
   ]
 }

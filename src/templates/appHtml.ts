@@ -18,19 +18,6 @@ export function renderAppHtml(user: UserSession): string {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <!-- CodeMirror 6 via esm.sh -->
-  <script type="importmap">
-  {
-    "imports": {
-      "@codemirror/state": "https://esm.sh/@codemirror/state@6",
-      "@codemirror/view": "https://esm.sh/@codemirror/view@6",
-      "@codemirror/commands": "https://esm.sh/@codemirror/commands@6",
-      "@codemirror/lang-markdown": "https://esm.sh/@codemirror/lang-markdown@6",
-      "@codemirror/language": "https://esm.sh/@codemirror/language@6",
-      "@lezer/highlight": "https://esm.sh/@lezer/highlight@1"
-    }
-  }
-  <\/script>
 
   <script>
     tailwind.config = {
@@ -60,6 +47,56 @@ export function renderAppHtml(user: UserSession): string {
     .cm-editor { height: 100%; font-size: 13px; font-family: 'JetBrains Mono', monospace; }
     .cm-editor.cm-focused { outline: none; }
     .cm-scroller { overflow: auto; font-family: 'JetBrains Mono', monospace; }
+
+    /* Collaborative multi-cursor & remote selection styling */
+    .cm-ySelection {
+      opacity: 0.35;
+      border-radius: 2px;
+    }
+    .cm-ySelectionCaret {
+      position: relative;
+      border-left: 2px solid;
+      border-right: 0;
+      margin-left: -1px;
+      margin-right: -1px;
+      box-sizing: border-box;
+      display: inline;
+      z-index: 20;
+    }
+    .cm-ySelectionCaretDot {
+      border-radius: 50%;
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      top: -3px;
+      left: -4px;
+      background-color: inherit;
+      box-sizing: border-box;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+    .cm-ySelectionInfo {
+      position: absolute;
+      top: -1.4em;
+      left: -1px;
+      font-size: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 600;
+      line-height: 1.2;
+      user-select: none;
+      color: #ffffff;
+      padding: 1px 5px;
+      border-radius: 4px;
+      z-index: 101;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease-in-out;
+      background-color: inherit;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+    .cm-ySelectionCaret:hover > .cm-ySelectionInfo {
+      opacity: 1;
+    }
 
     /* Markdown preview styles (dark mode default - colorful & vibrant) */
     .md-preview {
@@ -505,6 +542,8 @@ export function renderAppHtml(user: UserSession): string {
       </div>
     </div>
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Live Collaborators Presence -->
+      <div id="collab-presence" class="flex items-center -space-x-1.5 overflow-hidden px-1" title="Active collaborators"></div>
       <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Toggle theme">
         <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
       </button>
@@ -648,12 +687,26 @@ export function renderAppHtml(user: UserSession): string {
   </div>
 
   <script type="module">
-    import { Compartment, EditorState } from '@codemirror/state';
-    import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view';
-    import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-    import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-    import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
-    import { tags as t } from '@lezer/highlight';
+    import {
+      Y,
+      WebsocketProvider,
+      Compartment,
+      EditorState,
+      EditorView,
+      keymap,
+      lineNumbers,
+      highlightActiveLine,
+      defaultKeymap,
+      historyKeymap,
+      indentWithTab,
+      markdown,
+      markdownLanguage,
+      syntaxHighlighting,
+      HighlightStyle,
+      t,
+      yCollab,
+      yUndoManagerKeymap,
+    } from '/assets/collab.bundle.js';
 
     // ── Monokai Theme for CodeMirror 6 ──────────────────────────────────────────
     const monokaiTheme = EditorView.theme({
@@ -776,49 +829,44 @@ export function renderAppHtml(user: UserSession): string {
     const quietLightExtension = [quietLightCmTheme, syntaxHighlighting(quietLightHighlightStyle)];
     const lightExtension = quietLightExtension;
 
+    // ── Current User & Theme Setup ─────────────────────────────────────────────
+    const currentUser = ${JSON.stringify({
+      userId: user.userId,
+      name: user.name,
+      avatar: user.avatar || '',
+      email: user.email,
+    })};
+
+    const USER_COLORS = [
+      '#f43f5e', '#ec4899', '#d946ef', '#a855f7',
+      '#8b5cf6', '#6366f1', '#3b82f6', '#0ea5e9',
+      '#06b6d4', '#14b8a6', '#10b981', '#22c55e',
+      '#84cc16', '#eab308', '#f59e0b', '#f97316'
+    ];
+    function getUserColor(userId) {
+      let hash = 0;
+      for (let i = 0; i < (userId || '').length; i++) {
+        hash = (hash << 5) - hash + userId.charCodeAt(i);
+        hash |= 0;
+      }
+      return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
+    }
+    const myColor = getUserColor(currentUser.userId);
+
     // ── State ──────────────────────────────────────────────────────────────────
     let activeDocId = null;
     let loadingDocId = null;
     let allDocs = { own: [], shared: [] };
-    let saveTimer = null;
-    let pendingSaveDocId = null;
-    let pendingSaveContent = null;
-    let isProgrammaticChange = false;
 
-    // ── CodeMirror Setup ───────────────────────────────────────────────────────
+    let view = null;
+    let currentYDoc = null;
+    let currentProvider = null;
+    let previewAnimFrame = null;
+
     const themeCompartment = new Compartment();
     const savedTheme = localStorage.getItem('marksync_theme') || 'dark';
-    const isInitiallyLight = savedTheme === 'light';
 
-    const updateListener = EditorView.updateListener.of((update) => {
-      if (update.docChanged) {
-        const text = view.state.doc.toString();
-        renderPreview(text);
-        updateWordCount(text);
-        if (!isProgrammaticChange && activeDocId) {
-          scheduleAutosave(activeDocId, text);
-        }
-      }
-    });
-
-    const view = new EditorView({
-      state: EditorState.create({
-        doc: '',
-        extensions: [
-          lineNumbers(),
-          highlightActiveLine(),
-          history(),
-          markdown({ base: markdownLanguage }),
-          themeCompartment.of(isInitiallyLight ? lightExtension : monokaiExtension),
-          keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-          updateListener,
-          EditorView.lineWrapping,
-        ],
-      }),
-      parent: document.getElementById('cm-editor'),
-    });
-
-    // ── Markdown Preview (via marked) ──────────────────────────────────────────
+    // ── Markdown Preview & Word Count ──────────────────────────────────────────
     function renderPreview(md) {
       const el = document.getElementById('md-preview-content');
       if (!el) return;
@@ -837,53 +885,167 @@ export function renderAppHtml(user: UserSession): string {
       if (el) el.innerHTML = words + ' words<span class="hidden sm:inline"> • ' + chars + ' chars</span>';
     }
 
-    // ── Autosave ───────────────────────────────────────────────────────────────
+    function schedulePreviewUpdate() {
+      if (previewAnimFrame) cancelAnimationFrame(previewAnimFrame);
+      previewAnimFrame = requestAnimationFrame(() => {
+        if (!currentYDoc) return;
+        const text = currentYDoc.getText('codemirror').toString();
+        renderPreview(text);
+        updateWordCount(text);
+      });
+    }
+
+    // ── Sync & Connection Status ───────────────────────────────────────────────
     function setSyncStatus(status) {
       const txt = document.getElementById('sync-status-text');
       const icon = document.getElementById('sync-icon');
       if (txt) txt.textContent = status;
       if (icon) {
-        icon.setAttribute('data-lucide', status === 'Saving...' ? 'loader-2' : 'cloud-check');
+        if (status === 'Connecting...' || status === 'Saving...' || status === 'Loading...') {
+          icon.setAttribute('data-lucide', 'loader-2');
+          icon.className = 'size-3.5 text-amber-400 animate-spin';
+        } else if (status === 'Live' || status === 'Synced') {
+          icon.setAttribute('data-lucide', 'cloud-check');
+          icon.className = 'size-3.5 text-emerald-400';
+        } else if (status === 'Offline' || status === 'Error') {
+          icon.setAttribute('data-lucide', 'cloud-off');
+          icon.className = 'size-3.5 text-rose-400';
+        } else {
+          icon.setAttribute('data-lucide', 'cloud-check');
+          icon.className = 'size-3.5 text-slate-400';
+        }
         lucide.createIcons();
       }
     }
 
-    function scheduleAutosave(docId, content) {
-      if (!docId) return;
-      pendingSaveDocId = docId;
-      pendingSaveContent = content;
-      setSyncStatus('Unsaved');
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(flushPendingSave, 1200);
+    // ── Presence & Collaborator Avatars ────────────────────────────────────────
+    function updateCollaborators(awareness) {
+      const container = document.getElementById('collab-presence');
+      if (!container) return;
+
+      const states = awareness.getStates();
+      const collaborators = [];
+
+      states.forEach((state, clientID) => {
+        if (state.user && clientID !== awareness.clientID) {
+          collaborators.push({
+            id: clientID,
+            name: state.user.name || 'Anonymous',
+            color: state.user.color || '#10b981',
+            avatar: state.user.avatar || '',
+          });
+        }
+      });
+
+      if (collaborators.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = collaborators.slice(0, 4).map(c => {
+        const initials = (c.name || 'U').slice(0, 2).toUpperCase();
+        if (c.avatar) {
+          return '<div class="relative group cursor-default" title="' + escapeHtml(c.name) + '">' +
+            '<img src="' + escapeHtml(c.avatar) + '" class="size-6 rounded-full object-cover ring-2" style="--tw-ring-color: ' + c.color + ';" alt="' + escapeHtml(c.name) + '" />' +
+            '<span class="absolute bottom-0 right-0 size-2 rounded-full ring-1 ring-slate-900" style="background-color: ' + c.color + ';"></span>' +
+          '</div>';
+        }
+        return '<div class="relative group cursor-default" title="' + escapeHtml(c.name) + '">' +
+          '<div class="size-6 rounded-full text-[10px] font-bold text-white flex items-center justify-center ring-2 shadow-xs" style="background-color: ' + c.color + '; --tw-ring-color: #0f172a;">' + initials + '</div>' +
+        '</div>';
+      }).join('') + (collaborators.length > 4 ? '<div class="size-6 rounded-full bg-slate-800 text-[10px] font-semibold text-slate-300 flex items-center justify-center ring-2 ring-slate-900">+' + (collaborators.length - 4) + '</div>' : '');
     }
 
-    async function flushPendingSave() {
-      if (!pendingSaveDocId) return;
-      const docId = pendingSaveDocId;
-      const content = pendingSaveContent;
-      pendingSaveDocId = null;
-      pendingSaveContent = null;
-      clearTimeout(saveTimer);
-      saveTimer = null;
-
-      if (activeDocId === docId) {
-        setSyncStatus('Saving...');
+    function cleanupCollab() {
+      if (currentProvider) {
+        try { currentProvider.destroy(); } catch (e) {}
+        currentProvider = null;
       }
-
-      try {
-        await fetch('/api/documents/' + docId, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content }),
-        });
-        if (activeDocId === docId) {
-          setSyncStatus('Synced');
-        }
-      } catch {
-        if (activeDocId === docId) {
-          setSyncStatus('Error');
-        }
+      if (currentYDoc) {
+        try { currentYDoc.destroy(); } catch (e) {}
+        currentYDoc = null;
       }
+      if (view) {
+        try { view.destroy(); } catch (e) {}
+        view = null;
+      }
+      const container = document.getElementById('cm-editor');
+      if (container) container.innerHTML = '';
+      const presence = document.getElementById('collab-presence');
+      if (presence) presence.innerHTML = '';
+    }
+
+    function setupCollabEditor(docId) {
+      cleanupCollab();
+
+      const ydoc = new Y.Doc();
+      currentYDoc = ydoc;
+      const ytext = ydoc.getText('codemirror');
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const serverUrl = protocol + '//' + window.location.host + '/api/documents';
+      const provider = new WebsocketProvider(serverUrl, docId + '/ws', ydoc);
+      currentProvider = provider;
+
+      // Set user presence details for multi-cursor
+      provider.awareness.setLocalStateField('user', {
+        name: currentUser.name,
+        color: myColor,
+        avatar: currentUser.avatar || '',
+      });
+
+      // Presence change listener
+      provider.awareness.on('change', () => {
+        if (activeDocId !== docId) return;
+        updateCollaborators(provider.awareness);
+      });
+
+      // Provider connection status
+      provider.on('status', (event) => {
+        if (activeDocId !== docId) return;
+        if (event.status === 'connected') {
+          setSyncStatus('Live');
+        } else if (event.status === 'connecting') {
+          setSyncStatus('Connecting...');
+        } else {
+          setSyncStatus('Offline');
+        }
+      });
+
+      // When room document is synced
+      provider.on('sync', (isSynced) => {
+        if (activeDocId !== docId) return;
+        if (isSynced) {
+          setSyncStatus('Live');
+          schedulePreviewUpdate();
+        }
+      });
+
+      // Realtime ytext observer for live markdown preview & word count
+      ytext.observe(() => {
+        if (activeDocId !== docId) return;
+        schedulePreviewUpdate();
+      });
+
+      const isLight = document.body.classList.contains('theme-light');
+
+      view = new EditorView({
+        state: EditorState.create({
+          doc: ytext.toString(),
+          extensions: [
+            lineNumbers(),
+            highlightActiveLine(),
+            markdown({ base: markdownLanguage }),
+            themeCompartment.of(isLight ? quietLightExtension : monokaiExtension),
+            keymap.of([...yUndoManagerKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+            yCollab(ytext, provider.awareness),
+            EditorView.lineWrapping,
+          ],
+        }),
+        parent: document.getElementById('cm-editor'),
+      });
+
+      schedulePreviewUpdate();
     }
 
     // ── Document List & Selection ──────────────────────────────────────────────
@@ -1042,12 +1204,6 @@ export function renderAppHtml(user: UserSession): string {
     window.confirmDeleteDoc = async function() {
       if (!pendingDeleteDocId) return;
       const idToDelete = pendingDeleteDocId;
-      if (pendingSaveDocId === idToDelete) {
-        clearTimeout(saveTimer);
-        saveTimer = null;
-        pendingSaveDocId = null;
-        pendingSaveContent = null;
-      }
       const btn = document.getElementById('confirm-delete-btn');
       btn.disabled = true;
       btn.textContent = 'Menghapus...';
@@ -1062,18 +1218,13 @@ export function renderAppHtml(user: UserSession): string {
         renderDocList();
 
         if (activeDocId === idToDelete) {
+          cleanupCollab();
+          activeDocId = null;
           if (allDocs.own && allDocs.own.length > 0) {
             await openDoc(allDocs.own[0].id, true);
           } else if (allDocs.shared && allDocs.shared.length > 0) {
             await openDoc(allDocs.shared[0].id, true);
           } else {
-            activeDocId = null;
-            isProgrammaticChange = true;
-            try {
-              view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '' } });
-            } finally {
-              isProgrammaticChange = false;
-            }
             document.getElementById('header-doc-title').textContent = '—';
             document.title = 'MarkSync Workspace';
             renderPreview('');
@@ -1095,15 +1246,10 @@ export function renderAppHtml(user: UserSession): string {
     // ── Open / Create ──────────────────────────────────────────────────────────
     async function openDoc(id, push = true) {
       if (!id) return;
-      if (id === activeDocId && !saveTimer && !pendingSaveDocId) return;
-
-      // 1. Flush any pending autosave from previous document first
-      if (saveTimer || pendingSaveDocId) {
-        await flushPendingSave();
-      }
+      if (id === activeDocId) return;
 
       loadingDocId = id;
-      setSyncStatus('Loading...');
+      setSyncStatus('Connecting...');
 
       if (push) {
         const url = new URL(window.location);
@@ -1123,20 +1269,12 @@ export function renderAppHtml(user: UserSession): string {
 
         activeDocId = id;
 
-        // Apply new content with programmatic guard so updateListener won't trigger autosave
-        isProgrammaticChange = true;
-        try {
-          view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: doc.content || '' } });
-        } finally {
-          isProgrammaticChange = false;
-        }
-
         document.getElementById('header-doc-title').textContent = doc.title || 'Untitled';
         document.title = (doc.title || 'Untitled') + ' — MarkSync';
-        renderPreview(doc.content || '');
-        updateWordCount(doc.content || '');
-        setSyncStatus('Synced');
+
+        setupCollabEditor(id);
         renderDocList();
+
         if (window.innerWidth < 768) {
           window.toggleSidebar(false);
         }
@@ -1149,12 +1287,23 @@ export function renderAppHtml(user: UserSession): string {
     }
 
     window.createNewDoc = async function() {
-      // Flush pending save from previous document if any
-      if (saveTimer || pendingSaveDocId) {
-        await flushPendingSave();
-      }
-
       try {
+        const res = await fetch('/api/documents', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: 'Untitled', content: '' }),
+        });
+        if (!res.ok) throw new Error();
+        const doc = await res.json();
+        allDocs.own.unshift({ id: doc.id, title: doc.title, updated_at: Math.floor(Date.now()/1000) });
+        renderDocList();
+        if (window.innerWidth < 768) {
+          window.toggleSidebar(false);
+        }
+        await openDoc(doc.id, true);
+        showToast('New document created');
+      } catch { showToast('Failed to create document'); }
+    };
         const res = await fetch('/api/documents', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

@@ -96,7 +96,7 @@ export async function verifySession(token: string, secret: string): Promise<User
 }
 
 export async function getSession(c: Context): Promise<UserSession | null> {
-  const cookie = getCookie(c, SESSION_COOKIE_NAME);
+  const cookie = getCookie(c, SESSION_COOKIE_NAME) || c.req.query('token');
   if (!cookie) return null;
   const secret = getSecret(c);
   return verifySession(cookie, secret);

@@ -4,8 +4,20 @@ import { documentRoutes } from './routes/documents.js';
 import { getSession } from './utils/auth.js';
 import { renderLandingHtml } from './templates/landingHtml.js';
 import { renderAppHtml } from './templates/appHtml.js';
+import { DocumentRoomDO } from './durable-objects/DocumentRoomDO.js';
+// @ts-ignore
+import collabBundle from '../public/collab.bundle.js' with { type: 'text' };
+
+export { DocumentRoomDO };
 
 export const app = new Hono();
+
+app.get('/assets/collab.bundle.js', (c) => {
+  return c.body(collabBundle, 200, {
+    'Content-Type': 'application/javascript; charset=utf-8',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+  });
+});
 
 // Static Logo SVG endpoint
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
@@ -50,8 +62,8 @@ app.get('/api/health', (c) => {
   return c.json({
     status: 'ok',
     name: 'MarkSync.md',
-    phase: 'Phase 2: D1 Scaffolding, Document CRUD & CodeMirror',
-    version: '2.0.0',
+    phase: 'Phase 3: Real-time Engine (Durable Objects + Yjs + Presence & Multi-cursor)',
+    version: '3.0.0',
     timestamp: new Date().toISOString(),
   });
 });

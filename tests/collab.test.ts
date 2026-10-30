@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'bun:test';
+import * as Y from 'yjs';
+import * as syncProtocol from 'y-protocols/sync';
+import * as awarenessProtocol from 'y-protocols/awareness';
+import * as encoding from 'lib0/encoding';
+import * as decoding from 'lib0/decoding';
+import { app } from '../src/index.js';
+import { DocumentRoomDO } from '../src/durable-objects/DocumentRoomDO.js';
+
+describe('MarkSync Phase 3 — Real-time Engine (Durable Objects, Yjs & Presence)', () => {
+  it('GET /assets/collab.bundle.js should serve the CodeMirror+Yjs bundle with immutable cache headers', async () => {
+    const res = await app.request('/assets/collab.bundle.js');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('application/javascript');
+    expect(res.headers.get('Cache-Control')).toContain('immutable');
+    const content = await res.text();
+    expect(content.length).toBeGreaterThan(100000); // ~600KB+ bundled
+    expect(content).toContain('yCollab');
+  });
+
+  it('Yjs CRDT should synchronize concurrent edits between two simulated peers without divergence', () => {
+    const doc1 = new Y.Doc();
+    const doc2 = new Y.Doc();
+
+    const text1 = doc1.getText('codemirror');
+    const text2 = doc2.getText('codemirror');
+
+    // 1. Initial content on peer 1
+    text1.insert(0, '# Initial Title\n\n');
+
+    // 2. Peer 2 syncs from peer 1
+    const update1 = Y.encodeStateAsUpdate(doc1);
+    Y.applyUpdate(doc2, update1);
+    expect(text2.toString()).toBe('# Initial Title\n\n');
+
+    // 3. Concurrent edits on both peers
+    text1.insert(text1.length, 'Paragraph written by peer 1.\n');
+    text2.insert(text2.length, 'Paragraph written by peer 2.\n');
+
+    // 4. Cross-exchange updates
+    const updatePeer1 = Y.encodeStateAsUpdate(doc1, Y.encodeStateVector(doc2));
+    const updatePeer2 = Y.encodeStateAsUpdate(doc2, Y.encodeStateVector(doc1));
+
+    Y.applyUpdate(doc2, updatePeer1);
+    Y.applyUpdate(doc1, updatePeer2);
+
+    // 5. Perfect convergence
+    expect(text1.toString()).toBe(text2.toString());
+    expect(text1.toString()).toContain('Paragraph written by peer 1.');
+    expect(text1.toString()).toContain('Paragraph written by peer 2.');
+  });
+
+  it('Yjs Sync Protocol Step 1 & Step 2 exchange completes cleanly', () => {
+    const serverDoc = new Y.Doc();
+    serverDoc.getText('codemirror').insert(0, 'Hello from Cloudflare Durable Object');
+
+    const clientDoc = new Y.Doc();
+
+    // Client sends Step 1 (its state vector)
+    const clientEncoder = encoding.createEncoder();
+    syncProtocol.writeSyncStep1(clientEncoder, clientDoc);
+    const clientStep1Msg = encoding.toUint8Array(clientEncoder);
+
+    // Server reads client Step 1 and writes Step 2 (missing updates)
+    const serverDecoder = decoding.createDecoder(clientStep1Msg);
+    const msgType = decoding.readVarUint(serverDecoder);
+    expect(msgType).toBe(0); // messageYjsSyncStep1 = 0
+    const serverEncoder = encoding.createEncoder();
+    syncProtocol.readSyncStep1(serverDecoder, serverEncoder, serverDoc);
+    const serverStep2Msg = encoding.toUint8Array(serverEncoder);
+
+    // Client reads Step 2 and applies updates
+    const clientDecoder = decoding.createDecoder(serverStep2Msg);
+    const respType = decoding.readVarUint(clientDecoder);
+    expect(respType).toBe(1); // messageYjsSyncStep2 = 1
+    syncProtocol.readSyncStep2(clientDecoder, clientDoc, 'server');
+
+    expect(clientDoc.getText('codemirror').toString()).toBe('Hello from Cloudflare Durable Object');
+  });
+
+  it('Awareness protocol propagates multi-cursor and user metadata correctly', () => {
+    const doc1 = new Y.Doc();
+    const doc2 = new Y.Doc();
+
+    const awareness1 = new awarenessProtocol.Awareness(doc1);
+    const awareness2 = new awarenessProtocol.Awareness(doc2);
+
+    let receivedUser: any = null;
+    awareness2.on('change', () => {
+      const states = awareness2.getStates();
+      states.forEach((state) => {
+        if (state.user) receivedUser = state.user;
+      });
+    });
+
+    // Set local awareness on peer 1
+    awareness1.setLocalStateField('user', {
+      name: 'Alice Cooper',
+      color: '#10b981',
+      avatar: 'https://example.com/avatar.jpg',
+    });
+    awareness1.setLocalStateField('cursor', { anchor: 10, head: 15 });
+
+    // Encode awareness update from peer 1 to peer 2
+    const update = awarenessProtocol.encodeAwarenessUpdate(awareness1, [awareness1.clientID]);
+    awarenessProtocol.applyAwarenessUpdate(awareness2, update, 'origin');
+
+    expect(receivedUser).not.toBeNull();
+    expect(receivedUser.name).toBe('Alice Cooper');
+    expect(receivedUser.color).toBe('#10b981');
+    expect(receivedUser.avatar).toBe('https://example.com/avatar.jpg');
+
+    awareness1.destroy();
+    awareness2.destroy();
+  });
+
+  it('DocumentRoomDO class exports constructor and handles document lifecycle methods', async () => {
+    const mockStorageData = new Map<string, any>();
+    const mockState = {
+      storage: {
+        get: async (key: string) => mockStorageData.get(key),
+        put: async (key: string, val: any) => { mockStorageData.set(key, val); },
+      },
+    };
+    const mockEnv = {
+      DB: {
+        prepare: () => ({
+          bind: () => ({
+            first: async () => ({ content: 'Initial DB markdown' }),
+            run: async () => {},
+          }),
+        }),
+      },
+    };
+
+    const roomDO = new DocumentRoomDO(mockState as any, mockEnv as any);
+    await roomDO.loadDoc('test-doc-uuid');
+
+    expect(roomDO.isLoaded).toBe(true);
+    expect(roomDO.docId).toBe('test-doc-uuid');
+    expect(roomDO.ydoc.getText('codemirror').toString()).toBe('Initial DB markdown');
+
+    // Flush save updates mock storage
+    await roomDO.flushSave();
+    const savedState = mockStorageData.get('yjs_state');
+    expect(savedState).toBeInstanceOf(Uint8Array);
+
+    // Non-websocket request returns JSON document status
+    const req = new Request('http://localhost/api/documents/test-doc-uuid/ws');
+    const res = await roomDO.fetch(req);
+    expect(res.status).toBe(200);
+    const json = await res.json() as any;
+    expect(json.status).toBe('ok');
+    expect(json.docId).toBe('test-doc-uuid');
+    expect(json.content).toBe('Initial DB markdown');
+  });
+});

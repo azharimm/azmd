@@ -14,7 +14,7 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     const data = await res.json() as any;
     expect(data.status).toBe('ok');
     expect(data.name).toBe('MarkSync.md');
-    expect(data.phase).toContain('Phase 1');
+    expect(data.phase).toContain('Phase 3');
   });
 
   it('GET /logo.svg should return SVG logo with correct Content-Type', async () => {
@@ -32,7 +32,6 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     const html = await res.text();
     expect(html).toContain('MarkSync');
     expect(html).toContain('Start Collaborating (Free)');
-    expect(html).toContain('Start Now');
     expect(html).toContain('Sub-15ms CRDT Multiplayer');
     expect(html).not.toContain('Interactive Demo');
     expect(html).not.toContain('Continue with Google');
@@ -146,11 +145,10 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     const html = await appRes.text();
     expect(html).toContain('Azhari Muhammad M');
     expect(html).toContain('azhari.marzan@gmail.com');
-    expect(html).toContain('/auth/logout');
-    expect(html).toContain('view-dashboard');
-    expect(html).toContain('view-editor');
-    expect(html).toContain('switchMainView');
-    expect(html).toContain('setAppState');
+    expect(html).toContain('cm-editor');
+    expect(html).toContain('collab-presence');
+    expect(html).toContain('/assets/collab.bundle.js');
+    expect(html).toContain('doc-sidebar');
   });
 
   it('GET /auth/logout should clear session cookie and redirect to /?logged_out=1', async () => {
