@@ -26,14 +26,16 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     expect(svg).toContain('marksync-grad-primary');
   });
 
-  it('GET / should render Landing Page for anonymous visitor', async () => {
+  it('GET / should render Landing Page with refined UI for anonymous visitor', async () => {
     const res = await app.request('/');
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('MarkSync');
-    expect(html).toContain('Continue with Google');
+    expect(html).toContain('Start Collaborating (Free)');
+    expect(html).toContain('Start Now');
     expect(html).toContain('Sub-15ms CRDT Multiplayer');
-    expect(html).toContain('Interactive Demo');
+    expect(html).not.toContain('Interactive Demo');
+    expect(html).not.toContain('Continue with Google');
   });
 
   it('GET /app should redirect anonymous visitor to /?login=required', async () => {
