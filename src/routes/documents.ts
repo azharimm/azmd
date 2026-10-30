@@ -1,21 +1,22 @@
 import { Hono } from 'hono';
-import { getSession } from '../utils/auth.js';
+import { getSession, type UserSession } from '../utils/auth.js';
 import type { D1Database } from '@cloudflare/workers-types';
 
 type Env = { DB: D1Database };
+type Variables = { user: UserSession };
 
-const docs = new Hono<{ Bindings: Env }>();
+const docs = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 // ─── Auth middleware ─────────────────────────────────────────────────────────
 docs.use('*', async (c, next) => {
   const user = await getSession(c);
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
-  c.set('user' as any, user);
+  c.set('user', user);
   await next();
 });
 
-function getUser(c: any) {
-  return c.get('user' as any);
+function getUser(c: any): UserSession {
+  return c.get('user');
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

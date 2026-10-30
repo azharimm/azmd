@@ -27,7 +27,6 @@ export function renderAppHtml(user: UserSession): string {
       "@codemirror/commands": "https://esm.sh/@codemirror/commands@6",
       "@codemirror/lang-markdown": "https://esm.sh/@codemirror/lang-markdown@6",
       "@codemirror/language": "https://esm.sh/@codemirror/language@6",
-      "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark@6",
       "@lezer/highlight": "https://esm.sh/@lezer/highlight@1"
     }
   }
@@ -57,24 +56,196 @@ export function renderAppHtml(user: UserSession): string {
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
 
-    #cm-editor { height: 100%; }
-    .cm-editor { height: 100%; font-size: 13px; }
+    #cm-editor { height: 100%; background: #272822; }
+    .cm-editor { height: 100%; font-size: 13px; font-family: 'JetBrains Mono', monospace; }
     .cm-editor.cm-focused { outline: none; }
     .cm-scroller { overflow: auto; font-family: 'JetBrains Mono', monospace; }
 
+    /* Markdown preview styles (dark mode default) */
     .md-preview h1 { font-size: 1.5rem; font-weight: 800; color: #f1f5f9; margin-bottom: .5rem; }
     .md-preview h2 { font-size: 1.2rem; font-weight: 700; color: #cbd5e1; margin: 1rem 0 .4rem; }
     .md-preview h3 { font-size: 1rem; font-weight: 700; color: #94a3b8; margin: .8rem 0 .3rem; }
     .md-preview p  { color: #cbd5e1; line-height: 1.7; margin-bottom: .6rem; }
     .md-preview code { background: #1e293b; color: #34d399; padding: 1px 5px; border-radius: 4px; font-size: .85em; font-family: 'JetBrains Mono', monospace; }
     .md-preview pre { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 1rem; overflow-x: auto; margin: .75rem 0; }
-    .md-preview pre code { background: none; padding: 0; color: #94a3b8; }
+    .md-preview pre code { background: none; padding: 0; color: #94a3b8; border: none; }
     .md-preview ul, .md-preview ol { color: #cbd5e1; padding-left: 1.5rem; margin-bottom: .6rem; }
     .md-preview li { margin-bottom: .2rem; }
     .md-preview blockquote { border-left: 3px solid #10b981; padding-left: 1rem; color: #64748b; margin: .75rem 0; }
     .md-preview strong { color: #f1f5f9; font-weight: 700; }
     .md-preview hr { border-color: #1e293b; margin: 1rem 0; }
     .md-preview a { color: #34d399; text-decoration: underline; }
+
+    /* ── Light Mode Overrides ─────────────────────────────────── */
+    body.theme-light {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    body.theme-light header {
+      background-color: rgba(255, 255, 255, 0.95);
+      border-bottom-color: #e2e8f0;
+    }
+    body.theme-light header .text-slate-200 { color: #0f172a; }
+    body.theme-light header .text-slate-400 { color: #64748b; }
+    body.theme-light header .border-slate-800 { border-color: #e2e8f0; }
+    body.theme-light header .border-slate-700 { border-color: #cbd5e1; }
+    body.theme-light header .bg-slate-950 { background-color: #f1f5f9; }
+
+    body.theme-light #header-title-display {
+      color: #0f172a;
+    }
+    body.theme-light #header-title-display:hover {
+      background-color: #f1f5f9;
+    }
+    body.theme-light #header-doc-input {
+      background-color: #ffffff;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+    body.theme-light .active-view-btn {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    body.theme-light #theme-toggle-btn {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+    body.theme-light #theme-toggle-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    /* Sidebar in Light Mode */
+    body.theme-light #doc-sidebar {
+      background-color: #f8fafc;
+      border-right-color: #e2e8f0;
+    }
+    body.theme-light #doc-sidebar .border-b,
+    body.theme-light #doc-sidebar .border-t {
+      border-color: #e2e8f0;
+    }
+    body.theme-light #new-doc-btn {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      color: #1e293b;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    body.theme-light #new-doc-btn:hover {
+      background-color: #f1f5f9;
+    }
+    body.theme-light .doc-item-row {
+      color: #475569;
+    }
+    body.theme-light .doc-item-row:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    body.theme-light .doc-item-row.is-active {
+      background-color: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+    body.theme-light .doc-item-row .dots-btn:hover {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+
+    /* Workspace & Panes in Light Mode */
+    body.theme-light main {
+      background-color: #ffffff;
+    }
+    body.theme-light #pane-editor {
+      border-right-color: #e2e8f0;
+    }
+    body.theme-light #cm-editor {
+      background: #ffffff;
+    }
+    body.theme-light #pane-editor > div:first-child,
+    body.theme-light #pane-preview > div:first-child {
+      background-color: #f8fafc;
+      border-bottom-color: #e2e8f0;
+      color: #64748b;
+    }
+    body.theme-light #pane-preview {
+      background-color: #ffffff;
+    }
+
+    /* Markdown Light preview typography */
+    body.theme-light .md-preview h1 { color: #0f172a; }
+    body.theme-light .md-preview h2 { color: #1e293b; }
+    body.theme-light .md-preview h3 { color: #334155; }
+    body.theme-light .md-preview p  { color: #334155; }
+    body.theme-light .md-preview code {
+      background: #f1f5f9;
+      color: #059669;
+      border: 1px solid #e2e8f0;
+    }
+    body.theme-light .md-preview pre {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+    body.theme-light .md-preview pre code {
+      background: none;
+      border: none;
+      color: #334155;
+    }
+    body.theme-light .md-preview ul,
+    body.theme-light .md-preview ol {
+      color: #334155;
+    }
+    body.theme-light .md-preview blockquote {
+      border-left-color: #10b981;
+      color: #64748b;
+      background: #f0fdf4;
+    }
+    body.theme-light .md-preview strong { color: #0f172a; }
+    body.theme-light .md-preview hr { border-color: #e2e8f0; }
+    body.theme-light .md-preview a { color: #059669; }
+
+    body.theme-light .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+    }
+    body.theme-light #doc-context-menu {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    body.theme-light #doc-context-menu button {
+      color: #334155;
+    }
+    body.theme-light #doc-context-menu button:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    body.theme-light #google-menu {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    body.theme-light #google-menu .border-slate-800 {
+      border-color: #f1f5f9;
+    }
+    body.theme-light #google-menu .text-slate-100 {
+      color: #0f172a;
+    }
+    body.theme-light #delete-modal > div {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+    }
+    body.theme-light #delete-modal h3,
+    body.theme-light #delete-modal span {
+      color: #0f172a;
+    }
+    body.theme-light #delete-modal p {
+      color: #475569;
+    }
+    body.theme-light #toast > div {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+      color: #0f172a;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
@@ -92,9 +263,9 @@ export function renderAppHtml(user: UserSession): string {
       <div class="h-4 w-px bg-slate-800 hidden sm:block"></div>
       <!-- View layout toggle -->
       <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-semibold">
-        <button id="view-raw"     onclick="setLayout('raw')"     class="px-2 py-1 rounded text-slate-400 hover:text-white">Raw</button>
-        <button id="view-split"   onclick="setLayout('split')"   class="px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs">Split</button>
-        <button id="view-preview" onclick="setLayout('preview')" class="px-2 py-1 rounded text-slate-400 hover:text-white">Preview</button>
+        <button id="view-raw"     onclick="setLayout('raw')"     class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Raw</button>
+        <button id="view-split"   onclick="setLayout('split')"   class="px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn">Split</button>
+        <button id="view-preview" onclick="setLayout('preview')" class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Preview</button>
       </div>
       <div class="h-4 w-px bg-slate-800 hidden sm:block"></div>
       <!-- Active doc title -->
@@ -117,8 +288,8 @@ export function renderAppHtml(user: UserSession): string {
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <button onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all">
-        <i data-lucide="sun" class="size-3.5 text-amber-400"></i>
+      <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all" title="Toggle theme">
+        <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
       </button>
       <div class="relative">
         <button onclick="toggleGoogleMenu()" class="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-slate-700 transition-all">
@@ -143,7 +314,7 @@ export function renderAppHtml(user: UserSession): string {
     <!-- LEFT SIDEBAR -->
     <aside id="doc-sidebar" class="w-64 border-r border-slate-800 bg-slate-900/60 flex flex-col shrink-0 text-xs select-none">
       <div class="p-3 border-b border-slate-800">
-        <button onclick="createNewDoc()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2 transition-all border border-slate-700/60">
+        <button id="new-doc-btn" onclick="createNewDoc()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2 transition-all border border-slate-700/60">
           <i data-lucide="plus" class="size-4 text-brand-400"></i>
           <span>New Document (.md)</span>
         </button>
@@ -254,12 +425,126 @@ export function renderAppHtml(user: UserSession): string {
   </div>
 
   <script type="module">
-    import { EditorState } from '@codemirror/state';
+    import { Compartment, EditorState } from '@codemirror/state';
     import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view';
     import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
     import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-    import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
-    import { oneDark } from '@codemirror/theme-one-dark';
+    import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
+    import { tags as t } from '@lezer/highlight';
+
+    // ── Monokai Theme for CodeMirror 6 ──────────────────────────────────────────
+    const monokaiTheme = EditorView.theme({
+      '&': {
+        backgroundColor: '#272822',
+        color: '#f8f8f2',
+        height: '100%',
+      },
+      '.cm-content': {
+        caretColor: '#f8f8f0',
+        fontFamily: "'JetBrains Mono', monospace",
+      },
+      '.cm-cursor, .cm-dropCursor': {
+        borderLeftColor: '#f8f8f0',
+      },
+      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+        backgroundColor: '#49483e',
+      },
+      '.cm-activeLine': {
+        backgroundColor: '#3e3d3255',
+      },
+      '.cm-gutters': {
+        backgroundColor: '#272822',
+        color: '#75715e',
+        border: 'none',
+        borderRight: '1px solid #3e3d32',
+      },
+      '.cm-activeLineGutter': {
+        backgroundColor: '#3e3d3277',
+        color: '#f8f8f2',
+      },
+    }, { dark: true });
+
+    const monokaiHighlightStyle = HighlightStyle.define([
+      { tag: t.keyword, color: '#f92672' },
+      { tag: [t.name, t.deleted, t.character, t.macroName], color: '#f8f8f2' },
+      { tag: [t.propertyName], color: '#66d9ef' },
+      { tag: [t.processingInstruction, t.string, t.inserted, t.special(t.string)], color: '#e6db74' },
+      { tag: [t.function(t.variableName), t.labelName], color: '#a6e22e' },
+      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: '#ae81ff' },
+      { tag: [t.definition(t.name), t.separator], color: '#fd971f' },
+      { tag: [t.className], color: '#a6e22e' },
+      { tag: [t.number, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: '#ae81ff' },
+      { tag: [t.typeName], color: '#66d9ef', fontStyle: 'italic' },
+      { tag: [t.operator, t.operatorKeyword], color: '#f92672' },
+      { tag: [t.url, t.escape, t.regexp, t.link], color: '#ae81ff' },
+      { tag: [t.meta, t.comment], color: '#75715e', fontStyle: 'italic' },
+      { tag: t.strong, fontWeight: 'bold', color: '#f8f8f2' },
+      { tag: t.emphasis, fontStyle: 'italic', color: '#e6db74' },
+      { tag: t.link, textDecoration: 'underline', color: '#66d9ef' },
+      { tag: t.heading, fontWeight: 'bold', color: '#f92672' },
+      { tag: [t.atom, t.bool, t.special(t.variableName)], color: '#ae81ff' },
+      { tag: t.invalid, color: '#f44747' },
+      { tag: t.strikethrough, textDecoration: 'line-through' },
+    ]);
+
+    const monokaiExtension = [monokaiTheme, syntaxHighlighting(monokaiHighlightStyle)];
+
+    // ── Light Theme for CodeMirror 6 ───────────────────────────────────────────
+    const lightCmTheme = EditorView.theme({
+      '&': {
+        backgroundColor: '#ffffff',
+        color: '#0f172a',
+        height: '100%',
+      },
+      '.cm-content': {
+        caretColor: '#0f172a',
+        fontFamily: "'JetBrains Mono', monospace",
+      },
+      '.cm-cursor, .cm-dropCursor': {
+        borderLeftColor: '#0f172a',
+      },
+      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+        backgroundColor: '#dbeafe',
+      },
+      '.cm-activeLine': {
+        backgroundColor: '#f8fafc',
+      },
+      '.cm-gutters': {
+        backgroundColor: '#f8fafc',
+        color: '#94a3b8',
+        border: 'none',
+        borderRight: '1px solid #e2e8f0',
+      },
+      '.cm-activeLineGutter': {
+        backgroundColor: '#e2e8f0',
+        color: '#0f172a',
+      },
+    }, { dark: false });
+
+    const lightHighlightStyle = HighlightStyle.define([
+      { tag: t.keyword, color: '#7c3aed' },
+      { tag: [t.name, t.deleted, t.character, t.macroName], color: '#0f172a' },
+      { tag: [t.propertyName], color: '#0284c7' },
+      { tag: [t.processingInstruction, t.string, t.inserted, t.special(t.string)], color: '#059669' },
+      { tag: [t.function(t.variableName), t.labelName], color: '#2563eb' },
+      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: '#d97706' },
+      { tag: [t.definition(t.name), t.separator], color: '#0f172a' },
+      { tag: [t.className], color: '#0891b2' },
+      { tag: [t.number, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: '#ea580c' },
+      { tag: [t.typeName], color: '#0891b2', fontStyle: 'italic' },
+      { tag: [t.operator, t.operatorKeyword], color: '#7c3aed' },
+      { tag: [t.url, t.escape, t.regexp, t.link], color: '#2563eb' },
+      { tag: [t.meta, t.comment], color: '#64748b', fontStyle: 'italic' },
+      { tag: t.strong, fontWeight: 'bold', color: '#0f172a' },
+      { tag: t.emphasis, fontStyle: 'italic', color: '#0f172a' },
+      { tag: t.link, textDecoration: 'underline', color: '#2563eb' },
+      { tag: t.heading, fontWeight: 'bold', color: '#0f172a' },
+      { tag: [t.atom, t.bool, t.special(t.variableName)], color: '#ea580c' },
+      { tag: t.invalid, color: '#dc2626' },
+      { tag: t.strikethrough, textDecoration: 'line-through' },
+    ]);
+
+    const lightExtension = [lightCmTheme, syntaxHighlighting(lightHighlightStyle)];
 
     // ── State ──────────────────────────────────────────────────────────────────
     let activeDocId = null;
@@ -271,6 +556,10 @@ export function renderAppHtml(user: UserSession): string {
     let isProgrammaticChange = false;
 
     // ── CodeMirror Setup ───────────────────────────────────────────────────────
+    const themeCompartment = new Compartment();
+    const savedTheme = localStorage.getItem('marksync_theme') || 'dark';
+    const isInitiallyLight = savedTheme === 'light';
+
     const updateListener = EditorView.updateListener.of((update) => {
       if (update.docChanged) {
         const text = view.state.doc.toString();
@@ -290,8 +579,7 @@ export function renderAppHtml(user: UserSession): string {
           highlightActiveLine(),
           history(),
           markdown({ base: markdownLanguage }),
-          syntaxHighlighting(defaultHighlightStyle),
-          oneDark,
+          themeCompartment.of(isInitiallyLight ? lightExtension : monokaiExtension),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           updateListener,
           EditorView.lineWrapping,
@@ -422,25 +710,37 @@ export function renderAppHtml(user: UserSession): string {
       lucide.createIcons();
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function makeItem(doc, isShared) {
       const isActive = doc.id === activeDocId;
       const div = document.createElement('div');
-      div.className = 'group relative flex items-center justify-between px-2.5 py-2 rounded-lg cursor-pointer transition-colors ' +
-        (isActive ? 'bg-brand-500/10 border border-brand-500/20 text-brand-300' : 'hover:bg-slate-800 text-slate-300');
+      div.className = 'doc-item-row group relative h-9 px-2.5 flex items-center justify-between rounded-lg cursor-pointer transition-colors border ' +
+        (isActive
+          ? 'is-active bg-brand-500/10 border-brand-500/25 text-brand-300 font-medium'
+          : 'border-transparent text-slate-300 hover:bg-slate-800');
       div.onclick = function() { openDoc(doc.id, true); };
       const iconName = isShared ? 'users' : 'file-text';
       const iconColor = isShared ? 'text-violet-400' : (isActive ? 'text-brand-400' : 'text-slate-400');
       const title = doc.title || 'Untitled';
       const time = relTime(doc.updated_at);
-      div.innerHTML = '<div class="flex items-center gap-2 min-w-0 pr-1">' +
-        '<i data-lucide="' + iconName + '" class="size-3.5 ' + iconColor + ' shrink-0"></i>' +
-        '<span class="truncate font-medium">' + title + '</span>' +
+      div.innerHTML =
+        '<div class="flex items-center gap-2 min-w-0 pr-2">' +
+          '<i data-lucide="' + iconName + '" class="size-3.5 ' + iconColor + ' shrink-0"></i>' +
+          '<span class="truncate font-medium text-xs">' + escapeHtml(title) + '</span>' +
         '</div>' +
-        '<div class="flex items-center shrink-0">' +
-        '<span class="text-[10px] text-slate-500 group-hover:hidden">' + time + '</span>' +
-        '<button class="dots-btn hidden group-hover:flex size-6 items-center justify-center rounded-md hover:bg-slate-700 text-slate-400 hover:text-white transition-colors" title="Options">' +
-        '<i data-lucide="more-vertical" class="size-3.5"></i>' +
-        '</button>' +
+        '<div class="flex items-center shrink-0 relative justify-end w-8 h-6">' +
+          '<span class="text-[10px] text-slate-500 group-hover:opacity-0 transition-opacity">' + time + '</span>' +
+          '<button class="dots-btn absolute right-0 size-6 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-md hover:bg-slate-700/80 text-slate-400 hover:text-white transition-all" title="Options">' +
+            '<i data-lucide="more-vertical" class="size-3.5"></i>' +
+          '</button>' +
         '</div>';
 
       const dotsBtn = div.querySelector('.dots-btn');
@@ -704,11 +1004,11 @@ export function renderAppHtml(user: UserSession): string {
       const preview = document.getElementById('pane-preview');
       ['view-raw','view-split','view-preview'].forEach(id => {
         const b = document.getElementById(id);
-        if (b) b.className = 'px-2 py-1 rounded text-slate-400 hover:text-white';
+        if (b) b.className = 'px-2 py-1 rounded text-slate-400 hover:text-white transition-colors';
       });
       const map = { raw: 'view-raw', split: 'view-split', preview: 'view-preview' };
       const active = document.getElementById(map[mode]);
-      if (active) active.className = 'px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs';
+      if (active) active.className = 'px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn';
       editor.classList.toggle('hidden', mode === 'preview');
       preview.classList.toggle('hidden', mode === 'raw');
     };
@@ -718,7 +1018,32 @@ export function renderAppHtml(user: UserSession): string {
       s.style.display = s.style.display === 'none' ? '' : 'none';
     };
     window.toggleGoogleMenu = () => document.getElementById('google-menu').classList.toggle('hidden');
-    window.toggleTheme = () => document.body.classList.toggle('theme-light');
+
+    // ── Theme Management (Dark / Light) ────────────────────────────────────────
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      document.body.classList.toggle('theme-light', isLight);
+      localStorage.setItem('marksync_theme', isLight ? 'light' : 'dark');
+
+      const icon = document.getElementById('theme-toggle-icon');
+      if (icon) {
+        icon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+        icon.className = isLight ? 'size-3.5 text-indigo-500' : 'size-3.5 text-amber-400';
+      }
+      lucide.createIcons();
+
+      if (view && themeCompartment) {
+        view.dispatch({
+          effects: themeCompartment.reconfigure(isLight ? lightExtension : monokaiExtension),
+        });
+      }
+      renderDocList();
+    }
+
+    window.toggleTheme = function() {
+      const isCurrentlyLight = document.body.classList.contains('theme-light');
+      applyTheme(isCurrentlyLight ? 'dark' : 'light');
+    };
 
     // ── Toast ──────────────────────────────────────────────────────────────────
     let toastT;
@@ -767,6 +1092,7 @@ export function renderAppHtml(user: UserSession): string {
     // ── Init ───────────────────────────────────────────────────────────────────
     window.loadDocList = loadDocList;
     window.openDoc = openDoc;
+    applyTheme(savedTheme);
     lucide.createIcons();
     loadDocList();
   <\/script>
