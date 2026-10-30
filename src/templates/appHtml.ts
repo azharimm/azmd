@@ -545,12 +545,12 @@ export function renderAppHtml(user: UserSession): string {
     </div>
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- Live Collaborators Presence -->
-      <div id="collab-presence" class="flex items-center -space-x-1.5 overflow-hidden px-1" title="Active collaborators"></div>
+      <div id="collab-presence" class="flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
       <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Toggle theme">
         <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
       </button>
       <div class="relative shrink-0">
-        <button onclick="toggleGoogleMenu()" class="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-slate-700 transition-all">
+        <button id="user-menu-btn" onclick="toggleGoogleMenu(event)" class="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-slate-700 transition-all">
           ${avatarHtml}
         </button>
         <div id="google-menu" class="hidden absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-3 z-50 text-xs space-y-2">
@@ -710,62 +710,64 @@ export function renderAppHtml(user: UserSession): string {
       yUndoManagerKeymap,
     } from '/assets/collab.bundle.js';
 
-    // ── Monokai Theme for CodeMirror 6 ──────────────────────────────────────────
-    const monokaiTheme = EditorView.theme({
+    // ── Bluish Dark Theme for CodeMirror 6 (Blends with MarkSync App Theme) ──
+    const darkCmTheme = EditorView.theme({
       '&': {
-        backgroundColor: '#272822',
-        color: '#f8f8f2',
+        backgroundColor: '#0b0f19',
+        color: '#e2e8f0',
         height: '100%',
       },
       '.cm-content': {
-        caretColor: '#f8f8f0',
+        caretColor: '#38bdf8',
         fontFamily: "'JetBrains Mono', monospace",
       },
       '.cm-cursor, .cm-dropCursor': {
-        borderLeftColor: '#f8f8f0',
+        borderLeftColor: '#38bdf8',
+        borderLeftWidth: '2px',
       },
       '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-        backgroundColor: '#49483e',
+        backgroundColor: '#1e3a5f !important',
       },
       '.cm-activeLine': {
-        backgroundColor: '#3e3d3255',
+        backgroundColor: 'rgba(30, 41, 59, 0.45)',
       },
       '.cm-gutters': {
-        backgroundColor: '#272822',
-        color: '#75715e',
+        backgroundColor: '#090d16',
+        color: '#475569',
         border: 'none',
-        borderRight: '1px solid #3e3d32',
+        borderRight: '1px solid #1e293b',
       },
       '.cm-activeLineGutter': {
-        backgroundColor: '#3e3d3277',
-        color: '#f8f8f2',
+        backgroundColor: '#1e293b66',
+        color: '#94a3b8',
       },
     }, { dark: true });
 
-    const monokaiHighlightStyle = HighlightStyle.define([
-      { tag: t.keyword, color: '#f92672' },
-      { tag: [t.name, t.deleted, t.character, t.macroName], color: '#f8f8f2' },
-      { tag: [t.propertyName], color: '#66d9ef' },
-      { tag: [t.processingInstruction, t.string, t.inserted, t.special(t.string)], color: '#e6db74' },
-      { tag: [t.function(t.variableName), t.labelName], color: '#a6e22e' },
-      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: '#ae81ff' },
-      { tag: [t.definition(t.name), t.separator], color: '#fd971f' },
-      { tag: [t.className], color: '#a6e22e' },
-      { tag: [t.number, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: '#ae81ff' },
-      { tag: [t.typeName], color: '#66d9ef', fontStyle: 'italic' },
-      { tag: [t.operator, t.operatorKeyword], color: '#f92672' },
-      { tag: [t.url, t.escape, t.regexp, t.link], color: '#ae81ff' },
-      { tag: [t.meta, t.comment], color: '#75715e', fontStyle: 'italic' },
-      { tag: t.strong, fontWeight: 'bold', color: '#f8f8f2' },
-      { tag: t.emphasis, fontStyle: 'italic', color: '#e6db74' },
-      { tag: t.link, textDecoration: 'underline', color: '#66d9ef' },
-      { tag: t.heading, fontWeight: 'bold', color: '#f92672' },
-      { tag: [t.atom, t.bool, t.special(t.variableName)], color: '#ae81ff' },
-      { tag: t.invalid, color: '#f44747' },
+    const darkHighlightStyle = HighlightStyle.define([
+      { tag: t.keyword, color: '#818cf8' },
+      { tag: [t.name, t.deleted, t.character, t.macroName], color: '#e2e8f0' },
+      { tag: [t.propertyName], color: '#38bdf8' },
+      { tag: [t.processingInstruction, t.string, t.inserted, t.special(t.string)], color: '#34d399' },
+      { tag: [t.function(t.variableName), t.labelName], color: '#60a5fa' },
+      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: '#fbbf24' },
+      { tag: [t.definition(t.name), t.separator], color: '#f59e0b' },
+      { tag: [t.className], color: '#2dd4bf' },
+      { tag: [t.number, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: '#fb923c' },
+      { tag: [t.typeName], color: '#2dd4bf', fontStyle: 'italic' },
+      { tag: [t.operator, t.operatorKeyword], color: '#818cf8' },
+      { tag: [t.url, t.escape, t.regexp, t.link], color: '#38bdf8' },
+      { tag: [t.meta, t.comment], color: '#64748b', fontStyle: 'italic' },
+      { tag: t.strong, fontWeight: 'bold', color: '#f8fafc' },
+      { tag: t.emphasis, fontStyle: 'italic', color: '#cbd5e1' },
+      { tag: t.link, textDecoration: 'underline', color: '#38bdf8' },
+      { tag: t.heading, fontWeight: 'bold', color: '#60a5fa' },
+      { tag: [t.atom, t.bool, t.special(t.variableName)], color: '#f43f5e' },
+      { tag: t.invalid, color: '#f87171' },
       { tag: t.strikethrough, textDecoration: 'line-through' },
     ]);
 
-    const monokaiExtension = [monokaiTheme, syntaxHighlighting(monokaiHighlightStyle)];
+    const darkExtension = [darkCmTheme, syntaxHighlighting(darkHighlightStyle)];
+    const monokaiExtension = darkExtension; // Alias for backward compatibility
 
     // ── Quiet Light Theme for CodeMirror 6 (Light Mode) ────────────────────────
     const quietLightCmTheme = EditorView.theme({
@@ -949,15 +951,14 @@ export function renderAppHtml(user: UserSession): string {
       container.innerHTML = collaborators.slice(0, 4).map(c => {
         const initials = (c.name || 'U').slice(0, 2).toUpperCase();
         if (c.avatar) {
-          return '<div class="relative group cursor-default" title="' + escapeHtml(c.name) + '">' +
-            '<img src="' + escapeHtml(c.avatar) + '" class="size-6 rounded-full object-cover ring-2" style="--tw-ring-color: ' + c.color + ';" alt="' + escapeHtml(c.name) + '" />' +
-            '<span class="absolute bottom-0 right-0 size-2 rounded-full ring-1 ring-slate-900" style="background-color: ' + c.color + ';"></span>' +
+          return '<div class="relative group cursor-default shrink-0" title="' + escapeHtml(c.name) + '">' +
+            '<img src="' + escapeHtml(c.avatar) + '" class="size-7 rounded-full object-cover border-2 shadow-xs" style="border-color: ' + c.color + ';" alt="' + escapeHtml(c.name) + '" />' +
           '</div>';
         }
-        return '<div class="relative group cursor-default" title="' + escapeHtml(c.name) + '">' +
-          '<div class="size-6 rounded-full text-[10px] font-bold text-white flex items-center justify-center ring-2 shadow-xs" style="background-color: ' + c.color + '; --tw-ring-color: #0f172a;">' + initials + '</div>' +
+        return '<div class="relative group cursor-default shrink-0" title="' + escapeHtml(c.name) + '">' +
+          '<div class="size-7 rounded-full text-[10px] font-bold text-white flex items-center justify-center border-2 shadow-xs" style="background-color: ' + c.color + '; border-color: ' + c.color + ';">' + initials + '</div>' +
         '</div>';
-      }).join('') + (collaborators.length > 4 ? '<div class="size-6 rounded-full bg-slate-800 text-[10px] font-semibold text-slate-300 flex items-center justify-center ring-2 ring-slate-900">+' + (collaborators.length - 4) + '</div>' : '');
+      }).join('') + (collaborators.length > 4 ? '<div class="size-7 rounded-full bg-slate-800 text-[10px] font-semibold text-slate-300 flex items-center justify-center border-2 border-slate-700">+' + (collaborators.length - 4) + '</div>' : '');
     }
 
     function cleanupCollab() {
@@ -1084,11 +1085,24 @@ export function renderAppHtml(user: UserSession): string {
     }
 
     function relTime(ts) {
-      const d = Math.floor(Date.now()/1000) - ts;
-      if (d < 60) return 'now';
-      if (d < 3600) return Math.floor(d/60) + 'm';
-      if (d < 86400) return Math.floor(d/3600) + 'h';
-      return Math.floor(d/86400) + 'd';
+      if (!ts) return 'now';
+      let epoch = Number(ts);
+      if (isNaN(epoch) || epoch < 100000) {
+        const str = String(ts).trim();
+        const parsed = Date.parse(!str.includes('T') ? str.replace(' ', 'T') + 'Z' : str);
+        if (!isNaN(parsed)) {
+          epoch = Math.floor(parsed / 1000);
+        } else {
+          return 'now';
+        }
+      } else if (epoch > 1e11) {
+        epoch = Math.floor(epoch / 1000);
+      }
+      const d = Math.floor(Date.now() / 1000) - epoch;
+      if (d < 0 || isNaN(d) || d < 60) return 'now';
+      if (d < 3600) return Math.floor(d / 60) + 'm';
+      if (d < 86400) return Math.floor(d / 3600) + 'h';
+      return Math.floor(d / 86400) + 'd';
     }
 
     function renderDocList() {
@@ -1445,7 +1459,13 @@ export function renderAppHtml(user: UserSession): string {
         b?.classList.add('hidden');
       }
     };
-    window.toggleGoogleMenu = () => document.getElementById('google-menu').classList.toggle('hidden');
+    window.closeGoogleMenu = function() {
+      document.getElementById('google-menu')?.classList.add('hidden');
+    };
+    window.toggleGoogleMenu = function(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('google-menu')?.classList.toggle('hidden');
+    };
 
     window.addEventListener('resize', () => {
       if (window.innerWidth >= 768) {
@@ -1502,12 +1522,16 @@ export function renderAppHtml(user: UserSession): string {
       if (!e.target.closest('#doc-context-menu') && !e.target.closest('.dots-btn')) {
         closeContextMenu();
       }
+      if (!e.target.closest('#google-menu') && !e.target.closest('#user-menu-btn')) {
+        closeGoogleMenu();
+      }
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeContextMenu();
         closeDeleteModal();
+        closeGoogleMenu();
       }
     });
 

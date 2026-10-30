@@ -129,7 +129,7 @@ export class DocumentRoomDO {
         const chars = text.length;
 
         await this.env.DB.prepare(
-          'UPDATE documents SET content = ?, word_count = ?, char_count = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+          'UPDATE documents SET content = ?, word_count = ?, char_count = ?, updated_at = unixepoch() WHERE id = ?'
         ).bind(text, words, chars, this.docId).run();
       }
     } catch (e) {
