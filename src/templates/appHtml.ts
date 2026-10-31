@@ -497,6 +497,36 @@ export function renderAppHtml(user: UserSession): string {
       color: #0f172a;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
     }
+    body.theme-light #share-modal > div {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    }
+    body.theme-light #share-modal h3,
+    body.theme-light #share-modal p.text-slate-200,
+    body.theme-light #share-modal p.font-semibold {
+      color: #0f172a;
+    }
+    body.theme-light #share-modal .bg-slate-950\/60,
+    body.theme-light #share-modal .bg-slate-950\/40,
+    body.theme-light #share-modal .bg-slate-950 {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+    }
+    body.theme-light #share-modal input,
+    body.theme-light #share-modal select {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    body.theme-light #share-modal .border-slate-800,
+    body.theme-light #share-modal .border-slate-800\/60,
+    body.theme-light #share-modal .border-slate-800\/80 {
+      border-color: #e2e8f0;
+    }
+    body.theme-light #share-modal .text-slate-400 {
+      color: #64748b;
+    }
     body.theme-light #sidebar-backdrop {
       background-color: rgba(15, 23, 42, 0.4) !important;
     }
@@ -535,6 +565,7 @@ export function renderAppHtml(user: UserSession): string {
             class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-mono font-semibold outline-none w-24 xs:w-32 sm:w-44 md:w-60 transition-all shadow-inner"
             placeholder="Document title..." />
         </div>
+        <span id="header-role-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0"></span>
         <div class="hidden lg:flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
           <span id="sync-icon-wrapper" class="flex items-center">
             <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
@@ -546,6 +577,11 @@ export function renderAppHtml(user: UserSession): string {
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- Live Collaborators Presence -->
       <div id="collab-presence" class="flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
+      <!-- Share Modal Button -->
+      <button id="share-btn" onclick="openShareModal()" class="px-2.5 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 hover:text-brand-300 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0" title="Share document">
+        <i data-lucide="share-2" class="size-3.5"></i>
+        <span class="hidden sm:inline">Share</span>
+      </button>
       <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Toggle theme">
         <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
       </button>
@@ -684,6 +720,84 @@ export function renderAppHtml(user: UserSession): string {
       <div class="flex items-center justify-end gap-2 pt-1">
         <button onclick="closeDeleteModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">Batal</button>
         <button id="confirm-delete-btn" onclick="confirmDeleteDoc()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors shadow-sm">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE MODAL -->
+  <div id="share-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="size-8 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400">
+            <i data-lucide="share-2" class="size-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Share Document</h3>
+            <p id="share-modal-doc-title" class="text-[11px] text-slate-400 truncate max-w-[240px]">—</p>
+          </div>
+        </div>
+        <button onclick="closeShareModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <!-- General access: Public Link -->
+      <div class="space-y-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="globe" class="size-4 text-sky-400"></i>
+            <div>
+              <p class="text-xs font-semibold text-slate-200">Public Link Access</p>
+              <p class="text-[10px] text-slate-400">Anyone with the link can view</p>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="share-public-toggle" onchange="togglePublicLink(this.checked)" class="sr-only peer">
+            <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-500"></div>
+          </label>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input id="share-doc-link" type="text" readonly
+            class="flex-1 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs text-slate-300 font-mono outline-none select-all truncate" />
+          <button id="share-copy-link-btn" onclick="copyDocumentLink()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0">
+            <i data-lucide="copy" class="size-3"></i>
+            <span>Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Invite collaborators by email -->
+      <div id="share-invite-section" class="space-y-2">
+        <p class="text-xs font-semibold text-slate-300">Invite Collaborators</p>
+        <form onsubmit="inviteCollaborator(event)" class="flex items-center gap-2">
+          <input id="share-invite-email" type="email" required placeholder="collaborator@example.com"
+            class="flex-1 bg-slate-950 border border-slate-800 focus:border-brand-500/60 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none" />
+          <select id="share-invite-role" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none">
+            <option value="editor">Editor</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <button type="submit" id="share-invite-btn" class="px-3.5 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-400 text-slate-950 font-semibold text-xs transition-colors shrink-0">
+            Invite
+          </button>
+        </form>
+      </div>
+
+      <!-- Collaborators list -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-400 font-medium">
+          <span>People with access</span>
+          <span id="share-collaborators-count" class="font-bold text-slate-300">1</span>
+        </div>
+        <div id="share-collaborators-list" class="max-h-48 overflow-y-auto space-y-2 custom-scrollbar pr-1">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end pt-2 border-t border-slate-800">
+        <button onclick="closeShareModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
+          Done
+        </button>
       </div>
     </div>
   </div>
@@ -868,6 +982,9 @@ export function renderAppHtml(user: UserSession): string {
     let previewAnimFrame = null;
 
     const themeCompartment = new Compartment();
+    const readOnlyCompartment = new Compartment();
+    let activeDocRole = 'owner';
+    let activeDocIsPublic = false;
     const savedTheme = localStorage.getItem('marksync_theme') || 'dark';
 
     // ── Markdown Preview & Word Count ──────────────────────────────────────────
@@ -980,7 +1097,7 @@ export function renderAppHtml(user: UserSession): string {
       if (presence) presence.innerHTML = '';
     }
 
-    function setupCollabEditor(docId) {
+    function setupCollabEditor(docId, isReadOnly = false) {
       cleanupCollab();
 
       const ydoc = new Y.Doc();
@@ -1042,6 +1159,10 @@ export function renderAppHtml(user: UserSession): string {
             highlightActiveLine(),
             markdown({ base: markdownLanguage }),
             themeCompartment.of(isLight ? quietLightExtension : monokaiExtension),
+            readOnlyCompartment.of([
+              EditorState.readOnly.of(isReadOnly),
+              EditorView.editable.of(!isReadOnly),
+            ]),
             keymap.of([...yUndoManagerKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
             yCollab(ytext, provider.awareness),
             EditorView.lineWrapping,
@@ -1295,6 +1416,8 @@ export function renderAppHtml(user: UserSession): string {
         if (loadingDocId !== id) return false;
 
         activeDocId = id;
+        activeDocRole = doc.currentUserRole || 'owner';
+        activeDocIsPublic = Boolean(doc.is_public);
 
         // Ensure doc appears in the sidebar lists
         const inOwn = (allDocs.own || []).some(d => d.id === id);
@@ -1307,14 +1430,38 @@ export function renderAppHtml(user: UserSession): string {
             word_count: doc.word_count || 0,
             char_count: doc.char_count || 0,
             updated_at: doc.updated_at || Math.floor(Date.now() / 1000),
-            role: 'editor',
+            role: activeDocRole,
           });
         }
 
         document.getElementById('header-doc-title').textContent = doc.title || 'Untitled';
         document.title = (doc.title || 'Untitled') + ' — MarkSync';
 
-        setupCollabEditor(id);
+        // Update role badge in header
+        const badge = document.getElementById('header-role-badge');
+        if (badge) {
+          if (activeDocRole === 'viewer') {
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-amber-500/10 text-amber-400 border-amber-500/30 shrink-0';
+            badge.textContent = 'Viewer';
+            badge.classList.remove('hidden');
+          } else if (activeDocRole === 'editor') {
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shrink-0';
+            badge.textContent = 'Editor';
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+
+        // Disable title rename for viewers
+        const titleDisplay = document.getElementById('header-title-display');
+        if (titleDisplay) {
+          titleDisplay.classList.toggle('cursor-pointer', activeDocRole !== 'viewer');
+          const pencil = titleDisplay.querySelector('[data-lucide="pencil"]');
+          if (pencil) pencil.style.display = (activeDocRole === 'viewer') ? 'none' : '';
+        }
+
+        setupCollabEditor(id, activeDocRole === 'viewer');
         renderDocList();
 
         if (window.innerWidth < 768) {
@@ -1352,6 +1499,10 @@ export function renderAppHtml(user: UserSession): string {
     // ── Inline Title Editing ───────────────────────────────────────────────────
     window.startInlineRename = function() {
       if (!activeDocId) return;
+      if (activeDocRole === 'viewer') {
+        showToast('Viewers cannot rename this document');
+        return;
+      }
       const display = document.getElementById('header-title-display');
       const edit = document.getElementById('header-title-edit');
       const input = document.getElementById('header-doc-input');
@@ -1508,6 +1659,214 @@ export function renderAppHtml(user: UserSession): string {
       applyTheme(isCurrentlyLight ? 'dark' : 'light');
     };
 
+    // ── Share Modal & Collaboration Access ─────────────────────────────────────
+    window.openShareModal = async function() {
+      if (!activeDocId) {
+        showToast('Open a document to share');
+        return;
+      }
+      const title = document.getElementById('header-doc-title').textContent || 'Untitled';
+      document.getElementById('share-modal-doc-title').textContent = title;
+      document.getElementById('share-doc-link').value = window.location.origin + '/?doc=' + activeDocId;
+      show('share-modal');
+      await loadSharesList(activeDocId);
+    };
+
+    window.closeShareModal = function() {
+      hide('share-modal');
+    };
+
+    async function loadSharesList(docId) {
+      const listEl = document.getElementById('share-collaborators-list');
+      if (!listEl) return;
+      listEl.innerHTML = '<div class="py-3 text-center text-xs text-slate-500">Loading collaborators...</div>';
+      try {
+        const res = await fetch('/api/documents/' + docId + '/shares');
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        // Update public toggle
+        const publicToggle = document.getElementById('share-public-toggle');
+        if (publicToggle) {
+          publicToggle.checked = Boolean(data.is_public);
+          publicToggle.disabled = (data.currentUserRole !== 'owner');
+        }
+
+        // Toggle invite section visibility
+        const isOwner = (data.currentUserRole === 'owner');
+        const inviteSection = document.getElementById('share-invite-section');
+        if (inviteSection) {
+          inviteSection.style.display = isOwner ? 'block' : 'none';
+        }
+
+        const countEl = document.getElementById('share-collaborators-count');
+        const totalPeople = 1 + (data.shares || []).length;
+        if (countEl) countEl.textContent = totalPeople;
+
+        listEl.innerHTML = '';
+
+        // Render Owner
+        const owner = data.owner || {};
+        const ownerItem = document.createElement('div');
+        ownerItem.className = 'collaborator-item flex items-center justify-between p-2 rounded-xl bg-slate-950/40 border border-slate-800/60';
+        const ownerAvatar = owner.avatar
+          ? '<img src="' + escapeHtml(owner.avatar) + '" class="size-7 rounded-full object-cover shrink-0" />'
+          : '<div class="size-7 rounded-full bg-slate-800 text-slate-300 font-bold text-xs flex items-center justify-center shrink-0">' + escapeHtml((owner.name || 'O')[0].toUpperCase()) + '</div>';
+        ownerItem.innerHTML =
+          '<div class="flex items-center gap-2.5 min-w-0">' +
+            ownerAvatar +
+            '<div class="min-w-0">' +
+              '<p class="text-xs font-semibold text-slate-200 truncate">' + escapeHtml(owner.name || 'Owner') + '</p>' +
+              '<p class="text-[10px] text-slate-400 truncate">' + escapeHtml(owner.email || '') + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-400 border border-brand-500/20 shrink-0">Owner</span>';
+        listEl.appendChild(ownerItem);
+
+        // Render Collaborators
+        (data.shares || []).forEach(collab => {
+          const item = document.createElement('div');
+          item.className = 'collaborator-item flex items-center justify-between p-2 rounded-xl bg-slate-950/40 border border-slate-800/60';
+          const avatar = collab.avatar
+            ? '<img src="' + escapeHtml(collab.avatar) + '" class="size-7 rounded-full object-cover shrink-0" />'
+            : '<div class="size-7 rounded-full bg-slate-800 text-slate-300 font-bold text-xs flex items-center justify-center shrink-0">' + escapeHtml((collab.name || collab.email || 'U')[0].toUpperCase()) + '</div>';
+
+          let actionHtml = '';
+          if (isOwner) {
+            actionHtml =
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<select data-userid="' + escapeHtml(collab.user_id) + '" onchange="updateCollaboratorRole(this.dataset.userid, this.value)" class="bg-slate-900 border border-slate-700/80 rounded-md px-1.5 py-1 text-[11px] text-slate-200 outline-none">' +
+                  '<option value="editor"' + (collab.role === 'editor' ? ' selected' : '') + '>Editor</option>' +
+                  '<option value="viewer"' + (collab.role === 'viewer' ? ' selected' : '') + '>Viewer</option>' +
+                '</select>' +
+                '<button data-userid="' + escapeHtml(collab.user_id) + '" onclick="revokeCollaboratorAccess(this.dataset.userid)" class="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors" title="Revoke access">' +
+                  '<i data-lucide="trash-2" class="size-3.5"></i>' +
+                '</button>' +
+              '</div>';
+          } else if (collab.user_id === currentUser.userId) {
+            actionHtml =
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="text-[10px] text-slate-400 font-medium capitalize px-1.5 py-0.5 bg-slate-800 rounded">' + escapeHtml(collab.role) + '</span>' +
+                '<button data-userid="' + escapeHtml(collab.user_id) + '" onclick="revokeCollaboratorAccess(this.dataset.userid)" class="text-[10px] text-rose-400 hover:underline px-1 py-0.5" title="Leave document">Leave</button>' +
+              '</div>';
+          } else {
+            actionHtml = '<span class="text-[10px] text-slate-400 font-medium capitalize px-1.5 py-0.5 bg-slate-800 rounded shrink-0">' + escapeHtml(collab.role) + '</span>';
+          }
+
+          item.innerHTML =
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              avatar +
+              '<div class="min-w-0">' +
+                '<p class="text-xs font-semibold text-slate-200 truncate">' + escapeHtml(collab.name || collab.email || 'User') + '</p>' +
+                '<p class="text-[10px] text-slate-400 truncate">' + escapeHtml(collab.email || '') + '</p>' +
+              '</div>' +
+            '</div>' +
+            actionHtml;
+          listEl.appendChild(item);
+        });
+
+        lucide.createIcons();
+      } catch {
+        listEl.innerHTML = '<div class="py-3 text-center text-xs text-rose-400">Failed to load collaborators</div>';
+      }
+    }
+
+    window.togglePublicLink = async function(isPublic) {
+      if (!activeDocId) return;
+      try {
+        const res = await fetch('/api/documents/' + activeDocId, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_public: isPublic }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || 'Failed to update visibility');
+        }
+        activeDocIsPublic = isPublic;
+        showToast(isPublic ? 'Public link sharing enabled' : 'Public link sharing disabled');
+      } catch (e) {
+        showToast(e.message || 'Failed to update visibility');
+        const toggle = document.getElementById('share-public-toggle');
+        if (toggle) toggle.checked = !isPublic;
+      }
+    };
+
+    window.copyDocumentLink = function() {
+      const input = document.getElementById('share-doc-link');
+      if (input && input.value) {
+        navigator.clipboard.writeText(input.value);
+        showToast('Document link copied to clipboard');
+      }
+    };
+
+    window.inviteCollaborator = async function(e) {
+      e.preventDefault();
+      if (!activeDocId) return;
+      const emailInput = document.getElementById('share-invite-email');
+      const roleSelect = document.getElementById('share-invite-role');
+      const email = emailInput.value.trim();
+      const role = roleSelect.value;
+      if (!email) return;
+
+      const btn = document.getElementById('share-invite-btn');
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/documents/' + activeDocId + '/shares', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, role }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to invite collaborator');
+        }
+        emailInput.value = '';
+        showToast('Collaborator invited');
+        await loadSharesList(activeDocId);
+      } catch (err) {
+        showToast(err.message || 'Failed to invite collaborator');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.updateCollaboratorRole = async function(userId, newRole) {
+      if (!activeDocId) return;
+      try {
+        const res = await fetch('/api/documents/' + activeDocId + '/shares/' + userId, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: newRole }),
+        });
+        if (!res.ok) throw new Error();
+        showToast('Role updated to ' + newRole);
+      } catch {
+        showToast('Failed to update role');
+        await loadSharesList(activeDocId);
+      }
+    };
+
+    window.revokeCollaboratorAccess = async function(userId) {
+      if (!activeDocId) return;
+      try {
+        const res = await fetch('/api/documents/' + activeDocId + '/shares/' + userId, {
+          method: 'DELETE',
+        });
+        if (!res.ok) throw new Error();
+        showToast('Access revoked');
+        await loadSharesList(activeDocId);
+        // If current user removed themselves from shared doc, refresh doc list
+        if (userId === currentUser.userId) {
+          closeShareModal();
+          await loadDocList();
+        }
+      } catch {
+        showToast('Failed to revoke access');
+      }
+    };
+
     // ── Toast ──────────────────────────────────────────────────────────────────
     let toastT;
     window.showToast = function(msg) {
@@ -1525,12 +1884,17 @@ export function renderAppHtml(user: UserSession): string {
       if (!e.target.closest('#google-menu') && !e.target.closest('#user-menu-btn')) {
         closeGoogleMenu();
       }
+      const shareModal = document.getElementById('share-modal');
+      if (shareModal && !shareModal.classList.contains('hidden') && e.target === shareModal) {
+        closeShareModal();
+      }
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeContextMenu();
         closeDeleteModal();
+        closeShareModal();
         closeGoogleMenu();
       }
     });
