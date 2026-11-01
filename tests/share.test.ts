@@ -839,4 +839,25 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(receivedTargets).toContain(owner.userId);
     expect(receivedTargets).toContain(owner.email.toLowerCase());
   });
+
+  it('Workspace HTML includes collaborator presence deduplication, "(you)" tooltip, and clean leave handling', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    // Verifies active user presence indicator & (you) tooltip logic
+    expect(html).toContain("escapeHtml(c.name) + (c.isMe ? ' (you)' : '')");
+    expect(html).toContain('referrerpolicy="no-referrer"');
+    expect(html).toContain('userMap.set(key');
+    expect(html).toContain('collaborators.sort((a, b) => (a.isMe ? 1 : 0) - (b.isMe ? 1 : 0))');
+
+    // Verifies collaborator leave flow cleanup and redirect
+    expect(html).toContain("showToast('You left the document')");
+    expect(html).toContain("url.searchParams.delete('doc')");
+    expect(html).toContain('cleanupCollab()');
+  });
 });

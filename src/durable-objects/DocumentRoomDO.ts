@@ -174,7 +174,23 @@ export class DocumentRoomDO {
     syncProtocol.writeSyncStep1(encoder, this.ydoc);
     server.send(encoding.toUint8Array(encoder));
 
-    // 2. Send current awareness states to the new client
+    // 2. Send current awareness states to the new client, purging any orphaned states first
+    const activeClientIds = new Set<number>();
+    for (const ids of this.sessions.values()) {
+      for (const id of ids) {
+        activeClientIds.add(id);
+      }
+    }
+    const currentAwClientIds = Array.from(this.awareness.getStates().keys());
+    const orphanClientIds = currentAwClientIds.filter(id => !activeClientIds.has(id));
+    if (orphanClientIds.length > 0) {
+      awarenessProtocol.removeAwarenessStates(
+        this.awareness,
+        orphanClientIds,
+        null
+      );
+    }
+
     const awarenessStates = this.awareness.getStates();
     if (awarenessStates.size > 0) {
       const awEncoder = encoding.createEncoder();
@@ -238,6 +254,22 @@ export class DocumentRoomDO {
         awarenessProtocol.removeAwarenessStates(
           this.awareness,
           Array.from(clientIds),
+          server
+        );
+      }
+      const remainingActiveClientIds = new Set<number>();
+      for (const ids of this.sessions.values()) {
+        for (const id of ids) {
+          remainingActiveClientIds.add(id);
+        }
+      }
+      const remainingOrphans = Array.from(this.awareness.getStates().keys()).filter(
+        id => !remainingActiveClientIds.has(id)
+      );
+      if (remainingOrphans.length > 0) {
+        awarenessProtocol.removeAwarenessStates(
+          this.awareness,
+          remainingOrphans,
           server
         );
       }

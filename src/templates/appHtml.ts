@@ -1508,33 +1508,54 @@ export function renderAppHtml(
       if (!container) return;
 
       const states = awareness.getStates();
-      const collaborators = [];
+      const userMap = new Map();
 
       states.forEach((state, clientID) => {
-        if (state.user && clientID !== awareness.clientID) {
-          collaborators.push({
+        if (!state.user) return;
+        const isCurrentClient = clientID === awareness.clientID;
+        const isCurrentUserAccount = Boolean(
+          currentUser && currentUser.userId && state.user.userId === currentUser.userId
+        );
+        const isMe = isCurrentClient || isCurrentUserAccount;
+        const key = state.user.userId || state.user.email || (state.user.name + (isMe ? '::me' : ''));
+
+        if (!userMap.has(key)) {
+          userMap.set(key, {
             id: clientID,
+            userId: state.user.userId,
             name: state.user.name || 'Anonymous',
             color: state.user.color || '#10b981',
             avatar: state.user.avatar || '',
+            isMe: isMe,
           });
+        } else {
+          const existing = userMap.get(key);
+          if (isMe) existing.isMe = true;
+          if (!existing.avatar && state.user.avatar) existing.avatar = state.user.avatar;
+          if (state.user.color) existing.color = state.user.color;
         }
       });
 
+      const collaborators = Array.from(userMap.values());
       if (collaborators.length === 0) {
         container.innerHTML = '';
         return;
       }
 
+      // Remote collaborators first, current user ('you') last
+      collaborators.sort((a, b) => (a.isMe ? 1 : 0) - (b.isMe ? 1 : 0));
+
       container.innerHTML = collaborators.slice(0, 4).map(c => {
-        const initials = (c.name || 'U').slice(0, 2).toUpperCase();
+        const initial = escapeHtml((c.name || 'U')[0].toUpperCase());
+        const titleText = escapeHtml(c.name) + (c.isMe ? ' (you)' : '');
         if (c.avatar) {
-          return '<div class="relative group cursor-default shrink-0" title="' + escapeHtml(c.name) + '">' +
-            '<img src="' + escapeHtml(c.avatar) + '" class="size-7 rounded-full object-cover border-2 shadow-xs" style="border-color: ' + c.color + ';" alt="' + escapeHtml(c.name) + '" />' +
+          return '<div class="relative group cursor-default shrink-0" title="' + titleText + '">' +
+            '<img src="' + escapeHtml(c.avatar) + '" referrerpolicy="no-referrer" class="size-7 rounded-full object-cover border-2 shadow-xs" style="border-color: ' + c.color + ';" alt="' + escapeHtml(c.name) + '" onerror="this.style.display=\\'none\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\'flex\\';" />' +
+            '<div class="size-7 rounded-full text-[10px] font-bold text-white items-center justify-center border-2 shadow-xs" style="background-color: ' + c.color + '; border-color: ' + c.color + '; display: none;">' + initial + '</div>' +
           '</div>';
         }
-        return '<div class="relative group cursor-default shrink-0" title="' + escapeHtml(c.name) + '">' +
-          '<div class="size-7 rounded-full text-[10px] font-bold text-white flex items-center justify-center border-2 shadow-xs" style="background-color: ' + c.color + '; border-color: ' + c.color + ';">' + initials + '</div>' +
+        return '<div class="relative group cursor-default shrink-0" title="' + titleText + '">' +
+          '<div class="size-7 rounded-full text-[10px] font-bold text-white flex items-center justify-center border-2 shadow-xs" style="background-color: ' + c.color + '; border-color: ' + c.color + ';">' + initial + '</div>' +
         '</div>';
       }).join('') + (collaborators.length > 4 ? '<div class="size-7 rounded-full bg-slate-800 text-[10px] font-semibold text-slate-300 flex items-center justify-center border-2 border-slate-700">+' + (collaborators.length - 4) + '</div>' : '');
     }
@@ -1572,6 +1593,8 @@ export function renderAppHtml(
 
       // Set user presence details for multi-cursor
       provider.awareness.setLocalStateField('user', {
+        userId: currentUser.userId,
+        email: currentUser.email,
         name: currentUser.name,
         color: myColor,
         avatar: currentUser.avatar || '',
@@ -1677,6 +1700,8 @@ export function renderAppHtml(
             await openDoc(allDocs.own[0].id, true);
           } else if (allDocs.shared && allDocs.shared.length > 0) {
             await openDoc(allDocs.shared[0].id, true);
+          } else if (!isPublicVisitor && !isGuest) {
+            await createNewDoc();
           }
         }
       } catch {
@@ -2551,7 +2576,22 @@ export function renderAppHtml(
 
       if (event.type === 'share_update') {
         if (event.removed) {
-          if (activeDocId === event.docId) showToast('Your access to this document was removed');
+          if (activeDocId === event.docId) {
+            showToast('Your access to this document was removed');
+            closeShareModal();
+            cleanupCollab();
+            activeDocId = null;
+            loadingDocId = null;
+            hideNoAccessState();
+            if (allDocs && allDocs.shared) {
+              allDocs.shared = allDocs.shared.filter(d => d.id !== event.docId);
+            }
+            const url = new URL(window.location.href);
+            url.searchParams.delete('doc');
+            window.history.pushState({}, '', url.pathname + (url.search ? url.search : ''));
+            await loadDocList();
+            return;
+          }
         } else if (event.role) {
           showToast('Your access was updated to ' + (event.role === 'viewer' ? 'viewer' : 'editor'));
         }
@@ -2859,20 +2899,33 @@ export function renderAppHtml(
 
     window.revokeCollaboratorAccess = async function(userId) {
       if (!activeDocId) return;
+      const leavingDocId = activeDocId;
+      const isSelf = userId === currentUser.userId;
       try {
-        const res = await fetch('/api/documents/' + activeDocId + '/shares/' + userId, {
+        const res = await fetch('/api/documents/' + leavingDocId + '/shares/' + userId, {
           method: 'DELETE',
         });
         if (!res.ok) throw new Error();
-        showToast('Access revoked');
-        await loadSharesList(activeDocId);
-        // If current user removed themselves from shared doc, refresh doc list
-        if (userId === currentUser.userId) {
+        if (isSelf) {
           closeShareModal();
+          cleanupCollab();
+          activeDocId = null;
+          loadingDocId = null;
+          hideNoAccessState();
+          if (allDocs && allDocs.shared) {
+            allDocs.shared = allDocs.shared.filter(d => d.id !== leavingDocId);
+          }
+          const url = new URL(window.location.href);
+          url.searchParams.delete('doc');
+          window.history.pushState({}, '', url.pathname + (url.search ? url.search : ''));
+          showToast('You left the document');
           await loadDocList();
+          return;
         }
+        showToast('Access revoked');
+        await loadSharesList(leavingDocId);
       } catch {
-        showToast('Failed to revoke access');
+        showToast(isSelf ? 'Failed to leave document' : 'Failed to revoke access');
       }
     };
 
