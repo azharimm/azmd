@@ -6,8 +6,8 @@ export interface UserSession {
   email: string;
   name: string;
   avatar: string;
-  provider: 'google' | 'dev';
-  exp: number;
+  provider: 'google' | 'dev' | 'guest';
+  exp?: number;
 }
 
 const DEFAULT_SECRET = 'marksync-dev-secret-key-32chars-min!!';

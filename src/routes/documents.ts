@@ -10,9 +10,39 @@ const docs = new Hono<{ Bindings: Env; Variables: Variables }>();
 // ─── Auth middleware ─────────────────────────────────────────────────────────
 docs.use('*', async (c, next) => {
   const user = await getSession(c);
-  if (!user) return c.json({ error: 'Unauthorized' }, 401);
-  c.set('user', user);
-  await next();
+  if (user) {
+    c.set('user', user);
+    return next();
+  }
+
+  // Allow unauthenticated GET requests (document read, shares read, websocket) if document is public
+  if (c.req.method === 'GET') {
+    const match = c.req.path.match(/^\/api\/documents\/([^\/]+)/) || c.req.path.match(/^\/([^\/]+)/);
+    const docId = match ? match[1] : null;
+
+    if (docId && docId !== 'undefined' && docId !== 'shares') {
+      const db: D1Database = (c.env as any).DB;
+      if (db) {
+        const doc = await db
+          .prepare(`SELECT owner_id, is_public FROM documents WHERE id = ?`)
+          .bind(docId)
+          .first<any>();
+
+        if (doc && Boolean(doc.is_public)) {
+          c.set('user', {
+            userId: 'usr_guest_' + crypto.randomUUID().slice(0, 8),
+            name: 'Guest',
+            email: '',
+            avatar: '',
+            provider: 'guest',
+          });
+          return next();
+        }
+      }
+    }
+  }
+
+  return c.json({ error: 'Unauthorized' }, 401);
 });
 
 function getUser(c: any): UserSession {
@@ -25,6 +55,9 @@ function countWords(text: string): number {
 }
 
 async function ensureUser(db: D1Database, session: any) {
+  if (!session || !session.email || session.provider === 'guest') {
+    return;
+  }
   const existing = await db
     .prepare(`SELECT id FROM users WHERE LOWER(email) = LOWER(?)`)
     .bind(session.email)
@@ -160,7 +193,7 @@ docs.get('/:id', async (c) => {
     }
   }
 
-  return c.json({ ...doc, currentUserRole: userRole });
+  return c.json({ ...doc, currentUserRole: userRole, userRole });
 });
 
 // ─── PATCH /api/documents/:id  — update title / content ──────────────────────

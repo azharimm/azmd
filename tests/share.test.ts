@@ -374,4 +374,87 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     const selfErr = await selfInviteRes.json() as any;
     expect(selfErr.error).toContain('Cannot share document with the document owner');
   });
+
+  it('Anonymous / Incognito visitor can open public document on /app?doc= and view read-only preview', async () => {
+    const ownerCookie = await makeCookie(owner);
+
+    // Create public document
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Public Protocol Doc', content: '# Welcome to MarkSync' }),
+    }, env);
+    const doc = await createRes.json() as any;
+
+    await app.request(`/api/documents/${doc.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_public: true }),
+    }, env);
+
+    // 1. Incognito visitor GET /app?doc=<id> without cookie -> 200 OK (NOT redirect to /?login=required)
+    const appRes = await app.request(`/app?doc=${doc.id}`, {}, env);
+    expect(appRes.status).toBe(200);
+    const appHtml = await appRes.text();
+    expect(appHtml).toContain('Sign in');
+    expect(appHtml).toContain('isPublicVisitor = true');
+    expect(appHtml).toContain('editor-toolbar');
+
+    // 2. Incognito visitor GET /?doc=<id> without cookie -> 200 OK with public visitor app
+    const rootRes = await app.request(`/?doc=${doc.id}`, {}, env);
+    expect(rootRes.status).toBe(200);
+    const rootHtml = await rootRes.text();
+    expect(rootHtml).toContain('isPublicVisitor = true');
+
+    // 3. Incognito visitor GET /api/documents/:id -> 200 OK with role viewer
+    const apiDocRes = await app.request(`/api/documents/${doc.id}`, {}, env);
+    expect(apiDocRes.status).toBe(200);
+    const apiDoc = await apiDocRes.json() as any;
+    expect(apiDoc.title).toBe('Public Protocol Doc');
+    expect(apiDoc.userRole).toBe('viewer');
+
+    // 4. Incognito visitor GET /api/documents/:id/shares -> 200 OK
+    const apiSharesRes = await app.request(`/api/documents/${doc.id}/shares`, {}, env);
+    expect(apiSharesRes.status).toBe(200);
+    const apiShares = await apiSharesRes.json() as any;
+    expect(apiShares.currentUserRole).toBe('viewer');
+
+    // 5. Incognito visitor cannot edit document (PATCH -> 401)
+    const editRes = await app.request(`/api/documents/${doc.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Hacked Title' }),
+    }, env);
+    expect(editRes.status).toBe(401);
+  });
+
+  it('Workspace includes GitLab-style editor toolbar and refined light mode share modal styling', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    // Toolbar presence and key actions matching GitLab comment toolbar
+    expect(html).toContain('id="editor-toolbar"');
+    expect(html).toContain("formatDoc('heading')");
+    expect(html).toContain("formatDoc('bold')");
+    expect(html).toContain("formatDoc('italic')");
+    expect(html).toContain("formatDoc('strike')");
+    expect(html).toContain("formatDoc('quote')");
+    expect(html).toContain("formatDoc('code')");
+    expect(html).toContain("formatDoc('link')");
+    expect(html).toContain("formatDoc('bullet')");
+    expect(html).toContain("formatDoc('numbered')");
+    expect(html).toContain("formatDoc('task')");
+    expect(html).toContain("formatDoc('table')");
+    expect(html).toContain("formatDoc('attachment')");
+    expect(html).toContain("formatDoc('divider')");
+    expect(html).toContain("formatDoc('comment')");
+
+    // Light mode CSS rules for share modal and editor toolbar
+    expect(html).toContain('body.theme-light #share-modal div[class*="bg-slate-950"]');
+    expect(html).toContain('body.theme-light #editor-toolbar');
+  });
 });

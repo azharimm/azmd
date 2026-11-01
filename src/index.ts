@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { authRoutes } from './routes/auth.js';
 import { documentRoutes } from './routes/documents.js';
-import { getSession } from './utils/auth.js';
+import { getSession, type UserSession } from './utils/auth.js';
 import { renderLandingHtml } from './templates/landingHtml.js';
 import { renderAppHtml } from './templates/appHtml.js';
 import { DocumentRoomDO } from './durable-objects/DocumentRoomDO.js';
@@ -81,18 +81,66 @@ app.route('/auth', authRoutes);
 // Document CRUD API (auth guarded inside the router)
 app.route('/api/documents', documentRoutes);
 
+// Helper to check public doc access
+async function getPublicDoc(c: any, docId: string | undefined) {
+  if (!docId) return null;
+  const db = (c.env as any)?.DB;
+  if (!db) return null;
+  try {
+    const doc = (await db
+      .prepare('SELECT id, is_public, title FROM documents WHERE id = ?')
+      .bind(docId)
+      .first()) as any;
+    if (doc && Boolean(doc.is_public)) return doc;
+  } catch (e) {}
+  return null;
+}
+
 // Landing Page
 app.get('/', async (c) => {
   const user = await getSession(c);
+  const docId = c.req.query('doc');
+
+  if (docId) {
+    if (user) {
+      return c.redirect('/app?doc=' + encodeURIComponent(docId));
+    }
+    const publicDoc = await getPublicDoc(c, docId);
+    if (publicDoc) {
+      const guestUser: UserSession = {
+        userId: 'usr_guest_' + crypto.randomUUID().slice(0, 8),
+        name: 'Guest',
+        email: '',
+        avatar: '',
+        provider: 'guest',
+      };
+      return c.html(renderAppHtml(guestUser, { isPublicVisitor: true, targetDocId: docId }));
+    }
+  }
+
   return c.html(renderLandingHtml(user));
 });
 
-// Workspace Studio (Protected Route)
+// Workspace Studio
 app.get('/app', async (c) => {
   const user = await getSession(c);
+  const docId = c.req.query('doc');
+
   if (!user) {
-    return c.redirect('/?login=required');
+    const publicDoc = await getPublicDoc(c, docId);
+    if (publicDoc) {
+      const guestUser: UserSession = {
+        userId: 'usr_guest_' + crypto.randomUUID().slice(0, 8),
+        name: 'Guest',
+        email: '',
+        avatar: '',
+        provider: 'guest',
+      };
+      return c.html(renderAppHtml(guestUser, { isPublicVisitor: true, targetDocId: docId }));
+    }
+    return c.redirect(docId ? `/?login=required&doc=${encodeURIComponent(docId)}` : '/?login=required');
   }
+
   return c.html(renderAppHtml(user));
 });
 
