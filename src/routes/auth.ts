@@ -15,13 +15,21 @@ import {
 
 export const authRoutes = new Hono();
 
+/** Only allow same-origin relative paths for post-login redirects. */
+function safeNext(next: unknown): string {
+  if (typeof next !== 'string') return '';
+  if (!next.startsWith('/') || next.startsWith('//')) return '';
+  return next;
+}
+
 // 1. Google OAuth Entry Point
 authRoutes.get('/google', (c) => {
   const { clientId, redirectUri } = getGoogleOAuthCredentials(c);
+  const next = safeNext(c.req.query('next'));
 
   if (!clientId) {
     // If Google Client ID is not configured yet, show guidance + instant dev login option
-    const devUrl = `${new URL(c.req.url).origin}/auth/dev-login`;
+    const devUrl = `${new URL(c.req.url).origin}/auth/dev-login${next ? `?next=${encodeURIComponent(next)}` : ''}`;
     return c.html(`
       <!DOCTYPE html>
       <html lang="en">
@@ -75,9 +83,9 @@ authRoutes.get('/google', (c) => {
     `, 200);
   }
 
-  // Generate crypto-random state string
+  // Generate crypto-random state string (carry the post-login redirect alongside it)
   const state = crypto.randomUUID();
-  setOAuthStateCookie(c, state);
+  setOAuthStateCookie(c, next ? `${state}|${encodeURIComponent(next)}` : state);
 
   const authUrl = buildGoogleAuthUrl(clientId, redirectUri, state);
   return c.redirect(authUrl);
@@ -104,11 +112,16 @@ authRoutes.get('/google/callback', async (c) => {
     return c.text('Missing authorization code or state', 400);
   }
 
-  const expectedState = getOAuthStateCookie(c);
+  const expectedStateCookie = getOAuthStateCookie(c);
+  const [expectedState, encodedNext] = (expectedStateCookie || '').split('|');
   if (!expectedState || expectedState !== state) {
     return c.text('Invalid or expired OAuth state parameter', 400);
   }
   clearOAuthStateCookie(c);
+  let next = '';
+  if (encodedNext) {
+    try { next = safeNext(decodeURIComponent(encodedNext)); } catch {}
+  }
 
   const { clientId, clientSecret, redirectUri } = getGoogleOAuthCredentials(c);
   if (!clientId || !clientSecret) {
@@ -141,7 +154,7 @@ authRoutes.get('/google/callback', async (c) => {
   };
 
   await setSession(c, session);
-  return c.redirect('/app');
+  return c.redirect(next || '/app');
 });
 
 // 3. Dev Login (for offline development or fast testing)
@@ -156,7 +169,7 @@ authRoutes.get('/dev-login', async (c) => {
   };
 
   await setSession(c, session);
-  return c.redirect('/app');
+  return c.redirect(safeNext(c.req.query('next')) || '/app');
 });
 
 // 4. Current User Session Status

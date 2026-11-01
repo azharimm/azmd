@@ -81,17 +81,21 @@ app.route('/auth', authRoutes);
 // Document CRUD API (auth guarded inside the router)
 app.route('/api/documents', documentRoutes);
 
-// Helper to check public doc access
-async function getPublicDoc(c: any, docId: string | undefined) {
+// Helper to check document access metadata
+async function getDocInfo(c: any, docId: string | undefined) {
   if (!docId) return null;
   const db = (c.env as any)?.DB;
   if (!db) return null;
   try {
-    const doc = (await db
-      .prepare('SELECT id, is_public, title FROM documents WHERE id = ?')
+    return (await db
+      .prepare(
+        `SELECT d.id, d.is_public, d.title, d.owner_id, u.name AS owner_name
+           FROM documents d
+           LEFT JOIN users u ON u.id = d.owner_id
+          WHERE d.id = ?`
+      )
       .bind(docId)
       .first()) as any;
-    if (doc && Boolean(doc.is_public)) return doc;
   } catch (e) {}
   return null;
 }
@@ -105,16 +109,21 @@ app.get('/', async (c) => {
     if (user) {
       return c.redirect('/app?doc=' + encodeURIComponent(docId));
     }
-    const publicDoc = await getPublicDoc(c, docId);
-    if (publicDoc) {
-      const guestUser: UserSession = {
-        userId: 'usr_guest_' + crypto.randomUUID().slice(0, 8),
-        name: 'Guest',
-        email: '',
-        avatar: '',
-        provider: 'guest',
-      };
-      return c.html(renderAppHtml(guestUser, { isPublicVisitor: true, targetDocId: docId }));
+    const docInfo = await getDocInfo(c, docId);
+    if (docInfo) {
+      // Public documents open straight into the read-only visitor view.
+      if (Boolean(docInfo.is_public)) {
+        const guestUser: UserSession = {
+          userId: 'usr_guest_' + crypto.randomUUID().slice(0, 8),
+          name: 'Guest',
+          email: '',
+          avatar: '',
+          provider: 'guest',
+        };
+        return c.html(renderAppHtml(guestUser, { isPublicVisitor: true, targetDocId: docId }));
+      }
+      // Private document: let /app render the "no access" state with a request form.
+      return c.redirect('/app?doc=' + encodeURIComponent(docId));
     }
   }
 
@@ -127,16 +136,31 @@ app.get('/app', async (c) => {
   const docId = c.req.query('doc');
 
   if (!user) {
-    const publicDoc = await getPublicDoc(c, docId);
-    if (publicDoc) {
-      const guestUser: UserSession = {
-        userId: 'usr_guest_' + crypto.randomUUID().slice(0, 8),
-        name: 'Guest',
-        email: '',
-        avatar: '',
-        provider: 'guest',
-      };
-      return c.html(renderAppHtml(guestUser, { isPublicVisitor: true, targetDocId: docId }));
+    if (docId) {
+      const docInfo = await getDocInfo(c, docId);
+      if (docInfo) {
+        const guestUser: UserSession = {
+          userId: 'usr_guest_' + crypto.randomUUID().slice(0, 8),
+          name: 'Guest',
+          email: '',
+          avatar: '',
+          provider: 'guest',
+        };
+        if (Boolean(docInfo.is_public)) {
+          return c.html(renderAppHtml(guestUser, { isPublicVisitor: true, targetDocId: docId }));
+        }
+        return c.html(
+          renderAppHtml(guestUser, {
+            isPublicVisitor: true,
+            targetDocId: docId,
+            noAccess: {
+              docId,
+              title: docInfo.title || 'Private document',
+              ownerName: docInfo.owner_name || '',
+            },
+          })
+        );
+      }
     }
     return c.redirect(docId ? `/?login=required&doc=${encodeURIComponent(docId)}` : '/?login=required');
   }

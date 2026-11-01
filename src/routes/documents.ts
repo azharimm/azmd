@@ -54,30 +54,91 @@ function countWords(text: string): number {
   return text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
 }
 
+type DocRow = {
+  id: string;
+  owner_id: string;
+  title: string;
+  is_public: number | boolean;
+  [key: string]: any;
+};
+
+/** Resolve the caller's effective role on a document, or null when they have no access. */
+async function resolveRole(
+  db: D1Database,
+  doc: DocRow | null,
+  userId: string
+): Promise<'owner' | 'editor' | 'viewer' | null> {
+  if (!doc) return null;
+  if (doc.owner_id === userId) return 'owner';
+
+  const share = await db
+    .prepare(`SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?`)
+    .bind(doc.id, userId)
+    .first<any>();
+  if (share) return (share.role === 'viewer' ? 'viewer' : 'editor');
+
+  if (Boolean(doc.is_public)) return 'viewer';
+  return null;
+}
+
+/** Pending/previous access request for this user, if the table exists. */
+async function getAccessRequest(db: D1Database, docId: string, userId: string) {
+  try {
+    return await db
+      .prepare(
+        `SELECT id, status, requested_role, created_at, updated_at
+           FROM access_requests WHERE doc_id = ? AND user_id = ?`
+      )
+      .bind(docId, userId)
+      .first<any>();
+  } catch {
+    return null;
+  }
+}
+
+async function noAccessPayload(db: D1Database, doc: DocRow, userId: string) {
+  const owner = await db
+    .prepare(`SELECT id, email, name, avatar FROM users WHERE id = ?`)
+    .bind(doc.owner_id)
+    .first<any>()
+    .catch(() => null);
+
+  return {
+    error: 'You do not have access to this document',
+    code: 'NO_ACCESS',
+    document: {
+      id: doc.id,
+      title: doc.title,
+      updated_at: doc.updated_at ?? null,
+    },
+    owner: owner || { id: doc.owner_id, name: 'Owner', email: '', avatar: '' },
+    accessRequest: await getAccessRequest(db, doc.id, userId),
+  };
+}
+
 async function ensureUser(db: D1Database, session: any) {
   if (!session || !session.email || session.provider === 'guest') {
     return;
   }
   const existing = await db
-    .prepare(`SELECT id FROM users WHERE LOWER(email) = LOWER(?)`)
+    .prepare(`SELECT id, provider FROM users WHERE LOWER(email) = LOWER(?)`)
     .bind(session.email)
-    .first<{ id: string }>();
+    .first<{ id: string; provider?: string }>();
 
   if (existing) {
-    if (existing.id !== session.userId) {
-      // Migrate invited placeholder records to real authenticated user ID
+    // Adopt the canonical account row for this email. This covers invited
+    // placeholder accounts and different sign-in provider IDs (e.g. dev login)
+    // without re-keying IDs that foreign keys already reference.
+    session.userId = existing.id;
+    if (existing.provider === 'invited') {
       await db
-        .prepare(`UPDATE document_shares SET user_id = ? WHERE user_id = ?`)
-        .bind(session.userId, existing.id)
-        .run();
-      await db
-        .prepare(`UPDATE users SET id = ?, name = ?, avatar = ?, provider = ? WHERE id = ?`)
-        .bind(session.userId, session.name, session.avatar ?? '', session.provider, existing.id)
+        .prepare(`UPDATE users SET name = ?, avatar = ?, provider = ? WHERE id = ?`)
+        .bind(session.name, session.avatar ?? '', session.provider, existing.id)
         .run();
     } else {
       await db
-        .prepare(`UPDATE users SET name = ?, avatar = ?, provider = ? WHERE id = ?`)
-        .bind(session.name, session.avatar ?? '', session.provider, session.userId)
+        .prepare(`UPDATE users SET name = ?, avatar = ? WHERE id = ?`)
+        .bind(session.name, session.avatar ?? '', existing.id)
         .run();
     }
   } else {
@@ -166,34 +227,19 @@ docs.get('/:id', async (c) => {
   // Ensure user is registered and migrate any placeholder shares matching their email
   await ensureUser(db, user);
 
-  let userRole: 'owner' | 'editor' | 'viewer' = 'viewer';
-  if (doc.owner_id === user.userId) {
-    userRole = 'owner';
-  } else {
-    let share = await db
-      .prepare(`SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?`)
-      .bind(docId, user.userId)
-      .first<any>();
+  const userRole = await resolveRole(db, doc as DocRow, user.userId);
 
-    if (share) {
-      userRole = share.role as any;
-    } else if (doc.is_public) {
-      userRole = 'viewer';
-    } else {
-      // Auto-grant editor link share for authenticated collaboration
-      await ensureUser(db, user);
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO document_shares (id, doc_id, user_id, role)
-           VALUES (?, ?, ?, 'editor')`
-        )
-        .bind(crypto.randomUUID(), docId, user.userId)
-        .run();
-      userRole = 'editor';
-    }
+  // No access: private document and the caller is not owner/collaborator
+  if (!userRole) {
+    return c.json(await noAccessPayload(db, { ...(doc as DocRow), id: docId }, user.userId), 403);
   }
 
-  return c.json({ ...doc, currentUserRole: userRole, userRole });
+  return c.json({
+    ...doc,
+    currentUserRole: userRole,
+    userRole,
+    accessRequest: await getAccessRequest(db, docId, user.userId),
+  });
 });
 
 // ─── PATCH /api/documents/:id  — update title / content ──────────────────────
@@ -203,31 +249,17 @@ docs.patch('/:id', async (c) => {
   const docId = c.req.param('id');
   if (!db) return c.json({ error: 'Database not configured' }, 503);
 
-  // Ownership or editor-role check
   const doc = await db
-    .prepare(`SELECT owner_id FROM documents WHERE id = ?`)
+    .prepare(`SELECT id, owner_id, is_public FROM documents WHERE id = ?`)
     .bind(docId)
-    .first();
+    .first<any>();
   if (!doc) return c.json({ error: 'Not found' }, 404);
 
-  if (doc.owner_id !== user.userId) {
-    let share = await db
-      .prepare(`SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?`)
-      .bind(docId, user.userId)
-      .first();
-    if (!share) {
-      await ensureUser(db, user);
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO document_shares (id, doc_id, user_id, role)
-           VALUES (?, ?, ?, 'editor')`
-        )
-        .bind(crypto.randomUUID(), docId, user.userId)
-        .run();
-      share = { role: 'editor' };
-    }
-    if (share.role === 'viewer') return c.json({ error: 'Forbidden' }, 403);
-  }
+  await ensureUser(db, user);
+
+  // Owners and editors may edit; viewers and strangers may not
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  if (!role || role === 'viewer') return c.json({ error: 'Forbidden' }, 403);
 
   const body = await c.req.json().catch(() => ({}));
   const fields: string[] = [];
@@ -244,9 +276,6 @@ docs.patch('/:id', async (c) => {
     values.push(body.content, countWords(body.content), body.content.length);
   }
   if (typeof body.is_public === 'boolean') {
-    if (doc.owner_id !== user.userId) {
-      return c.json({ error: 'Only the document owner can change visibility' }, 403);
-    }
     fields.push('is_public = ?');
     values.push(body.is_public ? 1 : 0);
   }
@@ -290,7 +319,7 @@ docs.get('/:id/shares', async (c) => {
   if (!db) return c.json({ error: 'Database not configured' }, 503);
 
   const doc = await db
-    .prepare(`SELECT owner_id, title, is_public FROM documents WHERE id = ?`)
+    .prepare(`SELECT id, owner_id, title, is_public FROM documents WHERE id = ?`)
     .bind(docId)
     .first<any>();
   if (!doc) return c.json({ error: 'Document not found' }, 404);
@@ -298,21 +327,9 @@ docs.get('/:id/shares', async (c) => {
   // Ensure user is registered and migrate any placeholder shares matching their email
   await ensureUser(db, user);
 
-  let currentUserRole: 'owner' | 'editor' | 'viewer' = 'viewer';
-  if (doc.owner_id === user.userId) {
-    currentUserRole = 'owner';
-  } else {
-    const userShare = await db
-      .prepare(`SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?`)
-      .bind(docId, user.userId)
-      .first<any>();
-    if (userShare) {
-      currentUserRole = userShare.role as any;
-    } else if (doc.is_public) {
-      currentUserRole = 'viewer';
-    } else {
-      return c.json({ error: 'Forbidden' }, 403);
-    }
+  const currentUserRole = await resolveRole(db, doc as DocRow, user.userId);
+  if (!currentUserRole) {
+    return c.json(await noAccessPayload(db, { ...(doc as DocRow), id: docId }, user.userId), 403);
   }
 
   const owner = await db
@@ -338,6 +355,9 @@ docs.get('/:id/shares', async (c) => {
     owner: owner || { id: doc.owner_id, name: 'Owner', email: '', avatar: '' },
     shares: shares || [],
     currentUserRole,
+    // Only owners and editors may manage link sharing
+    canManageLinkSharing: currentUserRole === 'owner' || currentUserRole === 'editor',
+    accessRequest: await getAccessRequest(db, docId, user.userId),
   });
 });
 
@@ -454,16 +474,177 @@ docs.delete('/:id/shares/:userId', async (c) => {
     .first<any>();
   if (!doc) return c.json({ error: 'Document not found' }, 404);
 
+  const requestedUserId = user.userId;
   await ensureUser(db, user);
 
-  // Either owner revokes access, or collaborator removes themselves
-  if (doc.owner_id !== user.userId && user.userId !== targetUserId) {
+  // Either owner revokes access, or collaborator removes themselves.
+  // Accept the raw session ID too (invited accounts adopt a canonical row ID).
+  const isSelf = targetUserId === user.userId || targetUserId === requestedUserId;
+  if (doc.owner_id !== user.userId && !isSelf) {
     return c.json({ error: 'Forbidden' }, 403);
   }
 
+  const shareUserId = targetUserId === requestedUserId ? user.userId : targetUserId;
+
   await db
     .prepare(`DELETE FROM document_shares WHERE doc_id = ? AND user_id = ?`)
-    .bind(docId, targetUserId)
+    .bind(docId, shareUserId)
+    .run();
+
+  return c.json({ ok: true });
+});
+
+// ─── GET /api/documents/access-requests/pending  — owner notification inbox ──
+docs.get('/access-requests/pending', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  await ensureUser(db, user);
+
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT r.id, r.doc_id, r.user_id, r.requested_role, r.status, r.created_at,
+                d.title AS doc_title,
+                u.name AS user_name, u.email AS user_email, u.avatar AS user_avatar
+           FROM access_requests r
+           JOIN documents d ON d.id = r.doc_id
+           LEFT JOIN users u ON u.id = r.user_id
+          WHERE d.owner_id = ? AND r.status = 'pending'
+          ORDER BY r.created_at DESC
+          LIMIT 50`
+      )
+      .bind(user.userId)
+      .all<any>();
+
+    return c.json({ requests: results || [] });
+  } catch {
+    // access_requests table not migrated yet
+    return c.json({ requests: [] });
+  }
+});
+
+// ─── POST /api/documents/:id/access-requests  — request collaboration access ──
+docs.post('/:id/access-requests', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+  if (user.provider === 'guest' || !user.email) {
+    return c.json({ error: 'Sign in to request access' }, 401);
+  }
+
+  const doc = await db
+    .prepare(`SELECT id, owner_id, title, is_public FROM documents WHERE id = ?`)
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  await ensureUser(db, user);
+
+  if (doc.owner_id === user.userId) {
+    return c.json({ error: 'You already own this document' }, 400);
+  }
+
+  const existingShare = await db
+    .prepare(`SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?`)
+    .bind(docId, user.userId)
+    .first<any>();
+  if (existingShare) {
+    return c.json({ error: 'You already have access to this document', role: existingShare.role }, 400);
+  }
+
+  const body = await c.req.json().catch(() => ({}));
+  const role = body?.role === 'viewer' ? 'viewer' : 'editor';
+
+  const existingRequest = await getAccessRequest(db, docId, user.userId);
+  const requestId = existingRequest?.id || crypto.randomUUID();
+
+  try {
+    await db
+      .prepare(
+        `INSERT INTO access_requests (id, doc_id, user_id, requested_role, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'pending', unixepoch(), unixepoch())
+         ON CONFLICT(doc_id, user_id) DO UPDATE SET
+           requested_role = excluded.requested_role,
+           status = 'pending',
+           updated_at = unixepoch()`
+      )
+      .bind(requestId, docId, user.userId, role)
+      .run();
+  } catch (err) {
+    return c.json({ error: 'Access requests are not available yet' }, 503);
+  }
+
+  return c.json({ ok: true, request: { id: requestId, doc_id: docId, requested_role: role, status: 'pending' } }, 201);
+});
+
+// ─── POST /api/documents/:id/access-requests/:requestId/approve  — owner only ─
+docs.post('/:id/access-requests/:requestId/approve', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  const requestId = c.req.param('requestId');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare(`SELECT id, owner_id FROM documents WHERE id = ?`)
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+  if (doc.owner_id !== user.userId) {
+    return c.json({ error: 'Only the document owner can approve requests' }, 403);
+  }
+
+  const request = await db
+    .prepare(`SELECT id, user_id, requested_role FROM access_requests WHERE id = ? AND doc_id = ?`)
+    .bind(requestId, docId)
+    .first<any>();
+  if (!request) return c.json({ error: 'Access request not found' }, 404);
+
+  const body = await c.req.json().catch(() => ({}));
+  const role = body?.role === 'viewer' || body?.role === 'editor'
+    ? body.role
+    : (request.requested_role === 'viewer' ? 'viewer' : 'editor');
+
+  await db
+    .prepare(
+      `INSERT INTO document_shares (id, doc_id, user_id, role, created_at)
+       VALUES (?, ?, ?, ?, unixepoch())
+       ON CONFLICT(doc_id, user_id) DO UPDATE SET role = excluded.role`
+    )
+    .bind(crypto.randomUUID(), docId, request.user_id, role)
+    .run();
+
+  await db
+    .prepare(`UPDATE access_requests SET status = 'approved', updated_at = unixepoch() WHERE id = ?`)
+    .bind(requestId)
+    .run();
+
+  return c.json({ ok: true, role, userId: request.user_id });
+});
+
+// ─── POST /api/documents/:id/access-requests/:requestId/decline  — owner only ─
+docs.post('/:id/access-requests/:requestId/decline', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  const requestId = c.req.param('requestId');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare(`SELECT id, owner_id FROM documents WHERE id = ?`)
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+  if (doc.owner_id !== user.userId) {
+    return c.json({ error: 'Only the document owner can decline requests' }, 403);
+  }
+
+  await db
+    .prepare(`UPDATE access_requests SET status = 'declined', updated_at = unixepoch() WHERE id = ? AND doc_id = ?`)
+    .bind(requestId, docId)
     .run();
 
   return c.json({ ok: true });
@@ -477,27 +658,17 @@ docs.get('/:id/ws', async (c) => {
   if (!db) return c.json({ error: 'Database not configured' }, 503);
 
   const doc = await db
-    .prepare('SELECT owner_id, is_public FROM documents WHERE id = ?')
+    .prepare('SELECT id, owner_id, is_public FROM documents WHERE id = ?')
     .bind(docId)
     .first<any>();
 
   if (!doc) return c.json({ error: 'Document not found' }, 404);
 
-  if (doc.owner_id !== user.userId && !doc.is_public) {
-    let share = await db
-      .prepare('SELECT role FROM document_shares WHERE doc_id = ? AND user_id = ?')
-      .bind(docId, user.userId)
-      .first();
-    if (!share) {
-      await ensureUser(db, user);
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO document_shares (id, doc_id, user_id, role)
-           VALUES (?, ?, ?, 'editor')`
-        )
-        .bind(crypto.randomUUID(), docId, user.userId)
-        .run();
-    }
+  await ensureUser(db, user);
+
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  if (!role) {
+    return c.json({ error: 'Forbidden' }, 403);
   }
 
   const doNamespace = (c.env as any).DOCUMENT_ROOM;

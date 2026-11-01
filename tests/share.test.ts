@@ -8,8 +8,11 @@ const SECRET = 'super-secret-test-key-32chars-ok!';
 
 function createMockD1() {
   const sqlite = new Database(':memory:');
-  const migration = fs.readFileSync('migrations/0001_initial.sql', 'utf8');
-  sqlite.exec(migration);
+  sqlite.exec(fs.readFileSync('migrations/0001_initial.sql', 'utf8'));
+  const requestsMigration = 'migrations/0002_access_requests.sql';
+  if (fs.existsSync(requestsMigration)) {
+    sqlite.exec(fs.readFileSync(requestsMigration, 'utf8'));
+  }
 
   return {
     prepare(sql: string) {
@@ -196,7 +199,7 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(sharesData.currentUserRole).toBe('viewer');
   });
 
-  it('Non-owner collaborator cannot invite other users or change visibility (403)', async () => {
+  it('Non-owner collaborator cannot invite other users; editors may toggle visibility but viewers cannot', async () => {
     const ownerCookie = await makeCookie(owner);
 
     const createRes = await app.request('/api/documents', {
@@ -206,16 +209,21 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     }, env);
     const doc = await createRes.json() as any;
 
-    // Invite Alice
+    // Invite Alice as editor, Bob as viewer
     await app.request(`/api/documents/${doc.id}/shares`, {
       method: 'POST',
       headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: alice.email, role: 'editor' }),
     }, env);
+    await app.request(`/api/documents/${doc.id}/shares`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'bob@example.com', role: 'viewer' }),
+    }, env);
 
     const aliceCookie = await makeCookie(alice);
 
-    // Alice tries to invite someone else
+    // Alice tries to invite someone else -> owner only
     const rogueInviteRes = await app.request(`/api/documents/${doc.id}/shares`, {
       method: 'POST',
       headers: { Cookie: aliceCookie, 'Content-Type': 'application/json' },
@@ -223,15 +231,30 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     }, env);
     expect(rogueInviteRes.status).toBe(403);
 
-    // Alice tries to toggle is_public
-    const patchRes = await app.request(`/api/documents/${doc.id}`, {
+    // Editors are allowed to switch link sharing
+    const editorToggleRes = await app.request(`/api/documents/${doc.id}`, {
       method: 'PATCH',
       headers: { Cookie: aliceCookie, 'Content-Type': 'application/json' },
       body: JSON.stringify({ is_public: true }),
     }, env);
-    expect(patchRes.status).toBe(403);
-    const patchErr = await patchRes.json() as any;
-    expect(patchErr.error).toContain('Only the document owner');
+    expect(editorToggleRes.status).toBe(200);
+
+    // Viewers cannot switch link sharing
+    const bob: UserSession = {
+      userId: 'usr_bob_999',
+      name: 'Bob Viewer',
+      email: 'bob@example.com',
+      avatar: '',
+      provider: 'google',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    };
+    const bobCookie = await makeCookie(bob);
+    const viewerToggleRes = await app.request(`/api/documents/${doc.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: bobCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_public: false }),
+    }, env);
+    expect(viewerToggleRes.status).toBe(403);
   });
 
   it('Owner can update collaborator role (viewer -> editor) and revoke access', async () => {
@@ -456,5 +479,219 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     // Light mode CSS rules for share modal and editor toolbar
     expect(html).toContain('body.theme-light #share-modal div[class*="bg-slate-950"]');
     expect(html).toContain('body.theme-light #editor-toolbar');
+  });
+
+  it('Private document: stranger gets NO_ACCESS, requests access, owner approves as viewer', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Secret Plan' }),
+    }, env);
+    const doc = await createRes.json() as any;
+
+    const strangerCookie = await makeCookie(stranger);
+
+    // 1. Stranger hits the document -> 403 NO_ACCESS with metadata
+    const deniedRes = await app.request(`/api/documents/${doc.id}`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    expect(deniedRes.status).toBe(403);
+    const denied = await deniedRes.json() as any;
+    expect(denied.code).toBe('NO_ACCESS');
+    expect(denied.document.title).toBe('Secret Plan');
+    expect(denied.owner.email).toBe(owner.email);
+    expect(denied.accessRequest).toBeNull();
+
+    // 2. Stranger requests editor access
+    const reqRes = await app.request(`/api/documents/${doc.id}/access-requests`, {
+      method: 'POST',
+      headers: { Cookie: strangerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    expect(reqRes.status).toBe(201);
+    const reqData = await reqRes.json() as any;
+    expect(reqData.request.status).toBe('pending');
+    expect(reqData.request.requested_role).toBe('editor');
+
+    // 3. Stranger sees request pending on retry
+    const deniedAgain = await app.request(`/api/documents/${doc.id}`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    const deniedAgainData = await deniedAgain.json() as any;
+    expect(deniedAgainData.accessRequest.status).toBe('pending');
+
+    // 4. Owner notification inbox lists the request
+    const inboxRes = await app.request('/api/documents/access-requests/pending', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(inboxRes.status).toBe(200);
+    const inbox = await inboxRes.json() as any;
+    expect(inbox.requests.length).toBe(1);
+    expect(inbox.requests[0].doc_title).toBe('Secret Plan');
+    expect(inbox.requests[0].user_email).toBe(stranger.email);
+
+    // 5. Owner approves as viewer (not the requested editor role)
+    const approveRes = await app.request(`/api/documents/${doc.id}/access-requests/${reqData.request.id}/approve`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'viewer' }),
+    }, env);
+    expect(approveRes.status).toBe(200);
+    const approveData = await approveRes.json() as any;
+    expect(approveData.role).toBe('viewer');
+
+    // 6. Stranger now has viewer access
+    const allowedRes = await app.request(`/api/documents/${doc.id}`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    expect(allowedRes.status).toBe(200);
+    const allowed = await allowedRes.json() as any;
+    expect(allowed.currentUserRole).toBe('viewer');
+
+    // 7. Inbox is cleared
+    const inboxAfter = await app.request('/api/documents/access-requests/pending', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    const inboxAfterData = await inboxAfter.json() as any;
+    expect(inboxAfterData.requests.length).toBe(0);
+  });
+
+  it('Owner can decline an access request', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Decline Flow' }),
+    }, env);
+    const doc = await createRes.json() as any;
+
+    const strangerCookie = await makeCookie(stranger);
+    const reqRes = await app.request(`/api/documents/${doc.id}/access-requests`, {
+      method: 'POST',
+      headers: { Cookie: strangerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'viewer' }),
+    }, env);
+    const reqData = await reqRes.json() as any;
+
+    const declineRes = await app.request(`/api/documents/${doc.id}/access-requests/${reqData.request.id}/decline`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(declineRes.status).toBe(200);
+
+    const deniedRes = await app.request(`/api/documents/${doc.id}`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    expect(deniedRes.status).toBe(403);
+    const denied = await deniedRes.json() as any;
+    expect(denied.accessRequest.status).toBe('declined');
+
+    // Only the owner can approve/decline
+    const rogueApprove = await app.request(`/api/documents/${doc.id}/access-requests/${reqData.request.id}/approve`, {
+      method: 'POST',
+      headers: { Cookie: strangerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    expect(rogueApprove.status).toBe(403);
+  });
+
+  it('Public document: logged-in non-collaborator can request editor access', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Open Handbook' }),
+    }, env);
+    const doc = await createRes.json() as any;
+
+    await app.request(`/api/documents/${doc.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_public: true }),
+    }, env);
+
+    const strangerCookie = await makeCookie(stranger);
+
+    // Read-only public access
+    const readRes = await app.request(`/api/documents/${doc.id}`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    expect(readRes.status).toBe(200);
+    const readData = await readRes.json() as any;
+    expect(readData.currentUserRole).toBe('viewer');
+
+    // Viewer cannot switch link sharing (modal hides the section)
+    const sharesRes = await app.request(`/api/documents/${doc.id}/shares`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    const sharesData = await sharesRes.json() as any;
+    expect(sharesData.currentUserRole).toBe('viewer');
+    expect(sharesData.canManageLinkSharing).toBe(false);
+
+    // Request editor access
+    const reqRes = await app.request(`/api/documents/${doc.id}/access-requests`, {
+      method: 'POST',
+      headers: { Cookie: strangerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    expect(reqRes.status).toBe(201);
+
+    const inboxRes = await app.request('/api/documents/access-requests/pending', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    const inbox = await inboxRes.json() as any;
+    expect(inbox.requests.length).toBe(1);
+
+    // Owner approves editor access
+    const reqData = await reqRes.json() as any;
+    const approveRes = await app.request(`/api/documents/${doc.id}/access-requests/${reqData.request.id}/approve`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    expect(approveRes.status).toBe(200);
+
+    const editRes = await app.request(`/api/documents/${doc.id}`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    const editData = await editRes.json() as any;
+    expect(editData.currentUserRole).toBe('editor');
+  });
+
+  it('Signed-out visitor gets the no-access state with collaboration request form', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Private Notes' }),
+    }, env);
+    const doc = await createRes.json() as any;
+
+    const res = await app.request(`/app?doc=${doc.id}`, {}, env);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('id="no-access-state"');
+    expect(html).toContain('id="access-request-role"');
+    expect(html).toContain('You don\'t have access');
+    expect(html).toContain('initialNoAccess');
+    expect(html).toContain('id="login-modal"');
+  });
+
+  it('Workspace ships login modal, share-request UI and owner notification menu', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    expect(html).toContain('id="login-modal"');
+    expect(html).toContain('handleShareClick');
+    expect(html).toContain('id="share-public-section"');
+    expect(html).toContain('id="share-request-access"');
+    expect(html).toContain('id="notif-btn"');
+    expect(html).toContain('respondAccessRequest');
+    expect(html).toContain('loadNotifications');
   });
 });

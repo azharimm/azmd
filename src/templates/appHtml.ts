@@ -2,7 +2,11 @@ import type { UserSession } from "../utils/auth.js";
 
 export function renderAppHtml(
   user: UserSession,
-  options: { isPublicVisitor?: boolean; targetDocId?: string } = {}
+  options: {
+    isPublicVisitor?: boolean;
+    targetDocId?: string;
+    noAccess?: { docId: string; title: string; ownerName?: string } | null;
+  } = {}
 ): string {
   const isGuest = user.provider === 'guest' || Boolean(options.isPublicVisitor);
   const avatarHtml = user.avatar
@@ -567,6 +571,44 @@ export function renderAppHtml(
       background-color: #e2e8f0 !important;
     }
 
+    /* Login / No-Access / Notifications in Light Mode */
+    body.theme-light #login-modal > div,
+    body.theme-light #no-access-card {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+    }
+    body.theme-light #login-modal h3,
+    body.theme-light #no-access-state h2 {
+      color: #0f172a !important;
+    }
+    body.theme-light #login-modal p,
+    body.theme-light #no-access-state p {
+      color: #475569 !important;
+    }
+    body.theme-light #no-access-state select,
+    body.theme-light #login-modal .bg-slate-950 {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #notif-menu {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12) !important;
+    }
+    body.theme-light #notif-menu .notif-item {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #notif-menu .text-slate-100,
+    body.theme-light #notif-menu .text-slate-200 {
+      color: #0f172a !important;
+    }
+    body.theme-light #notif-menu .text-slate-400 {
+      color: #64748b !important;
+    }
+
     /* Editor Toolbar in Light Mode */
     body.theme-light #editor-toolbar {
       background-color: #f8fafc;
@@ -633,8 +675,24 @@ export function renderAppHtml(
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- Live Collaborators Presence -->
       <div id="collab-presence" class="flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
+      <!-- Access request notifications (owner inbox) -->
+      ${isGuest ? '' : `
+      <div class="relative shrink-0">
+        <button id="notif-btn" onclick="toggleNotifMenu(event)" class="relative p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Access requests">
+          <i data-lucide="bell" class="size-3.5"></i>
+          <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold items-center justify-center leading-none">0</span>
+        </button>
+        <div id="notif-menu" class="hidden absolute right-0 top-full mt-2 w-80 max-w-[90vw] rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-2 z-50 text-xs space-y-1.5">
+          <div class="flex items-center justify-between px-1.5 py-1">
+            <p class="font-bold text-slate-100">Access Requests</p>
+            <span id="notif-count-label" class="text-[10px] text-slate-400">0 pending</span>
+          </div>
+          <div id="notif-list" class="max-h-72 overflow-y-auto custom-scrollbar space-y-1.5"></div>
+        </div>
+      </div>
+      `}
       <!-- Share Modal Button -->
-      <button id="share-btn" onclick="openShareModal()" class="px-2.5 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 hover:text-brand-300 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0" title="Share document">
+      <button id="share-btn" onclick="handleShareClick()" class="px-2.5 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 hover:text-brand-300 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0" title="Share document">
         <i data-lucide="share-2" class="size-3.5"></i>
         <span class="hidden sm:inline">Share</span>
       </button>
@@ -735,7 +793,53 @@ export function renderAppHtml(
     </aside>
 
     <!-- EDITOR + PREVIEW -->
-    <main class="flex-1 flex overflow-hidden bg-slate-950">
+    <main class="relative flex-1 flex overflow-hidden bg-slate-950">
+
+      <!-- NO ACCESS STATE (private document, not a collaborator) -->
+      <div id="no-access-state" class="hidden absolute inset-0 z-20 bg-slate-950 items-center justify-center p-4 sm:p-6 overflow-y-auto custom-scrollbar">
+        <div id="no-access-card" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-center space-y-4 my-auto">
+          <div class="size-12 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mx-auto text-amber-400">
+            <i data-lucide="lock" class="size-5"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h2 class="text-base font-bold text-white">You don't have access</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              <span id="no-access-doc-title" class="font-semibold text-slate-200">This document</span> is private.
+              Ask the owner for permission to view or edit it.
+            </p>
+            <p id="no-access-owner" class="text-[11px] text-slate-500"></p>
+          </div>
+
+          <form id="no-access-form" onsubmit="submitAccessRequest(event)" class="pt-1 space-y-2.5 text-left">
+            <label for="access-request-role" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Request access as</label>
+            <div class="flex items-center gap-2">
+              <select id="access-request-role" class="flex-1 bg-slate-950 border border-slate-700 focus:border-brand-500/60 rounded-lg px-3 py-2 text-xs text-white outline-none">
+                <option value="editor">Editor — can edit the document</option>
+                <option value="viewer">Viewer — can only read</option>
+              </select>
+              <button type="submit" id="access-request-btn" class="px-4 py-2 rounded-lg bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold text-xs transition-colors shrink-0">
+                Request
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-500">The document owner will be notified and can approve or decline.</p>
+          </form>
+
+          <div id="access-request-pending" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-left space-y-1">
+            <p class="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="clock" class="size-3.5"></i>
+              <span>Request pending</span>
+            </p>
+            <p id="access-request-pending-text" class="text-[11px] text-amber-200/80">Waiting for the owner to approve your request.</p>
+            <button onclick="checkAccessAgain()" class="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2">Check again</button>
+          </div>
+
+          <div id="no-access-guest-note" class="hidden pt-1">
+            <button onclick="openLoginModal()" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors">
+              Sign in to request access
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Pane A: CodeMirror 6 -->
       <div id="pane-editor" class="flex-1 flex flex-col border-r border-slate-800/80 overflow-hidden">
@@ -875,7 +979,7 @@ export function renderAppHtml(
       </div>
 
       <!-- General access: Public Link -->
-      <div class="space-y-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+      <div id="share-public-section" class="space-y-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <i data-lucide="globe" class="size-4 text-sky-400"></i>
@@ -926,11 +1030,55 @@ export function renderAppHtml(
         </div>
       </div>
 
+      <!-- Request access (logged-in viewer, not a collaborator) -->
+      <div id="share-request-access" class="hidden p-3 rounded-xl bg-brand-500/5 border border-brand-500/20 space-y-2">
+        <p class="text-xs font-semibold text-slate-200">Want to edit this document?</p>
+        <p class="text-[11px] text-slate-400">Send a request to the owner. They can approve you as an editor or viewer.</p>
+        <button onclick="requestEditAccess()" id="share-request-btn" class="w-full py-1.5 rounded-lg bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold text-xs transition-colors">
+          Request edit access
+        </button>
+        <p id="share-request-status" class="hidden text-[11px] font-semibold text-amber-300"></p>
+      </div>
+
       <div class="flex items-center justify-end pt-2 border-t border-slate-800">
         <button onclick="closeShareModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
           Done
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- LOGIN MODAL (shown to signed-out visitors, e.g. when they click Share) -->
+  <div id="login-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-5">
+      <div class="flex items-start justify-between">
+        <div class="flex items-center gap-2.5">
+          <img src="/marksync-logo.svg" class="size-9" alt="MarkSync" />
+          <div>
+            <h3 class="text-sm font-bold text-white">Sign in to MarkSync</h3>
+            <p class="text-[11px] text-slate-400">Collaborate, comment and share documents</p>
+          </div>
+        </div>
+        <button onclick="closeLoginModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        You're viewing this document as a guest. Sign in with your Google account to request access or manage sharing.
+      </p>
+
+      <div class="space-y-2">
+        <a id="login-modal-google" href="/auth/google" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors shadow-sm">
+          <svg class="size-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+          <span>Continue with Google</span>
+        </a>
+        <button onclick="closeLoginModal()" class="w-full py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors">
+          Cancel
+        </button>
+      </div>
+
+      <p class="text-[10px] text-slate-500 text-center">You'll come back to this document after signing in.</p>
     </div>
   </div>
 
@@ -1081,7 +1229,9 @@ export function renderAppHtml(
 
     // ── Current User & Theme Setup ─────────────────────────────────────────────
     const isPublicVisitor = ${Boolean(options.isPublicVisitor)};
+    const isGuest = ${isGuest};
     const targetDocId = ${JSON.stringify(options.targetDocId || null)};
+    const initialNoAccess = ${options.noAccess ? JSON.stringify(options.noAccess) : 'null'};
 
     const currentUser = ${JSON.stringify({
       userId: user.userId,
@@ -1120,6 +1270,7 @@ export function renderAppHtml(
     const readOnlyCompartment = new Compartment();
     let activeDocRole = 'owner';
     let activeDocIsPublic = false;
+    let noAccessInfo = null;
     const savedTheme = localStorage.getItem('marksync_theme') || 'dark';
 
     // ── Markdown Formatting Toolbar (GitLab Style) ─────────────────────────────
@@ -1494,6 +1645,7 @@ export function renderAppHtml(
         hide('sidebar-docs-list');
         hide('sidebar-docs-empty');
         hide('sidebar-docs-error');
+        if (noAccessInfo) return;
         const docToOpen = targetDocId || new URLSearchParams(window.location.search).get('doc');
         if (docToOpen) {
           await openDoc(docToOpen, false);
@@ -1515,6 +1667,10 @@ export function renderAppHtml(
         let opened = false;
         if (paramDocId) {
           opened = await openDoc(paramDocId, false);
+        }
+        if (!opened && noAccessInfo) {
+          // Keep showing the no-access state instead of opening another document
+          return;
         }
         if (!opened) {
           if (allDocs.own && allDocs.own.length > 0) {
@@ -1733,12 +1889,34 @@ export function renderAppHtml(
 
       try {
         const res = await fetch('/api/documents/' + id);
+        if (res.status === 403) {
+          const payload = await res.json().catch(() => ({}));
+          if (payload && payload.code === 'NO_ACCESS') {
+            if (loadingDocId !== id) return false;
+            cleanupCollab();
+            activeDocId = null;
+            activeDocRole = 'viewer';
+            showNoAccessState({
+              docId: id,
+              title: payload.document?.title || 'Private document',
+              ownerName: payload.owner?.name || payload.owner?.email || '',
+              accessRequest: payload.accessRequest || null,
+            });
+            if (push) {
+              const url = new URL(window.location);
+              url.searchParams.set('doc', id);
+              window.history.replaceState({ docId: id }, '', url.toString());
+            }
+            return false;
+          }
+        }
         if (!res.ok) throw new Error();
         const doc = await res.json();
 
         // Stale response check
         if (loadingDocId !== id) return false;
 
+        hideNoAccessState();
         activeDocId = id;
         activeDocRole = isPublicVisitor ? 'viewer' : (doc.currentUserRole || doc.userRole || 'owner');
         activeDocIsPublic = Boolean(doc.is_public);
@@ -1986,8 +2164,296 @@ export function renderAppHtml(
       applyTheme(isCurrentlyLight ? 'dark' : 'light');
     };
 
+    // ── Login Modal (signed-out visitors) ──────────────────────────────────────
+    window.openLoginModal = function() {
+      const link = document.getElementById('login-modal-google');
+      if (link) {
+        const next = window.location.pathname + window.location.search;
+        link.href = '/auth/google?next=' + encodeURIComponent(next);
+      }
+      show('login-modal');
+      lucide.createIcons();
+    };
+    window.closeLoginModal = function() {
+      hide('login-modal');
+    };
+
+    // ── No-access state & collaboration requests ───────────────────────────────
+    function updateAccessRequestUi(request) {
+      const pending = document.getElementById('access-request-pending');
+      const form = document.getElementById('no-access-form');
+      if (request && request.status === 'pending') {
+        pending?.classList.remove('hidden');
+        form?.classList.add('hidden');
+        const txt = document.getElementById('access-request-pending-text');
+        if (txt) {
+          txt.textContent = 'Waiting for the owner to approve your ' + (request.requested_role === 'viewer' ? 'viewer' : 'editor') + ' access.';
+        }
+      } else {
+        pending?.classList.add('hidden');
+        if (!isGuest) form?.classList.remove('hidden');
+      }
+    }
+
+    function showNoAccessState(info) {
+      noAccessInfo = info || {};
+      const titleEl = document.getElementById('no-access-doc-title');
+      if (titleEl) titleEl.textContent = noAccessInfo.title || 'This document';
+      const ownerEl = document.getElementById('no-access-owner');
+      if (ownerEl) ownerEl.textContent = noAccessInfo.ownerName ? 'Owned by ' + noAccessInfo.ownerName : '';
+
+      document.getElementById('pane-editor')?.classList.add('hidden');
+      document.getElementById('pane-preview')?.classList.add('hidden');
+      const overlay = document.getElementById('no-access-state');
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+
+      const headerTitle = document.getElementById('header-doc-title');
+      if (headerTitle) headerTitle.textContent = noAccessInfo.title || 'Private document';
+      document.title = (noAccessInfo.title || 'Private document') + ' — MarkSync';
+      document.getElementById('header-role-badge')?.classList.add('hidden');
+      setSyncStatus('—');
+
+      updateAccessRequestUi(noAccessInfo.accessRequest);
+
+      const guestNote = document.getElementById('no-access-guest-note');
+      const form = document.getElementById('no-access-form');
+      if (isGuest) {
+        guestNote?.classList.remove('hidden');
+        form?.classList.remove('hidden');
+      } else {
+        guestNote?.classList.add('hidden');
+        form?.classList.remove('hidden');
+        if (noAccessInfo.accessRequest && noAccessInfo.accessRequest.status === 'pending') {
+          form?.classList.add('hidden');
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function hideNoAccessState() {
+      noAccessInfo = null;
+      const overlay = document.getElementById('no-access-state');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+      document.getElementById('pane-editor')?.classList.remove('hidden');
+      document.getElementById('pane-preview')?.classList.remove('hidden');
+      setLayout(currentLayout);
+    }
+
+    window.submitAccessRequest = async function(e) {
+      if (e) e.preventDefault();
+      if (isGuest) {
+        openLoginModal();
+        return;
+      }
+      if (!noAccessInfo || !noAccessInfo.docId) return;
+
+      const roleEl = document.getElementById('access-request-role');
+      const btn = document.getElementById('access-request-btn');
+      const role = roleEl ? roleEl.value : 'editor';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+
+      try {
+        const res = await fetch('/api/documents/' + noAccessInfo.docId + '/access-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role }),
+        });
+        if (res.status === 401) {
+          openLoginModal();
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to request access');
+
+        noAccessInfo.accessRequest = { status: 'pending', requested_role: role };
+        updateAccessRequestUi(noAccessInfo.accessRequest);
+        document.getElementById('no-access-form')?.classList.add('hidden');
+        showToast('Access request sent to the owner');
+      } catch (err) {
+        showToast(err.message || 'Failed to request access');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Request'; }
+      }
+    };
+
+    window.checkAccessAgain = async function() {
+      if (!noAccessInfo || !noAccessInfo.docId) return;
+      const id = noAccessInfo.docId;
+      try {
+        const res = await fetch('/api/documents/' + id);
+        if (res.ok) {
+          noAccessInfo = null;
+          await openDoc(id, false);
+          showToast('Access granted. Welcome!');
+          loadNotifications();
+          return;
+        }
+        const payload = await res.json().catch(() => ({}));
+        if (payload && payload.accessRequest) {
+          noAccessInfo.accessRequest = payload.accessRequest;
+          updateAccessRequestUi(noAccessInfo.accessRequest);
+        }
+        showToast('Still waiting for owner approval');
+      } catch {
+        showToast('Still waiting for owner approval');
+      }
+    };
+
+    window.handleShareClick = function() {
+      if (isGuest) {
+        openLoginModal();
+        return;
+      }
+      if (noAccessInfo) {
+        showToast('Request access before sharing this document');
+        return;
+      }
+      openShareModal();
+    };
+
+    // ── Access request notifications (owner inbox) ─────────────────────────────
+    let notifRequests = [];
+
+    window.toggleNotifMenu = function(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('notif-menu');
+      if (!menu) return;
+      const willShow = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      if (willShow) loadNotifications();
+    };
+
+    window.closeNotifMenu = function() {
+      document.getElementById('notif-menu')?.classList.add('hidden');
+    };
+
+    async function loadNotifications() {
+      if (isGuest) return;
+      try {
+        const res = await fetch('/api/documents/access-requests/pending');
+        if (!res.ok) return;
+        const data = await res.json();
+        notifRequests = data.requests || [];
+        renderNotifications();
+      } catch {}
+    }
+
+    function renderNotifications() {
+      const badge = document.getElementById('notif-badge');
+      const list = document.getElementById('notif-list');
+      const countLabel = document.getElementById('notif-count-label');
+      const count = notifRequests.length;
+
+      if (badge) {
+        badge.textContent = count > 9 ? '9+' : String(count);
+        badge.classList.toggle('hidden', count === 0);
+        badge.classList.toggle('flex', count > 0);
+      }
+      if (countLabel) countLabel.textContent = count + ' pending';
+      if (!list) return;
+
+      if (count === 0) {
+        list.innerHTML = '<div class="py-4 text-center text-[11px] text-slate-500">No pending access requests</div>';
+        return;
+      }
+
+      list.innerHTML = notifRequests.map((r) => {
+        const who = escapeHtml(r.user_name || r.user_email || 'Someone');
+        const email = escapeHtml(r.user_email || '');
+        const docTitle = escapeHtml(r.doc_title || 'Untitled');
+        const role = r.requested_role === 'viewer' ? 'viewer' : 'editor';
+        return '<div class="notif-item p-2.5 rounded-xl bg-slate-950/50 border border-slate-800/70 space-y-2">' +
+            '<div class="min-w-0">' +
+              '<p class="text-[11px] text-slate-300 leading-snug"><span class="font-bold text-slate-100">' + who + '</span> wants to ' + (role === 'editor' ? 'edit' : 'view') + ' <span class="font-semibold text-slate-200">' + docTitle + '</span></p>' +
+              (email ? '<p class="text-[10px] text-slate-500 truncate">' + email + '</p>' : '') +
+            '</div>' +
+            '<div class="flex items-center gap-1.5">' +
+              '<button data-req="' + escapeHtml(r.id) + '" data-doc="' + escapeHtml(r.doc_id) + '" onclick="respondAccessRequest(this.dataset.req, this.dataset.doc, \\'editor\\')" class="flex-1 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition-colors">Allow edit</button>' +
+              '<button data-req="' + escapeHtml(r.id) + '" data-doc="' + escapeHtml(r.doc_id) + '" onclick="respondAccessRequest(this.dataset.req, this.dataset.doc, \\'viewer\\')" class="flex-1 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold transition-colors">Allow view</button>' +
+              '<button data-req="' + escapeHtml(r.id) + '" data-doc="' + escapeHtml(r.doc_id) + '" onclick="declineAccessRequest(this.dataset.req, this.dataset.doc)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold transition-colors">Decline</button>' +
+            '</div>' +
+          '</div>';
+      }).join('');
+      lucide.createIcons();
+    }
+
+    window.respondAccessRequest = async function(requestId, docId, role) {
+      if (!requestId || !docId) return;
+      try {
+        const res = await fetch('/api/documents/' + docId + '/access-requests/' + requestId + '/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: role === 'viewer' ? 'viewer' : 'editor' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to approve request');
+        showToast('Approved as ' + (role === 'viewer' ? 'viewer' : 'editor'));
+        await loadNotifications();
+      } catch (err) {
+        showToast(err.message || 'Failed to approve request');
+      }
+    };
+
+    window.declineAccessRequest = async function(requestId, docId) {
+      if (!requestId || !docId) return;
+      try {
+        const res = await fetch('/api/documents/' + docId + '/access-requests/' + requestId + '/decline', {
+          method: 'POST',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to decline request');
+        showToast('Request declined');
+        await loadNotifications();
+      } catch (err) {
+        showToast(err.message || 'Failed to decline request');
+      }
+    };
+
+    window.requestEditAccess = async function() {
+      if (!activeDocId) return;
+      if (isGuest) {
+        openLoginModal();
+        return;
+      }
+      const btn = document.getElementById('share-request-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        const res = await fetch('/api/documents/' + activeDocId + '/access-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: 'editor' }),
+        });
+        if (res.status === 401) {
+          openLoginModal();
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to send request');
+        if (btn) btn.classList.add('hidden');
+        const status = document.getElementById('share-request-status');
+        if (status) {
+          status.classList.remove('hidden');
+          status.textContent = 'Request sent — waiting for the owner.';
+        }
+        showToast('Edit access requested');
+      } catch (err) {
+        showToast(err.message || 'Failed to send request');
+        if (btn) { btn.disabled = false; btn.textContent = 'Request edit access'; }
+      }
+    };
+
     // ── Share Modal & Collaboration Access ─────────────────────────────────────
     window.openShareModal = async function() {
+      if (isGuest) {
+        openLoginModal();
+        return;
+      }
       if (!activeDocId) {
         showToast('Open a document to share');
         return;
@@ -2012,18 +2478,44 @@ export function renderAppHtml(
         if (!res.ok) throw new Error();
         const data = await res.json();
 
-        // Update public toggle
+        const role = data.currentUserRole;
+        const canManageLinkSharing = data.canManageLinkSharing !== undefined
+          ? Boolean(data.canManageLinkSharing)
+          : (role === 'owner' || role === 'editor');
+        const isOwner = (role === 'owner');
+
+        // Public link section: only owner/editor can see and switch it
+        const publicSection = document.getElementById('share-public-section');
+        if (publicSection) {
+          publicSection.style.display = canManageLinkSharing ? 'block' : 'none';
+        }
         const publicToggle = document.getElementById('share-public-toggle');
         if (publicToggle) {
           publicToggle.checked = Boolean(data.is_public);
-          publicToggle.disabled = (data.currentUserRole !== 'owner');
+          publicToggle.disabled = !canManageLinkSharing;
         }
 
-        // Toggle invite section visibility
-        const isOwner = (data.currentUserRole === 'owner');
+        // Toggle invite section visibility (owner only)
         const inviteSection = document.getElementById('share-invite-section');
         if (inviteSection) {
           inviteSection.style.display = isOwner ? 'block' : 'none';
+        }
+
+        // Viewers (including public link viewers) can ask the owner for edit access
+        const requestSection = document.getElementById('share-request-access');
+        const requestBtn = document.getElementById('share-request-btn');
+        const requestStatus = document.getElementById('share-request-status');
+        const isViewerRole = role === 'viewer';
+        if (requestSection) {
+          requestSection.style.display = isViewerRole ? 'block' : 'none';
+        }
+        if (isViewerRole) {
+          const pendingRequest = data.accessRequest && data.accessRequest.status === 'pending';
+          if (requestBtn) requestBtn.classList.toggle('hidden', pendingRequest);
+          if (requestStatus) {
+            requestStatus.classList.toggle('hidden', !pendingRequest);
+            if (pendingRequest) requestStatus.textContent = 'Request pending — waiting for the owner.';
+          }
         }
 
         const countEl = document.getElementById('share-collaborators-count');
@@ -2215,6 +2707,13 @@ export function renderAppHtml(
       if (shareModal && !shareModal.classList.contains('hidden') && e.target === shareModal) {
         closeShareModal();
       }
+      if (!e.target.closest('#notif-menu') && !e.target.closest('#notif-btn')) {
+        closeNotifMenu();
+      }
+      const loginModal = document.getElementById('login-modal');
+      if (loginModal && !loginModal.classList.contains('hidden') && e.target === loginModal) {
+        closeLoginModal();
+      }
     });
 
     document.addEventListener('keydown', (e) => {
@@ -2222,6 +2721,8 @@ export function renderAppHtml(
         closeContextMenu();
         closeDeleteModal();
         closeShareModal();
+        closeLoginModal();
+        closeNotifMenu();
         closeGoogleMenu();
       }
     });
@@ -2258,12 +2759,25 @@ export function renderAppHtml(
     }
     applyTheme(savedTheme);
     lucide.createIcons();
-    loadDocList().then(() => {
-      if (isPublicVisitor) {
-        setLayout('preview');
-        toggleSidebar(false);
-      }
-    });
+    if (initialNoAccess) {
+      setLayout('preview');
+      toggleSidebar(false);
+      showNoAccessState({
+        docId: initialNoAccess.docId,
+        title: initialNoAccess.title,
+        ownerName: initialNoAccess.ownerName || '',
+        accessRequest: initialNoAccess.accessRequest || null,
+      });
+    } else {
+      loadDocList().then(() => {
+        if (isPublicVisitor) {
+          setLayout('preview');
+          toggleSidebar(false);
+        }
+      });
+    }
+    loadNotifications();
+    setInterval(loadNotifications, 30000);
   <\/script>
 </body>
 </html>`;
