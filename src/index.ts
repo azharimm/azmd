@@ -1,14 +1,17 @@
 import { Hono } from 'hono';
 import { authRoutes } from './routes/auth.js';
 import { documentRoutes } from './routes/documents.js';
+import { notificationRoutes } from './routes/notifications.js';
 import { getSession, type UserSession } from './utils/auth.js';
+import { ensureUser } from './utils/user.js';
 import { renderLandingHtml } from './templates/landingHtml.js';
 import { renderAppHtml } from './templates/appHtml.js';
 import { DocumentRoomDO } from './durable-objects/DocumentRoomDO.js';
+import { UserInboxDO } from './durable-objects/UserInboxDO.js';
 // @ts-ignore
 import collabBundle from '../public/collab.bundle.js' with { type: 'text' };
 
-export { DocumentRoomDO };
+export { DocumentRoomDO, UserInboxDO };
 
 export const app = new Hono();
 
@@ -80,6 +83,9 @@ app.route('/auth', authRoutes);
 
 // Document CRUD API (auth guarded inside the router)
 app.route('/api/documents', documentRoutes);
+
+// Per-user realtime inbox (access requests, approvals, role changes)
+app.route('/api/notifications', notificationRoutes);
 
 // Helper to check document access metadata
 async function getDocInfo(c: any, docId: string | undefined) {
@@ -163,6 +169,10 @@ app.get('/app', async (c) => {
       }
     }
     return c.redirect(docId ? `/?login=required&doc=${encodeURIComponent(docId)}` : '/?login=required');
+  }
+
+  if (user && (c.env as any)?.DB && user.email) {
+    await ensureUser((c.env as any).DB, user);
   }
 
   return c.html(renderAppHtml(user));

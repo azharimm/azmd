@@ -22,6 +22,10 @@
       {
         "name": "DOCUMENT_ROOM",
         "class_name": "DocumentRoomDO"
+      },
+      {
+        "name": "USER_INBOX",
+        "class_name": "UserInboxDO"
       }
     ]
   },
@@ -30,6 +34,12 @@
       "tag": "v1",
       "new_sqlite_classes": [
         "DocumentRoomDO"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "UserInboxDO"
       ]
     }
   ]

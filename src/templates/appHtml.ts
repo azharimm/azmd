@@ -2415,6 +2415,196 @@ export function renderAppHtml(
       }
     };
 
+    // ── Realtime inbox (WebSocket) ─────────────────────────────────────────────
+    let inboxSocket = null;
+    let inboxRetry = 0;
+    let inboxPingTimer = null;
+
+    function upsertNotifRequest(request) {
+      if (!request || !request.id) return;
+      const idx = notifRequests.findIndex(r => r.id === request.id);
+      if (idx >= 0) notifRequests[idx] = Object.assign({}, notifRequests[idx], request);
+      else notifRequests.unshift(request);
+      renderNotifications();
+    }
+
+    async function refreshDocAccess(docId, newRole) {
+      if (!docId) return;
+      if (noAccessInfo && noAccessInfo.docId === docId) {
+        hideNoAccessState();
+        await openDoc(docId, false);
+        loadDocList().catch(() => {});
+        return;
+      }
+      if (activeDocId === docId) {
+        if (newRole) activeDocRole = newRole;
+        try {
+          const res = await fetch('/api/documents/' + docId);
+          if (res.ok) {
+            const doc = await res.json();
+            activeDocRole = isPublicVisitor ? 'viewer' : (doc.currentUserRole || doc.userRole || newRole || 'editor');
+
+            // Header role badge
+            const badge = document.getElementById('header-role-badge');
+            if (badge) {
+              if (!isPublicVisitor && activeDocRole === 'viewer') {
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-amber-500/10 text-amber-400 border-amber-500/30 shrink-0';
+                badge.textContent = 'Viewer';
+                badge.classList.remove('hidden');
+              } else if (!isPublicVisitor && activeDocRole === 'editor') {
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shrink-0';
+                badge.textContent = 'Editor';
+                badge.classList.remove('hidden');
+              } else {
+                badge.classList.add('hidden');
+              }
+            }
+
+            // Title rename pencil
+            const titleDisplay = document.getElementById('header-title-display');
+            if (titleDisplay) {
+              titleDisplay.classList.toggle('cursor-pointer', !isPublicVisitor && activeDocRole !== 'viewer');
+              const pencil = titleDisplay.querySelector('[data-lucide="pencil"]');
+              if (pencil) pencil.style.display = (isPublicVisitor || activeDocRole === 'viewer') ? 'none' : '';
+            }
+
+            // CodeMirror read-only update
+            const isReadOnly = (activeDocRole === 'viewer');
+            if (view) {
+              view.dispatch({
+                effects: readOnlyCompartment.reconfigure([
+                  EditorState.readOnly.of(isReadOnly),
+                  EditorView.editable.of(!isReadOnly),
+                ])
+              });
+            }
+
+            // Sidebar update
+            const inOwn = (allDocs.own || []).some(d => d.id === docId);
+            const inShared = (allDocs.shared || []).some(d => d.id === docId);
+            if (!inOwn && !inShared && !isPublicVisitor) {
+              if (!allDocs.shared) allDocs.shared = [];
+              allDocs.shared.unshift({
+                id: doc.id,
+                title: doc.title || 'Untitled',
+                word_count: doc.word_count || 0,
+                updated_at: doc.updated_at || Math.floor(Date.now() / 1000),
+                role: activeDocRole
+              });
+              renderDocList();
+            }
+          }
+        } catch (e) {
+          console.error('Error refreshing doc access:', e);
+        }
+        loadDocList().catch(() => {});
+        return;
+      }
+      if (!isPublicVisitor) {
+        loadDocList().catch(() => {});
+      }
+    }
+
+    async function handleInboxEvent(event) {
+      if (!event || typeof event !== 'object') return;
+
+      if (event.type === 'access_request') {
+        upsertNotifRequest(event.request);
+        const who = event.request?.user_name || event.request?.user_email || 'Someone';
+        const role = event.request?.requested_role === 'viewer' ? 'viewer' : 'editor';
+        const docTitle = event.request?.doc_title || 'a document';
+        showToast(who + ' requested ' + role + ' access to ' + docTitle);
+
+        const notifBtn = document.getElementById('notif-btn');
+        if (notifBtn) {
+          notifBtn.classList.add('ring-2', 'ring-rose-500', 'animate-pulse');
+          setTimeout(() => notifBtn.classList.remove('ring-2', 'ring-rose-500', 'animate-pulse'), 3000);
+        }
+        return;
+      }
+
+      if (event.type === 'access_request_resolved') {
+        notifRequests = notifRequests.filter(r => r.id !== event.requestId);
+        renderNotifications();
+        return;
+      }
+
+      if (event.type === 'access_request_update') {
+        const docId = event.docId;
+        if (event.status === 'approved') {
+          showToast('Access approved as ' + (event.role === 'viewer' ? 'viewer' : 'editor') + '!');
+          await refreshDocAccess(docId, event.role);
+        } else if (event.status === 'declined') {
+          showToast('Your access request was declined');
+          if (noAccessInfo && noAccessInfo.docId === docId) {
+            noAccessInfo.accessRequest = Object.assign({}, noAccessInfo.accessRequest, { status: 'declined' });
+            updateAccessRequestUi(noAccessInfo.accessRequest);
+            document.getElementById('no-access-form')?.classList.remove('hidden');
+          }
+        }
+        const shareModal = document.getElementById('share-modal');
+        if (shareModal && !shareModal.classList.contains('hidden') && activeDocId === docId) {
+          loadSharesList(docId);
+        }
+        return;
+      }
+
+      if (event.type === 'share_update') {
+        if (event.removed) {
+          if (activeDocId === event.docId) showToast('Your access to this document was removed');
+        } else if (event.role) {
+          showToast('Your access was updated to ' + (event.role === 'viewer' ? 'viewer' : 'editor'));
+        }
+        await refreshDocAccess(event.docId, event.role);
+      }
+    }
+
+    function connectInbox() {
+      if (isGuest || isPublicVisitor || !currentUser.userId) return;
+      if (inboxSocket && (inboxSocket.readyState === WebSocket.OPEN || inboxSocket.readyState === WebSocket.CONNECTING)) return;
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      try {
+        inboxSocket = new WebSocket(protocol + '//' + window.location.host + '/api/notifications/ws');
+      } catch {
+        return;
+      }
+
+      inboxSocket.onopen = () => {
+        inboxRetry = 0;
+        if (inboxPingTimer) clearInterval(inboxPingTimer);
+        inboxPingTimer = setInterval(() => {
+          if (inboxSocket && inboxSocket.readyState === WebSocket.OPEN) inboxSocket.send('ping');
+        }, 25000);
+      };
+
+      inboxSocket.onmessage = (e) => {
+        try { handleInboxEvent(JSON.parse(e.data)); } catch {}
+      };
+
+      inboxSocket.onclose = () => {
+        if (inboxPingTimer) { clearInterval(inboxPingTimer); inboxPingTimer = null; }
+        inboxSocket = null;
+        const delay = Math.min(30000, 1000 * Math.pow(2, Math.min(inboxRetry++, 5)));
+        setTimeout(connectInbox, delay);
+      };
+
+      inboxSocket.onerror = () => {
+        try { inboxSocket?.close(); } catch {}
+      };
+    }
+
+    window.addEventListener('focus', () => {
+      if (inboxSocket && inboxSocket.readyState !== WebSocket.OPEN) connectInbox();
+      loadNotifications();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (inboxSocket && inboxSocket.readyState !== WebSocket.OPEN) connectInbox();
+        loadNotifications();
+      }
+    });
+
     window.requestEditAccess = async function() {
       if (!activeDocId) return;
       if (isGuest) {
@@ -2751,6 +2941,8 @@ export function renderAppHtml(
     // ── Init ───────────────────────────────────────────────────────────────────
     window.loadDocList = loadDocList;
     window.openDoc = openDoc;
+    window.connectInbox = connectInbox;
+    window.getInboxState = () => (inboxSocket ? inboxSocket.readyState : -1);
     if (isPublicVisitor) {
       setLayout('preview');
       toggleSidebar(false);
@@ -2777,7 +2969,9 @@ export function renderAppHtml(
       });
     }
     loadNotifications();
-    setInterval(loadNotifications, 30000);
+    connectInbox();
+    // Fallback only: the inbox WebSocket delivers events in real time.
+    setInterval(loadNotifications, 60000);
   <\/script>
 </body>
 </html>`;

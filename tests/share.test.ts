@@ -693,5 +693,150 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('id="notif-btn"');
     expect(html).toContain('respondAccessRequest');
     expect(html).toContain('loadNotifications');
+    expect(html).toContain('connectInbox');
+    expect(html).toContain('/api/notifications/ws');
+  });
+
+  it('Access requests, approvals and role changes are pushed to the realtime inbox', async () => {
+    const events: Array<{ userId: string; event: any }> = [];
+    env.USER_INBOX = {
+      idFromName: (name: string) => name,
+      get: (name: string) => ({
+        fetch: async (_url: string, init: any) => {
+          events.push({ userId: name, event: JSON.parse(init.body) });
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        },
+      }),
+    };
+
+    const ownerCookie = await makeCookie(owner);
+    const strangerCookie = await makeCookie(stranger);
+
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Realtime Inbox' }),
+    }, env);
+    const doc = await createRes.json() as any;
+
+    const reqRes = await app.request(`/api/documents/${doc.id}/access-requests`, {
+      method: 'POST',
+      headers: { Cookie: strangerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    expect(reqRes.status).toBe(201);
+    const reqData = await reqRes.json() as any;
+
+    // Request lands in the owner's inbox immediately.
+    const ownerEvent = events.find(e => e.userId === owner.userId && e.event.type === 'access_request');
+    expect(ownerEvent).toBeDefined();
+    expect(ownerEvent!.event.request.id).toBe(reqData.request.id);
+    expect(ownerEvent!.event.request.doc_title).toBe('Realtime Inbox');
+    expect(ownerEvent!.event.request.requested_role).toBe('editor');
+
+    // Owner approves: requester gets access, owner's other tabs clear the item.
+    const approveRes = await app.request(`/api/documents/${doc.id}/access-requests/${reqData.request.id}/approve`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    expect(approveRes.status).toBe(200);
+
+    const approval = events.find(e => e.userId === stranger.userId && e.event.type === 'access_request_update');
+    expect(approval).toBeDefined();
+    expect(approval!.event.status).toBe('approved');
+    expect(approval!.event.role).toBe('editor');
+
+    const resolved = events.find(e => e.userId === owner.userId && e.event.type === 'access_request_resolved');
+    expect(resolved).toBeDefined();
+
+    // Later role changes are pushed to the collaborator as well.
+    await app.request(`/api/documents/${doc.id}/shares/${stranger.userId}`, {
+      method: 'PATCH',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'viewer' }),
+    }, env);
+
+    const roleChange = events.find(e => e.userId === stranger.userId && e.event.type === 'share_update');
+    expect(roleChange).toBeDefined();
+    expect(roleChange!.event.role).toBe('viewer');
+  });
+
+  it('Realtime inbox endpoint rejects signed-out visitors', async () => {
+    const res = await app.request('/api/notifications/ws', {}, env);
+    expect(res.status).toBe(401);
+  });
+
+  it('Owner actions work with a stale session id that maps to the canonical account', async () => {
+    const staleOwner: UserSession = {
+      userId: 'usr_stale_dev',
+      name: owner.name,
+      email: owner.email,
+      avatar: owner.avatar,
+      provider: 'dev',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    };
+    const ownerCookie = await makeCookie(owner);
+    const staleCookie = await makeCookie(staleOwner);
+
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Stale Session' }),
+    }, env);
+    const doc = await createRes.json() as any;
+
+    const reqRes = await app.request(`/api/documents/${doc.id}/access-requests`, {
+      method: 'POST',
+      headers: { Cookie: await makeCookie(stranger), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    const reqData = await reqRes.json() as any;
+
+    const approveRes = await app.request(`/api/documents/${doc.id}/access-requests/${reqData.request.id}/approve`, {
+      method: 'POST',
+      headers: { Cookie: staleCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'viewer' }),
+    }, env);
+
+    expect(approveRes.status).toBe(200);
+    const approveData = await approveRes.json() as any;
+    expect(approveData.role).toBe('viewer');
+  });
+
+  it('Realtime pushInboxEvent broadcasts to both canonical id and email alias', async () => {
+    const receivedTargets: string[] = [];
+    const localEnv = {
+      ...env,
+      USER_INBOX: {
+        idFromName: (name: string) => name,
+        get: (name: string) => ({
+          fetch: async () => {
+            receivedTargets.push(name);
+            return new Response(JSON.stringify({ ok: true, delivered: 1 }), { status: 200 });
+          },
+        }),
+      },
+    };
+
+    const ownerCookie = await makeCookie(owner);
+    const strangerCookie = await makeCookie(stranger);
+
+    const docRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Multi Target Realtime' }),
+    }, localEnv);
+    const doc = await docRes.json() as any;
+
+    await app.request(`/api/documents/${doc.id}/access-requests`, {
+      method: 'POST',
+      headers: { Cookie: strangerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, localEnv);
+
+    // Both owner.userId and owner.email were notified
+    expect(receivedTargets).toContain(owner.userId);
+    expect(receivedTargets).toContain(owner.email.toLowerCase());
   });
 });

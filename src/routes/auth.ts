@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { ensureUser } from '../utils/user.js';
 import {
   getSession,
   setSession,
@@ -153,20 +154,32 @@ authRoutes.get('/google/callback', async (c) => {
     exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60, // 30 days
   };
 
+  const db = (c.env as any)?.DB;
+  if (db) {
+    await ensureUser(db, session);
+  }
+
   await setSession(c, session);
   return c.redirect(next || '/app');
 });
 
 // 3. Dev Login (for offline development or fast testing)
 authRoutes.get('/dev-login', async (c) => {
+  const emailParam = c.req.query('email');
+  const nameParam = c.req.query('name');
   const session: UserSession = {
-    userId: 'usr_azharimm',
-    email: 'azhari.marzan@gmail.com',
-    name: 'Azhari Muhammad M',
-    avatar: 'https://avatars.githubusercontent.com/u/17226807?v=4',
+    userId: emailParam ? `usr_dev_${crypto.randomUUID().slice(0, 8)}` : 'usr_azharimm',
+    email: emailParam || 'azhari.marzan@gmail.com',
+    name: nameParam || (emailParam ? (emailParam.split('@')[0] || 'Dev User') : 'Azhari Muhammad M'),
+    avatar: emailParam ? '' : 'https://avatars.githubusercontent.com/u/17226807?v=4',
     provider: 'dev',
     exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
   };
+
+  const db = (c.env as any)?.DB;
+  if (db) {
+    await ensureUser(db, session);
+  }
 
   await setSession(c, session);
   return c.redirect(safeNext(c.req.query('next')) || '/app');

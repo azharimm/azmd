@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { getSession, type UserSession } from '../utils/auth.js';
+import { pushInboxEvent } from '../utils/notify.js';
+import { ensureUser } from '../utils/user.js';
 import type { D1Database } from '@cloudflare/workers-types';
 
 type Env = { DB: D1Database; DOCUMENT_ROOM: any };
@@ -114,42 +116,6 @@ async function noAccessPayload(db: D1Database, doc: DocRow, userId: string) {
     owner: owner || { id: doc.owner_id, name: 'Owner', email: '', avatar: '' },
     accessRequest: await getAccessRequest(db, doc.id, userId),
   };
-}
-
-async function ensureUser(db: D1Database, session: any) {
-  if (!session || !session.email || session.provider === 'guest') {
-    return;
-  }
-  const existing = await db
-    .prepare(`SELECT id, provider FROM users WHERE LOWER(email) = LOWER(?)`)
-    .bind(session.email)
-    .first<{ id: string; provider?: string }>();
-
-  if (existing) {
-    // Adopt the canonical account row for this email. This covers invited
-    // placeholder accounts and different sign-in provider IDs (e.g. dev login)
-    // without re-keying IDs that foreign keys already reference.
-    session.userId = existing.id;
-    if (existing.provider === 'invited') {
-      await db
-        .prepare(`UPDATE users SET name = ?, avatar = ?, provider = ? WHERE id = ?`)
-        .bind(session.name, session.avatar ?? '', session.provider, existing.id)
-        .run();
-    } else {
-      await db
-        .prepare(`UPDATE users SET name = ?, avatar = ? WHERE id = ?`)
-        .bind(session.name, session.avatar ?? '', existing.id)
-        .run();
-    }
-  } else {
-    await db
-      .prepare(
-        `INSERT INTO users (id, email, name, avatar, provider)
-         VALUES (?, ?, ?, ?, ?)`
-      )
-      .bind(session.userId, session.email, session.name, session.avatar ?? '', session.provider)
-      .run();
-  }
 }
 
 // ─── GET /api/documents  — list user's own + shared docs ─────────────────────
@@ -305,6 +271,7 @@ docs.delete('/:id', async (c) => {
     .bind(docId)
     .first();
   if (!doc) return c.json({ error: 'Not found' }, 404);
+  await ensureUser(db, user);
   if (doc.owner_id !== user.userId) return c.json({ error: 'Forbidden' }, 403);
 
   await db.prepare(`DELETE FROM documents WHERE id = ?`).bind(docId).run();
@@ -374,6 +341,7 @@ docs.post('/:id/shares', async (c) => {
     .first<any>();
   if (!doc) return c.json({ error: 'Document not found' }, 404);
 
+  await ensureUser(db, user);
   if (doc.owner_id !== user.userId) {
     return c.json({ error: 'Only the document owner can invite collaborators' }, 403);
   }
@@ -418,6 +386,13 @@ docs.post('/:id/shares', async (c) => {
     .bind(shareId, docId, targetUser.id, role)
     .run();
 
+  await pushInboxEvent(c.env, targetUser.id, {
+    type: 'share_update',
+    docId,
+    role,
+    removed: false,
+  });
+
   return c.json({
     ok: true,
     share: {
@@ -445,6 +420,7 @@ docs.patch('/:id/shares/:userId', async (c) => {
     .first<any>();
   if (!doc) return c.json({ error: 'Document not found' }, 404);
 
+  await ensureUser(db, user);
   if (doc.owner_id !== user.userId) {
     return c.json({ error: 'Only the document owner can change roles' }, 403);
   }
@@ -456,6 +432,13 @@ docs.patch('/:id/shares/:userId', async (c) => {
     .prepare(`UPDATE document_shares SET role = ? WHERE doc_id = ? AND user_id = ?`)
     .bind(role, docId, targetUserId)
     .run();
+
+  await pushInboxEvent(c.env, targetUserId, {
+    type: 'share_update',
+    docId,
+    role,
+    removed: false,
+  });
 
   return c.json({ ok: true, role });
 });
@@ -490,6 +473,13 @@ docs.delete('/:id/shares/:userId', async (c) => {
     .prepare(`DELETE FROM document_shares WHERE doc_id = ? AND user_id = ?`)
     .bind(docId, shareUserId)
     .run();
+
+  await pushInboxEvent(c.env, shareUserId, {
+    type: 'share_update',
+    docId,
+    role: null,
+    removed: true,
+  });
 
   return c.json({ ok: true });
 });
@@ -577,6 +567,29 @@ docs.post('/:id/access-requests', async (c) => {
     return c.json({ error: 'Access requests are not available yet' }, 503);
   }
 
+  // Push to the owner's inbox right away so the bell/badge updates live.
+  const requester = await db
+    .prepare(`SELECT name, email, avatar FROM users WHERE id = ?`)
+    .bind(user.userId)
+    .first<any>()
+    .catch(() => null);
+
+  await pushInboxEvent(c.env, doc.owner_id, {
+    type: 'access_request',
+    request: {
+      id: requestId,
+      doc_id: docId,
+      doc_title: doc.title || 'Untitled',
+      user_id: user.userId,
+      user_name: requester?.name || user.name,
+      user_email: requester?.email || user.email,
+      user_avatar: requester?.avatar || user.avatar || '',
+      requested_role: role,
+      status: 'pending',
+      created_at: Math.floor(Date.now() / 1000),
+    },
+  });
+
   return c.json({ ok: true, request: { id: requestId, doc_id: docId, requested_role: role, status: 'pending' } }, 201);
 });
 
@@ -589,10 +602,11 @@ docs.post('/:id/access-requests/:requestId/approve', async (c) => {
   if (!db) return c.json({ error: 'Database not configured' }, 503);
 
   const doc = await db
-    .prepare(`SELECT id, owner_id FROM documents WHERE id = ?`)
+    .prepare(`SELECT id, owner_id, title FROM documents WHERE id = ?`)
     .bind(docId)
     .first<any>();
   if (!doc) return c.json({ error: 'Document not found' }, 404);
+  await ensureUser(db, user);
   if (doc.owner_id !== user.userId) {
     return c.json({ error: 'Only the document owner can approve requests' }, 403);
   }
@@ -622,6 +636,23 @@ docs.post('/:id/access-requests/:requestId/approve', async (c) => {
     .bind(requestId)
     .run();
 
+  // The requester gets the document instantly; other owner tabs drop the item.
+  await pushInboxEvent(c.env, request.user_id, {
+    type: 'access_request_update',
+    status: 'approved',
+    requestId,
+    docId,
+    docTitle: doc.title || 'Untitled',
+    role,
+  });
+  await pushInboxEvent(c.env, doc.owner_id, {
+    type: 'access_request_resolved',
+    status: 'approved',
+    requestId,
+    docId,
+    role,
+  });
+
   return c.json({ ok: true, role, userId: request.user_id });
 });
 
@@ -634,18 +665,42 @@ docs.post('/:id/access-requests/:requestId/decline', async (c) => {
   if (!db) return c.json({ error: 'Database not configured' }, 503);
 
   const doc = await db
-    .prepare(`SELECT id, owner_id FROM documents WHERE id = ?`)
+    .prepare(`SELECT id, owner_id, title FROM documents WHERE id = ?`)
     .bind(docId)
     .first<any>();
   if (!doc) return c.json({ error: 'Document not found' }, 404);
+  await ensureUser(db, user);
   if (doc.owner_id !== user.userId) {
     return c.json({ error: 'Only the document owner can decline requests' }, 403);
   }
+
+  const request = await db
+    .prepare(`SELECT user_id FROM access_requests WHERE id = ? AND doc_id = ?`)
+    .bind(requestId, docId)
+    .first<any>();
 
   await db
     .prepare(`UPDATE access_requests SET status = 'declined', updated_at = unixepoch() WHERE id = ? AND doc_id = ?`)
     .bind(requestId, docId)
     .run();
+
+  if (request?.user_id) {
+    await pushInboxEvent(c.env, request.user_id, {
+      type: 'access_request_update',
+      status: 'declined',
+      requestId,
+      docId,
+      docTitle: doc.title || 'Untitled',
+      role: null,
+    });
+  }
+  await pushInboxEvent(c.env, doc.owner_id, {
+    type: 'access_request_resolved',
+    status: 'declined',
+    requestId,
+    docId,
+    role: null,
+  });
 
   return c.json({ ok: true });
 });
