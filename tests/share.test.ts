@@ -853,6 +853,7 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain("escapeHtml(c.name) + (c.isMe ? ' (you)' : '')");
     expect(html).toContain('referrerpolicy="no-referrer"');
     expect(html).toContain('userMap.set(key');
+    expect(html).toContain('collaborators.some(c => !c.isMe)');
     expect(html).toContain('collaborators.sort((a, b) => (a.isMe ? 1 : 0) - (b.isMe ? 1 : 0))');
 
     // Verifies collaborator leave flow cleanup and redirect

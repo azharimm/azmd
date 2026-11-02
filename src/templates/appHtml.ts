@@ -1537,7 +1537,8 @@ export function renderAppHtml(
       });
 
       const collaborators = Array.from(userMap.values());
-      if (collaborators.length === 0) {
+      const hasOtherCollaborators = collaborators.some(c => !c.isMe);
+      if (collaborators.length === 0 || !hasOtherCollaborators) {
         container.innerHTML = '';
         return;
       }
