@@ -7,13 +7,22 @@ import * as decoding from 'lib0/decoding';
 const messageSync = 0;
 const messageAwareness = 1;
 
+/**
+ * DocumentRoomDO — Collaborative real-time Markdown editing room.
+ *
+ * Implements the Cloudflare WebSocket Hibernation API:
+ * - Idle client connections hibernate in the Cloudflare edge runtime at ZERO compute cost (0 GB-s duration).
+ * - Application-level heartbeat ping/pong is answered at edge without waking the DO instance.
+ * - Yjs document state is persisted immediately in DO transactional SQLite/KV storage.
+ * - Markdown plaintext updates to D1 are debounced via DO alarms so hibernation can occur uninhibited.
+ */
 export class DocumentRoomDO {
   state: any;
   env: any;
   docId: string | null = null;
   ydoc: Y.Doc;
   awareness: awarenessProtocol.Awareness;
-  sessions: Map<WebSocket, Set<number>> = new Map();
+  sessions: Map<WebSocket, Set<number>> = new Map(); // Fallback for non-hibernation environments
   isLoaded = false;
   saveTimer: any = null;
 
@@ -23,6 +32,23 @@ export class DocumentRoomDO {
     this.ydoc = new Y.Doc();
     this.awareness = new awarenessProtocol.Awareness(this.ydoc);
 
+    // Auto-respond to client pings at the Cloudflare network layer without waking the DO
+    try {
+      const autoPair = (globalThis as any).WebSocketRequestResponsePair;
+      if (typeof autoPair === 'function' && typeof this.state.setWebSocketAutoResponse === 'function') {
+        this.state.setWebSocketAutoResponse(
+          new autoPair('ping', 'pong')
+        );
+      }
+    } catch {}
+
+    // Restore state from DO storage if awakened by an incoming WebSocket message or alarm
+    if (typeof this.state.blockConcurrencyWhile === 'function') {
+      this.state.blockConcurrencyWhile(async () => {
+        await this.initFromStorage();
+      });
+    }
+
     // Broadcast document updates to connected clients
     this.ydoc.on('update', (update: Uint8Array, origin: any) => {
       const encoder = encoding.createEncoder();
@@ -30,7 +56,8 @@ export class DocumentRoomDO {
       syncProtocol.writeUpdate(encoder, update);
       const message = encoding.toUint8Array(encoder);
 
-      for (const [ws] of this.sessions) {
+      const sockets = this.getActiveSockets();
+      for (const ws of sockets) {
         if (ws !== origin && ws.readyState === WebSocket.OPEN) {
           try {
             ws.send(message);
@@ -56,7 +83,8 @@ export class DocumentRoomDO {
       );
       const message = encoding.toUint8Array(encoder);
 
-      for (const [ws] of this.sessions) {
+      const sockets = this.getActiveSockets();
+      for (const ws of sockets) {
         if (ws !== origin && ws.readyState === WebSocket.OPEN) {
           try {
             ws.send(message);
@@ -68,9 +96,36 @@ export class DocumentRoomDO {
     });
   }
 
+  private getActiveSockets(): WebSocket[] {
+    if (typeof this.state.getWebSockets === 'function') {
+      return this.state.getWebSockets();
+    }
+    return Array.from(this.sessions.keys());
+  }
+
+  async initFromStorage() {
+    if (this.isLoaded) return;
+    try {
+      const storedDocId = await this.state.storage.get('doc_id');
+      if (storedDocId && typeof storedDocId === 'string') {
+        this.docId = storedDocId;
+      }
+      const savedState = await this.state.storage.get('yjs_state');
+      if (savedState && savedState instanceof Uint8Array) {
+        Y.applyUpdate(this.ydoc, savedState);
+        this.isLoaded = true;
+      }
+    } catch (err) {
+      console.error('Error in initFromStorage:', err);
+    }
+  }
+
   async loadDoc(docId: string) {
     if (this.isLoaded && this.docId === docId) return;
     this.docId = docId;
+    try {
+      await this.state.storage.put('doc_id', docId);
+    } catch {}
 
     try {
       // 1. Try loading from Durable Object storage
@@ -103,10 +158,37 @@ export class DocumentRoomDO {
   }
 
   scheduleSave() {
+    // 1. Immediately persist binary Yjs state to fast transactional DO storage
+    try {
+      const stateUpdate = Y.encodeStateAsUpdate(this.ydoc);
+      this.state.storage.put('yjs_state', stateUpdate);
+    } catch (e) {
+      console.error('Failed to put yjs_state in storage:', e);
+    }
+
+    // 2. Schedule D1 flush via DO alarm (allows DO to sleep until alarm triggers)
+    if (typeof this.state.storage?.getAlarm === 'function' && typeof this.state.storage?.setAlarm === 'function') {
+      this.state.storage.getAlarm().then((alarmTime: number | null) => {
+        if (!alarmTime) {
+          this.state.storage.setAlarm(Date.now() + 2000).catch(console.error);
+        }
+      }).catch(() => {
+        this.fallbackScheduleSave();
+      });
+    } else {
+      this.fallbackScheduleSave();
+    }
+  }
+
+  private fallbackScheduleSave() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       this.flushSave();
     }, 1500);
+  }
+
+  async alarm() {
+    await this.flushSave();
   }
 
   async flushSave() {
@@ -114,7 +196,7 @@ export class DocumentRoomDO {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
-    if (!this.docId || !this.isLoaded) return;
+    if (!this.docId) return;
 
     try {
       // 1. Save binary Yjs update to DO storage
@@ -147,11 +229,12 @@ export class DocumentRoomDO {
 
     const upgradeHeader = request.headers.get('Upgrade');
     if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {
+      const sockets = this.getActiveSockets();
       return new Response(JSON.stringify({
         status: 'ok',
         docId,
         content: this.ydoc.getText('codemirror').toString(),
-        activeConnections: this.sessions.size,
+        activeConnections: sockets.length,
       }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -163,10 +246,26 @@ export class DocumentRoomDO {
     const client = webSocketPair[0];
     const server = webSocketPair[1];
 
-    server.accept();
-
     const clientIds = new Set<number>();
     this.sessions.set(server, clientIds);
+
+    if (typeof this.state.acceptWebSocket === 'function') {
+      this.state.acceptWebSocket(server);
+      if (typeof (server as any).serializeAttachment === 'function') {
+        (server as any).serializeAttachment({ clientIds: [] });
+      }
+    } else {
+      // Test / non-CF fallback
+      server.accept();
+      server.addEventListener('message', async (event: MessageEvent) => {
+        await this.webSocketMessage(server, event.data);
+      });
+      const cleanup = () => {
+        this.webSocketClose(server, 1000, 'Closed', true);
+      };
+      server.addEventListener('close', cleanup);
+      server.addEventListener('error', cleanup);
+    }
 
     // 1. Send Step 1 Sync message to the new client
     const encoder = encoding.createEncoder();
@@ -176,11 +275,21 @@ export class DocumentRoomDO {
 
     // 2. Send current awareness states to the new client, purging any orphaned states first
     const activeClientIds = new Set<number>();
+    const sockets = this.getActiveSockets();
+    for (const s of sockets) {
+      const meta = typeof (s as any).deserializeAttachment === 'function'
+        ? (s as any).deserializeAttachment()
+        : null;
+      if (meta?.clientIds) {
+        for (const id of meta.clientIds) activeClientIds.add(id);
+      }
+    }
     for (const ids of this.sessions.values()) {
       for (const id of ids) {
         activeClientIds.add(id);
       }
     }
+
     const currentAwClientIds = Array.from(this.awareness.getStates().keys());
     const orphanClientIds = currentAwClientIds.filter(id => !activeClientIds.has(id));
     if (orphanClientIds.length > 0) {
@@ -205,85 +314,117 @@ export class DocumentRoomDO {
       server.send(encoding.toUint8Array(awEncoder));
     }
 
-    server.addEventListener('message', async (event: MessageEvent) => {
-      try {
-        const data = event.data;
-        const buffer = data instanceof ArrayBuffer
-          ? new Uint8Array(data)
-          : typeof data === 'string'
-          ? new TextEncoder().encode(data)
-          : new Uint8Array(data);
-
-        const decoder = decoding.createDecoder(buffer);
-        const messageType = decoding.readVarUint(decoder);
-
-        if (messageType === messageSync) {
-          const replyEncoder = encoding.createEncoder();
-          encoding.writeVarUint(replyEncoder, messageSync);
-          syncProtocol.readSyncMessage(decoder, replyEncoder, this.ydoc, server);
-
-          if (encoding.length(replyEncoder) > 1) {
-            server.send(encoding.toUint8Array(replyEncoder));
-          }
-        } else if (messageType === messageAwareness) {
-          const awarenessUpdate = decoding.readVarUint8Array(decoder);
-          awarenessProtocol.applyAwarenessUpdate(this.awareness, awarenessUpdate, server);
-
-          // Track which clientIds belong to this websocket
-          try {
-            const awDecoder = decoding.createDecoder(awarenessUpdate);
-            const len = decoding.readVarUint(awDecoder);
-            for (let i = 0; i < len; i++) {
-              const clientID = decoding.readVarUint(awDecoder);
-              decoding.readVarUint(awDecoder); // clock
-              decoding.readVarString(awDecoder); // state json
-              clientIds.add(clientID);
-            }
-          } catch (e) {
-            // ignore decode error on clientIds tracking
-          }
-        }
-      } catch (err) {
-        console.error('Error handling WebSocket message in DocumentRoomDO:', err);
-      }
-    });
-
-    const cleanup = () => {
-      this.sessions.delete(server);
-      if (clientIds.size > 0) {
-        awarenessProtocol.removeAwarenessStates(
-          this.awareness,
-          Array.from(clientIds),
-          server
-        );
-      }
-      const remainingActiveClientIds = new Set<number>();
-      for (const ids of this.sessions.values()) {
-        for (const id of ids) {
-          remainingActiveClientIds.add(id);
-        }
-      }
-      const remainingOrphans = Array.from(this.awareness.getStates().keys()).filter(
-        id => !remainingActiveClientIds.has(id)
-      );
-      if (remainingOrphans.length > 0) {
-        awarenessProtocol.removeAwarenessStates(
-          this.awareness,
-          remainingOrphans,
-          server
-        );
-      }
-      if (this.sessions.size === 0) {
-        this.flushSave();
-      }
-    };
-
-    server.addEventListener('close', cleanup);
-    server.addEventListener('error', cleanup);
-
     return new Response(null, {
       status: 101,
       webSocket: client,
     });
+  }
+
+  async webSocketMessage(ws: WebSocket, message: ArrayBuffer | string) {
+    try {
+      const buffer = message instanceof ArrayBuffer
+        ? new Uint8Array(message)
+        : typeof message === 'string'
+        ? new TextEncoder().encode(message)
+        : new Uint8Array(message as any);
+
+      if (buffer.length === 0) return;
+
+      const decoder = decoding.createDecoder(buffer);
+      const messageType = decoding.readVarUint(decoder);
+
+      if (messageType === messageSync) {
+        const replyEncoder = encoding.createEncoder();
+        encoding.writeVarUint(replyEncoder, messageSync);
+        syncProtocol.readSyncMessage(decoder, replyEncoder, this.ydoc, ws);
+
+        if (encoding.length(replyEncoder) > 1) {
+          ws.send(encoding.toUint8Array(replyEncoder));
+        }
+      } else if (messageType === messageAwareness) {
+        const awarenessUpdate = decoding.readVarUint8Array(decoder);
+        awarenessProtocol.applyAwarenessUpdate(this.awareness, awarenessUpdate, ws);
+
+        // Track which clientIds belong to this websocket
+        try {
+          const awDecoder = decoding.createDecoder(awarenessUpdate);
+          const len = decoding.readVarUint(awDecoder);
+          const meta = (typeof (ws as any).deserializeAttachment === 'function'
+            ? (ws as any).deserializeAttachment()
+            : null) || { clientIds: [] };
+          const idSet = new Set<number>(meta.clientIds || []);
+          for (let i = 0; i < len; i++) {
+            const clientID = decoding.readVarUint(awDecoder);
+            decoding.readVarUint(awDecoder); // clock
+            decoding.readVarString(awDecoder); // state json
+            idSet.add(clientID);
+          }
+          if (typeof (ws as any).serializeAttachment === 'function') {
+            (ws as any).serializeAttachment({ clientIds: Array.from(idSet) });
+          }
+          const sessionSet = this.sessions.get(ws);
+          if (sessionSet) {
+            for (const id of idSet) sessionSet.add(id);
+          }
+        } catch (e) {
+          // ignore decode error on clientIds tracking
+        }
+      }
+    } catch (err) {
+      console.error('Error handling WebSocket message in DocumentRoomDO:', err);
+    }
+  }
+
+  async webSocketClose(ws: WebSocket, code: number, reason: string, _wasClean: boolean) {
+    this.sessions.delete(ws);
+    const meta = typeof (ws as any).deserializeAttachment === 'function'
+      ? (ws as any).deserializeAttachment()
+      : null;
+    const clientIds: number[] = meta?.clientIds || [];
+    if (clientIds.length > 0) {
+      awarenessProtocol.removeAwarenessStates(
+        this.awareness,
+        clientIds,
+        ws
+      );
+    }
+
+    const sockets = this.getActiveSockets();
+    const remainingActiveClientIds = new Set<number>();
+    for (const s of sockets) {
+      const sMeta = typeof (s as any).deserializeAttachment === 'function'
+        ? (s as any).deserializeAttachment()
+        : null;
+      if (sMeta?.clientIds) {
+        for (const id of sMeta.clientIds) remainingActiveClientIds.add(id);
+      }
+    }
+    for (const ids of this.sessions.values()) {
+      for (const id of ids) {
+        remainingActiveClientIds.add(id);
+      }
+    }
+
+    const remainingOrphans = Array.from(this.awareness.getStates().keys()).filter(
+      id => !remainingActiveClientIds.has(id)
+    );
+    if (remainingOrphans.length > 0) {
+      awarenessProtocol.removeAwarenessStates(
+        this.awareness,
+        remainingOrphans,
+        ws
+      );
+    }
+
+    if (sockets.length === 0) {
+      await this.flushSave();
+    }
+    try {
+      ws.close(code, reason);
+    } catch {}
+  }
+
+  async webSocketError(ws: WebSocket, _error: unknown) {
+    await this.webSocketClose(ws, 1011, 'WebSocket error', false);
   }
 }

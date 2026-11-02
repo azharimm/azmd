@@ -2634,14 +2634,27 @@ export function renderAppHtml(
       };
     }
 
+    let hiddenDisconnectTimer = null;
     window.addEventListener('focus', () => {
+      if (hiddenDisconnectTimer) { clearTimeout(hiddenDisconnectTimer); hiddenDisconnectTimer = null; }
       if (inboxSocket && inboxSocket.readyState !== WebSocket.OPEN) connectInbox();
       loadNotifications();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        if (hiddenDisconnectTimer) { clearTimeout(hiddenDisconnectTimer); hiddenDisconnectTimer = null; }
         if (inboxSocket && inboxSocket.readyState !== WebSocket.OPEN) connectInbox();
         loadNotifications();
+      } else if (document.visibilityState === 'hidden') {
+        // Disconnect inbox WebSocket if the tab is hidden for > 5 minutes to prevent abandoned tabs
+        if (!hiddenDisconnectTimer) {
+          hiddenDisconnectTimer = setTimeout(() => {
+            if (inboxSocket) {
+              try { inboxSocket.close(); } catch {}
+              inboxSocket = null;
+            }
+          }, 5 * 60 * 1000);
+        }
       }
     });
 

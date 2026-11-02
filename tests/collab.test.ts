@@ -153,5 +153,18 @@ describe('MarkSync Phase 3 — Real-time Engine (Durable Objects, Yjs & Presence
     expect(json.status).toBe('ok');
     expect(json.docId).toBe('test-doc-uuid');
     expect(json.content).toBe('Initial DB markdown');
+
+    // Test alarm() trigger flushes save
+    roomDO.ydoc.getText('codemirror').insert(0, 'Alarm update ');
+    await roomDO.alarm();
+    const flushedState = mockStorageData.get('yjs_state');
+    expect(flushedState).toBeInstanceOf(Uint8Array);
+
+    // Test webSocketClose gracefully cleans up
+    const mockWs = {
+      close: () => {},
+      deserializeAttachment: () => ({ clientIds: [999] }),
+    };
+    await roomDO.webSocketClose(mockWs as any, 1000, 'Normal', true);
   });
 });
