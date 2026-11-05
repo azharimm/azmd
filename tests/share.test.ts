@@ -959,4 +959,26 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('CommentGutterMarker');
     expect(html).toContain('syncCommentDecorations');
   });
+
+  it('Phase 4 Part 2: Restricts guest commenting and displays login prompt', async () => {
+    // 1. Check workspace HTML contains guest guards for comment form and replies
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    expect(html).toContain("openLoginModal('comment')");
+    expect(html).toContain('Sign in to leave a comment');
+    expect(html).toContain('Sign in to reply');
+    expect(html).toContain('Sign in to join the conversation');
+    expect(html).toContain('login-modal-title');
+    expect(html).toContain('login-modal-desc');
+
+    // 2. Light mode styling rules exist for comment card
+    expect(html).toContain('body.theme-light .comment-card');
+    expect(html).toContain('body.theme-light .comment-card .bg-slate-800/60');
+  });
 });
+

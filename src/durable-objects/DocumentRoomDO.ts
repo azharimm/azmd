@@ -276,6 +276,10 @@ export class DocumentRoomDO {
           for (const [id, rawC] of commentEntries) {
             if (!rawC || typeof rawC !== 'object') continue;
             const c = rawC as any;
+            if (!c.userId || c.userId === 'usr_anonymous' || c.userId.startsWith('usr_guest_')) {
+              ycomments.delete(id);
+              continue;
+            }
             activeCommentIds.add(id);
             const relFromStr = JSON.stringify(c.relFrom || null);
             const relToStr = JSON.stringify(c.relTo || null);
@@ -291,7 +295,7 @@ export class DocumentRoomDO {
             `).bind(
               id,
               this.docId,
-              c.userId || 'usr_anonymous',
+              c.userId,
               c.selectedText || '',
               relFromStr,
               relToStr,
@@ -304,13 +308,14 @@ export class DocumentRoomDO {
             if (Array.isArray(c.messages)) {
               for (const m of c.messages) {
                 if (!m || !m.id) continue;
+                if (!m.userId || m.userId === 'usr_anonymous' || m.userId.startsWith('usr_guest_')) continue;
                 await this.env.DB.prepare(`
                   INSERT OR IGNORE INTO comment_messages (id, comment_id, user_id, content, created_at)
                   VALUES (?, ?, ?, ?, ?)
                 `).bind(
                   m.id,
                   id,
-                  m.userId || c.userId || 'usr_anonymous',
+                  m.userId,
                   m.content || '',
                   m.createdAt || Math.floor(Date.now() / 1000)
                 ).run();

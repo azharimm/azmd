@@ -1180,8 +1180,8 @@ export function renderAppHtml(
         <div class="flex items-center gap-2.5">
           <img src="/marksync-logo.svg" class="size-9" alt="MarkSync" />
           <div>
-            <h3 class="text-sm font-bold text-white">Sign in to MarkSync</h3>
-            <p class="text-[11px] text-slate-400">Collaborate, comment and share documents</p>
+            <h3 id="login-modal-title" class="text-sm font-bold text-white">Sign in to MarkSync</h3>
+            <p id="login-modal-subtitle" class="text-[11px] text-slate-400">Collaborate, comment and share documents</p>
           </div>
         </div>
         <button onclick="closeLoginModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close">
@@ -1189,7 +1189,7 @@ export function renderAppHtml(
         </button>
       </div>
 
-      <p class="text-xs text-slate-400 leading-relaxed">
+      <p id="login-modal-desc" class="text-xs text-slate-400 leading-relaxed">
         You're viewing this document as a guest. Sign in with your Google account to request access or manage sharing.
       </p>
 
@@ -1938,6 +1938,11 @@ export function renderAppHtml(
         event.preventDefault();
         event.stopPropagation();
       }
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        hideFloatingCommentBtn();
+        openLoginModal('comment');
+        return;
+      }
       if (!currentCommentSelection) return;
       hideFloatingCommentBtn();
 
@@ -1990,6 +1995,10 @@ export function renderAppHtml(
     };
 
     window.submitCurrentComment = function() {
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        openLoginModal('comment');
+        return;
+      }
       const input = document.getElementById('new-comment-input');
       if (!input || !currentCommentSelection || !currentYDoc) return;
       const content = input.value.trim();
@@ -2064,8 +2073,9 @@ export function renderAppHtml(
       if (!popover || !content) return;
 
       currentOpenCommentId = commentId;
+      const isGuestUser = Boolean(isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_'));
       const isResolved = comment.status === 'resolved';
-      const canDelete = currentUser.userId === comment.userId || activeDocRole === 'owner';
+      const canDelete = !isGuestUser && (currentUser.userId === comment.userId || activeDocRole === 'owner');
       const authorInitial = escapeHtml((comment.userName || 'U')[0].toUpperCase());
       const quote = escapeHtml(comment.selectedText.length > 90 ? comment.selectedText.slice(0, 90) + '...' : comment.selectedText);
 
@@ -2076,6 +2086,12 @@ export function renderAppHtml(
       const statusBadge = isResolved
         ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-teal-500/20 text-teal-300 border border-teal-500/30">Resolved</span>'
         : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/30">Active</span>';
+
+      const resolveBtn = !isGuestUser
+        ? '<button onclick="toggleResolveComment(\\'' + commentId + '\\')" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition-colors" title="' + (isResolved ? 'Reopen thread' : 'Resolve thread') + '">' +
+            '<i data-lucide="' + (isResolved ? 'rotate-ccw' : 'check') + '" class="size-3.5"></i>' +
+          '</button>'
+        : '';
 
       const deleteBtn = canDelete
         ? '<button onclick="deleteComment(\\'' + commentId + '\\')" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition-colors" title="Delete thread"><i data-lucide="trash-2" class="size-3.5"></i></button>'
@@ -2088,7 +2104,7 @@ export function renderAppHtml(
 
       const repliesHtml = replies.map(r => {
         const rInitial = escapeHtml((r.userName || 'U')[0].toUpperCase());
-        const canDeleteReply = currentUser.userId === r.userId || activeDocRole === 'owner';
+        const canDeleteReply = !isGuestUser && (currentUser.userId === r.userId || activeDocRole === 'owner');
         const rAvatar = r.userAvatar
           ? '<img src="' + escapeHtml(r.userAvatar) + '" referrerpolicy="no-referrer" class="size-4 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(r.userName) + '" onerror="this.style.display=\\'none\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\'flex\\';" />' +
             '<div class="size-4 rounded-full bg-slate-700 text-[9px] font-bold text-white items-center justify-center hidden">' + rInitial + '</div>'
@@ -2113,15 +2129,28 @@ export function renderAppHtml(
         '</div>';
       }).join('');
 
+      const replySectionHtml = isGuestUser
+        ? '<div class="pt-2 border-t border-slate-700/60 flex items-center justify-between gap-2">' +
+            '<span class="text-[11px] text-slate-400">Sign in to join the conversation</span>' +
+            '<button onclick="openLoginModal(\\'comment\\')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors shadow-sm shrink-0 flex items-center gap-1.5">' +
+              '<i data-lucide="log-in" class="size-3.5"></i>' +
+              '<span>Sign in to reply</span>' +
+            '</button>' +
+          '</div>'
+        : '<div class="pt-2 border-t border-slate-700/60 flex items-center gap-2">' +
+            '<input id="reply-comment-input" type="text" placeholder="Reply to thread..." class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/50" />' +
+            '<button onclick="submitCommentReply(\\'' + commentId + '\\')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors shadow-sm shrink-0">' +
+              'Reply' +
+            '</button>' +
+          '</div>';
+
       content.innerHTML =
         '<div class="flex items-center justify-between pb-2 border-b border-slate-700/60">' +
           '<div class="flex items-center gap-2">' +
             statusBadge +
           '</div>' +
           '<div class="flex items-center gap-1">' +
-            '<button onclick="toggleResolveComment(\\'' + commentId + '\\')" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition-colors" title="' + (isResolved ? 'Reopen thread' : 'Resolve thread') + '">' +
-              '<i data-lucide="' + (isResolved ? 'rotate-ccw' : 'check') + '" class="size-3.5"></i>' +
-            '</button>' +
+            resolveBtn +
             deleteBtn +
             '<button onclick="closeCommentPopover()" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-slate-200" title="Close">' +
               '<i data-lucide="x" class="size-3.5"></i>' +
@@ -2147,12 +2176,7 @@ export function renderAppHtml(
           repliesHtml +
         '</div>' +
 
-        '<div class="pt-2 border-t border-slate-700/60 flex items-center gap-2">' +
-          '<input id="reply-comment-input" type="text" placeholder="Reply to thread..." class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/50" />' +
-          '<button onclick="submitCommentReply(\\'' + commentId + '\\')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors shadow-sm shrink-0">' +
-            'Reply' +
-          '</button>' +
-        '</div>';
+        replySectionHtml;
 
       if (anchorX !== undefined && anchorY !== undefined) {
         positionCommentPopover(anchorX, anchorY);
@@ -2192,6 +2216,10 @@ export function renderAppHtml(
     };
 
     window.submitCommentReply = function(commentId) {
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        openLoginModal('comment');
+        return;
+      }
       const input = document.getElementById('reply-comment-input');
       if (!input || !currentYDoc) return;
       const content = input.value.trim();
@@ -2222,6 +2250,10 @@ export function renderAppHtml(
     };
 
     window.toggleResolveComment = function(commentId) {
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        openLoginModal('comment');
+        return;
+      }
       if (!currentYDoc) return;
       const ycomments = currentYDoc.getMap('comments');
       const comment = ycomments.get(commentId);
@@ -2239,6 +2271,9 @@ export function renderAppHtml(
     };
 
     window.deleteComment = function(commentId) {
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        return;
+      }
       if (!currentYDoc) return;
       const ycomments = currentYDoc.getMap('comments');
       ycomments.delete(commentId);
@@ -2247,6 +2282,9 @@ export function renderAppHtml(
     };
 
     window.deleteCommentReply = function(commentId, replyId) {
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        return;
+      }
       if (!currentYDoc) return;
       const ycomments = currentYDoc.getMap('comments');
       const comment = ycomments.get(commentId);
@@ -3037,11 +3075,24 @@ export function renderAppHtml(
     };
 
     // ── Login Modal (signed-out visitors) ──────────────────────────────────────
-    window.openLoginModal = function() {
+    window.openLoginModal = function(reason = 'share') {
       const link = document.getElementById('login-modal-google');
       if (link) {
         const next = window.location.pathname + window.location.search;
         link.href = '/auth/google?next=' + encodeURIComponent(next);
+      }
+      const title = document.getElementById('login-modal-title');
+      const subtitle = document.getElementById('login-modal-subtitle');
+      const desc = document.getElementById('login-modal-desc');
+
+      if (reason === 'comment') {
+        if (title) title.textContent = 'Sign in to leave a comment';
+        if (subtitle) subtitle.textContent = 'Join the discussion on this document';
+        if (desc) desc.textContent = "You're viewing this document as a guest. Sign in with your Google account to add comments and reply to threads.";
+      } else {
+        if (title) title.textContent = 'Sign in to MarkSync';
+        if (subtitle) subtitle.textContent = 'Collaborate, comment and share documents';
+        if (desc) desc.textContent = "You're viewing this document as a guest. Sign in with your Google account to request access or manage sharing.";
       }
       show('login-modal');
       lucide.createIcons();
