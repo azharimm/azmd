@@ -628,6 +628,84 @@ export function renderAppHtml(
     body.theme-light #sidebar-backdrop {
       background-color: rgba(15, 23, 42, 0.4) !important;
     }
+
+    /* ── Contextual Comments & Floating Trigger ───────────────────────────── */
+    .cm-comment-highlight {
+      background: rgba(245, 158, 11, 0.22);
+      border-bottom: 2px solid #f59e0b;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: background 0.15s ease;
+    }
+    .cm-comment-highlight:hover,
+    .cm-comment-highlight.is-active {
+      background: rgba(245, 158, 11, 0.42);
+    }
+    body.theme-light .cm-comment-highlight {
+      background: rgba(245, 158, 11, 0.25);
+      border-bottom: 2px solid #d97706;
+    }
+    body.theme-light .cm-comment-highlight:hover,
+    body.theme-light .cm-comment-highlight.is-active {
+      background: rgba(245, 158, 11, 0.45);
+    }
+
+    .cm-comment-gutter-marker {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      color: #f59e0b;
+      font-size: 11px;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+    .cm-comment-gutter-marker:hover {
+      transform: scale(1.2);
+    }
+
+    .preview-comment-highlight {
+      background: rgba(245, 158, 11, 0.22);
+      border-bottom: 2px solid #f59e0b;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .preview-comment-highlight:hover {
+      background: rgba(245, 158, 11, 0.42);
+    }
+
+    body.theme-light #floating-comment-btn {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15) !important;
+    }
+    body.theme-light #floating-comment-btn:hover {
+      background-color: #f8fafc !important;
+      color: #d97706 !important;
+    }
+
+    body.theme-light #comment-popover,
+    body.theme-light .comment-card {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+      box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.12) !important;
+    }
+    body.theme-light .comment-card textarea {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light .comment-card .text-slate-200,
+    body.theme-light .comment-card .text-slate-100 {
+      color: #0f172a !important;
+    }
+    body.theme-light .comment-card .text-slate-400 {
+      color: #64748b !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
@@ -920,6 +998,19 @@ export function renderAppHtml(
     </main>
   </div>
 
+  <!-- Floating + Comment Action Button (Triggered on text selection) -->
+  <button id="floating-comment-btn" onclick="openCommentFormForCurrentSelection(event)"
+    class="hidden fixed z-40 items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-amber-400 hover:text-amber-300 shadow-xl text-xs font-semibold hover:border-amber-500/50 transition-all select-none group"
+    title="Add inline comment">
+    <i data-lucide="message-square-plus" class="size-3.5"></i>
+    <span>Comment</span>
+  </button>
+
+  <!-- Comment Thread Popover / Card (For creating or interacting with a thread) -->
+  <div id="comment-popover" class="hidden fixed z-40 w-80 max-w-[92vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-3 text-xs space-y-2.5 comment-card select-none">
+    <div id="comment-popover-content"></div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
     <div class="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
@@ -1102,6 +1193,12 @@ export function renderAppHtml(
       t,
       yCollab,
       yUndoManagerKeymap,
+      StateField,
+      StateEffect,
+      RangeSet,
+      Decoration,
+      gutter,
+      GutterMarker,
     } from '/assets/collab.bundle.js';
 
     // ── Bluish Dark Theme for CodeMirror 6 (Blends with MarkSync App Theme) ──
@@ -1457,6 +1554,7 @@ export function renderAppHtml(
       } else {
         el.textContent = md || '';
       }
+      highlightCommentsInPreview();
     }
 
     function updateWordCount(text) {
@@ -1474,6 +1572,694 @@ export function renderAppHtml(
         const text = currentYDoc.getText('codemirror').toString();
         renderPreview(text);
         updateWordCount(text);
+      });
+    }
+
+    // ── Contextual Comments (Inline Threads) ───────────────────────────────────
+    const setCommentsEffect = StateEffect.define();
+    const setCommentGutterEffect = StateEffect.define();
+
+    class CommentGutterMarker extends GutterMarker {
+      constructor(commentIds) {
+        super();
+        this.commentIds = commentIds;
+      }
+      toDOM() {
+        const el = document.createElement('span');
+        el.className = 'cm-comment-gutter-marker';
+        el.textContent = '💬';
+        el.title = (this.commentIds ? this.commentIds.length : 1) + ' comment(s) on this line';
+        el.dataset.commentIds = JSON.stringify(this.commentIds || []);
+        return el;
+      }
+    }
+
+    const commentField = StateField.define({
+      create() {
+        return Decoration.none;
+      },
+      update(decorations, tr) {
+        decorations = decorations.map(tr.changes);
+        for (const e of tr.effects) {
+          if (e.is(setCommentsEffect)) {
+            decorations = e.value;
+          }
+        }
+        return decorations;
+      },
+      provide: (f) => EditorView.decorations.from(f)
+    });
+
+    const commentGutterField = StateField.define({
+      create() {
+        return RangeSet.empty;
+      },
+      update(markers, tr) {
+        markers = markers.map(tr.changes);
+        for (const e of tr.effects) {
+          if (e.is(setCommentGutterEffect)) {
+            markers = e.value;
+          }
+        }
+        return markers;
+      }
+    });
+
+    const commentClickExtension = EditorView.domEventHandlers({
+      click(event, cmView) {
+        const hl = event.target.closest('.cm-comment-highlight');
+        if (hl && hl.dataset.commentId) {
+          event.preventDefault();
+          event.stopPropagation();
+          openCommentThread(hl.dataset.commentId, event.clientX, event.clientY);
+          return true;
+        }
+        return false;
+      }
+    });
+
+    const commentGutterExtension = gutter({
+      class: 'cm-comment-gutter',
+      markers: (cmView) => cmView.state.field(commentGutterField),
+      domEventHandlers: {
+        click(cmView, line, event) {
+          const marker = event.target.closest('.cm-comment-gutter-marker');
+          if (marker && marker.dataset.commentIds) {
+            event.preventDefault();
+            event.stopPropagation();
+            try {
+              const ids = JSON.parse(marker.dataset.commentIds);
+              if (ids.length > 0) {
+                openCommentThread(ids[0], event.clientX, event.clientY);
+                return true;
+              }
+            } catch (e) {}
+          }
+          return false;
+        }
+      }
+    });
+
+    let currentCommentSelection = null;
+    let popoverIsOpen = false;
+    let currentOpenCommentId = null;
+
+    const commentSelectionListener = EditorView.updateListener.of((update) => {
+      if (update.selectionSet || update.docChanged) {
+        handleCodeMirrorSelection(update.view);
+      }
+    });
+
+    function handleCodeMirrorSelection(cmView) {
+      if (!cmView || !cmView.state) return;
+      const sel = cmView.state.selection.main;
+      if (sel.empty) {
+        if (!popoverIsOpen) hideFloatingCommentBtn();
+        return;
+      }
+      const text = cmView.state.sliceDoc(sel.from, sel.to).trim();
+      if (!text) {
+        hideFloatingCommentBtn();
+        return;
+      }
+      const coords = cmView.coordsAtPos(sel.to);
+      if (!coords) return;
+
+      currentCommentSelection = {
+        source: 'editor',
+        from: sel.from,
+        to: sel.to,
+        selectedText: text,
+        top: coords.top,
+        left: coords.left,
+      };
+      positionFloatingCommentBtn(coords.left, coords.top - 36);
+    }
+
+    function handlePreviewSelection() {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) {
+        if (!popoverIsOpen) hideFloatingCommentBtn();
+        return;
+      }
+      const previewEl = document.getElementById('md-preview-content');
+      if (!previewEl || !previewEl.contains(sel.anchorNode)) {
+        return;
+      }
+      const text = sel.toString().trim();
+      if (!text) {
+        hideFloatingCommentBtn();
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+
+      let from = 0;
+      let to = text.length;
+      if (view && view.state) {
+        const fullDoc = view.state.doc.toString();
+        const idx = fullDoc.indexOf(text);
+        if (idx !== -1) {
+          from = idx;
+          to = idx + text.length;
+        }
+      }
+
+      currentCommentSelection = {
+        source: 'preview',
+        from: from,
+        to: to,
+        selectedText: text,
+        top: rect.top,
+        left: rect.left + rect.width / 2,
+      };
+      positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36);
+    }
+
+    function positionFloatingCommentBtn(x, y) {
+      const btn = document.getElementById('floating-comment-btn');
+      if (!btn) return;
+      const btnWidth = 100;
+      const posX = Math.max(12, Math.min(window.innerWidth - btnWidth - 12, x - btnWidth / 2));
+      const posY = Math.max(60, Math.min(window.innerHeight - 50, y));
+      btn.style.left = posX + 'px';
+      btn.style.top = posY + 'px';
+      btn.classList.remove('hidden');
+      btn.classList.add('flex');
+    }
+
+    function hideFloatingCommentBtn() {
+      const btn = document.getElementById('floating-comment-btn');
+      if (btn) {
+        btn.classList.add('hidden');
+        btn.classList.remove('flex');
+      }
+    }
+
+    function syncCommentDecorations(ydoc) {
+      if (!view || !ydoc) return;
+      const ycomments = ydoc.getMap('comments');
+      const decoList = [];
+      const lineToCommentIds = new Map();
+
+      for (const [id, rawC] of ycomments.entries()) {
+        const c = rawC;
+        if (!c || c.status === 'deleted') continue;
+
+        let absFrom = null;
+        let absTo = null;
+
+        if (c.relFrom && c.relTo) {
+          try {
+            const f = Y.createAbsolutePositionFromRelativePosition(c.relFrom, ydoc);
+            const t = Y.createAbsolutePositionFromRelativePosition(c.relTo, ydoc);
+            if (f && t && f.index !== undefined && t.index !== undefined) {
+              absFrom = Math.min(f.index, t.index);
+              absTo = Math.max(f.index, t.index);
+            }
+          } catch (err) {}
+        }
+
+        const docLen = view.state.doc.length;
+        if (absFrom !== null && absTo !== null && absFrom < docLen) {
+          const from = Math.max(0, absFrom);
+          const to = Math.min(docLen, Math.max(from + 1, absTo));
+
+          if (from < to) {
+            const decoClass = c.status === 'resolved' ? 'cm-comment-highlight resolved opacity-60' : 'cm-comment-highlight';
+            decoList.push({
+              from,
+              to,
+              deco: Decoration.mark({
+                class: decoClass,
+                attributes: { 'data-comment-id': id }
+              })
+            });
+
+            try {
+              const line = view.state.doc.lineAt(from);
+              if (!lineToCommentIds.has(line.from)) {
+                lineToCommentIds.set(line.from, []);
+              }
+              lineToCommentIds.get(line.from).push(id);
+            } catch (e) {}
+          }
+        }
+      }
+
+      decoList.sort((a, b) => a.from - b.from || a.to - b.to);
+      const ranges = decoList.map(item => item.deco.range(item.from, item.to));
+      const decoSet = Decoration.set(ranges, true);
+
+      const sortedLinePositions = Array.from(lineToCommentIds.keys()).sort((a, b) => a - b);
+      const gutterRanges = sortedLinePositions.map(pos => {
+        const ids = lineToCommentIds.get(pos);
+        return new CommentGutterMarker(ids).range(pos);
+      });
+      const gutterSet = RangeSet.of(gutterRanges, true);
+
+      view.dispatch({
+        effects: [
+          setCommentsEffect.of(decoSet),
+          setCommentGutterEffect.of(gutterSet)
+        ]
+      });
+
+      highlightCommentsInPreview();
+    }
+
+    function highlightCommentsInPreview() {
+      const el = document.getElementById('md-preview-content');
+      if (!el || !currentYDoc) return;
+      const ycomments = currentYDoc.getMap('comments');
+      if (!ycomments || ycomments.size === 0) return;
+
+      for (const [id, rawC] of ycomments.entries()) {
+        const c = rawC;
+        if (!c || c.status === 'deleted' || !c.selectedText) continue;
+        const textToFind = c.selectedText.trim();
+        if (!textToFind || textToFind.length < 2) continue;
+
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+        let node;
+        const nodesToReplace = [];
+        while ((node = walker.nextNode())) {
+          if (node.parentElement && (node.parentElement.tagName === 'SCRIPT' || node.parentElement.tagName === 'STYLE' || node.parentElement.classList.contains('preview-comment-highlight'))) {
+            continue;
+          }
+          const idx = node.nodeValue.indexOf(textToFind);
+          if (idx !== -1) {
+            nodesToReplace.push({ node, idx, textToFind, commentId: id, isResolved: c.status === 'resolved' });
+            break;
+          }
+        }
+
+        for (const item of nodesToReplace) {
+          try {
+            const full = item.node.nodeValue;
+            const before = full.slice(0, item.idx);
+            const match = full.slice(item.idx, item.idx + item.textToFind.length);
+            const after = full.slice(item.idx + item.textToFind.length);
+
+            const parent = item.node.parentNode;
+            if (!parent) continue;
+
+            const span = document.createElement('span');
+            span.className = 'preview-comment-highlight' + (item.isResolved ? ' resolved opacity-60' : '');
+            span.dataset.commentId = item.commentId;
+            span.textContent = match;
+
+            const frag = document.createDocumentFragment();
+            if (before) frag.appendChild(document.createTextNode(before));
+            frag.appendChild(span);
+            if (after) frag.appendChild(document.createTextNode(after));
+
+            parent.replaceChild(frag, item.node);
+          } catch (err) {}
+        }
+      }
+    }
+
+    function positionCommentPopover(x, y) {
+      const popover = document.getElementById('comment-popover');
+      if (!popover) return;
+      const width = Math.min(320, window.innerWidth - 30);
+      const posX = Math.max(15, Math.min(window.innerWidth - width - 15, x));
+      const posY = Math.max(65, Math.min(window.innerHeight - 340, y));
+      popover.style.left = posX + 'px';
+      popover.style.top = posY + 'px';
+    }
+
+    window.closeCommentPopover = function() {
+      const popover = document.getElementById('comment-popover');
+      if (popover) {
+        popover.classList.add('hidden');
+      }
+      popoverIsOpen = false;
+      currentOpenCommentId = null;
+    };
+
+    window.openCommentFormForCurrentSelection = function(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!currentCommentSelection) return;
+      hideFloatingCommentBtn();
+
+      const popover = document.getElementById('comment-popover');
+      const content = document.getElementById('comment-popover-content');
+      if (!popover || !content) return;
+
+      currentOpenCommentId = null;
+      const quote = escapeHtml(currentCommentSelection.selectedText.length > 90 
+        ? currentCommentSelection.selectedText.slice(0, 90) + '...' 
+        : currentCommentSelection.selectedText);
+
+      content.innerHTML =
+        '<div class="flex items-center justify-between pb-2 border-b border-slate-700/60">' +
+          '<div class="flex items-center gap-1.5 font-bold text-slate-200">' +
+            '<i data-lucide="message-square-plus" class="size-3.5 text-amber-400"></i>' +
+            '<span>Add Comment</span>' +
+          '</div>' +
+          '<button onclick="closeCommentPopover()" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-200">' +
+            '<i data-lucide="x" class="size-3.5"></i>' +
+          '</button>' +
+        '</div>' +
+        '<div class="p-2 rounded bg-slate-800/60 border-l-2 border-amber-400 text-[11px] text-slate-300 italic font-mono break-all line-clamp-3">' +
+          '"' + quote + '"' +
+        '</div>' +
+        '<div class="space-y-2">' +
+          '<textarea id="new-comment-input" rows="3" placeholder="Type your comment..." class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 resize-none"></textarea>' +
+          '<div class="flex items-center justify-end gap-2">' +
+            '<button onclick="closeCommentPopover()" class="px-2.5 py-1 rounded-lg hover:bg-slate-800 text-slate-400 text-xs font-semibold">Cancel</button>' +
+            '<button id="btn-submit-comment" onclick="submitCurrentComment()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors shadow-sm">Comment</button>' +
+          '</div>' +
+        '</div>';
+
+      positionCommentPopover(currentCommentSelection.left, currentCommentSelection.top + 10);
+      popover.classList.remove('hidden');
+      popoverIsOpen = true;
+      if (window.lucide) window.lucide.createIcons();
+
+      setTimeout(() => {
+        const input = document.getElementById('new-comment-input');
+        if (input) {
+          input.focus();
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              submitCurrentComment();
+            }
+          });
+        }
+      }, 50);
+    };
+
+    window.submitCurrentComment = function() {
+      const input = document.getElementById('new-comment-input');
+      if (!input || !currentCommentSelection || !currentYDoc) return;
+      const content = input.value.trim();
+      if (!content) {
+        input.focus();
+        return;
+      }
+
+      const ytext = currentYDoc.getText('codemirror');
+      const from = Math.max(0, Math.min(ytext.length, currentCommentSelection.from));
+      const to = Math.max(from, Math.min(ytext.length, currentCommentSelection.to));
+
+      const relFrom = Y.createRelativePositionFromTypeIndex(ytext, from);
+      const relTo = Y.createRelativePositionFromTypeIndex(ytext, to);
+
+      const commentId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const messageId = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const now = new Date().toISOString();
+
+      const commentObj = {
+        id: commentId,
+        docId: activeDocId,
+        userId: currentUser.userId,
+        userName: currentUser.name || 'Anonymous',
+        userAvatar: currentUser.avatar || '',
+        selectedText: currentCommentSelection.selectedText,
+        relFrom: JSON.parse(JSON.stringify(relFrom)),
+        relTo: JSON.parse(JSON.stringify(relTo)),
+        status: 'open',
+        createdAt: now,
+        updatedAt: now,
+        messages: [
+          {
+            id: messageId,
+            commentId: commentId,
+            userId: currentUser.userId,
+            userName: currentUser.name || 'Anonymous',
+            userAvatar: currentUser.avatar || '',
+            content: content,
+            createdAt: now,
+          }
+        ]
+      };
+
+      const ycomments = currentYDoc.getMap('comments');
+      ycomments.set(commentId, commentObj);
+
+      closeCommentPopover();
+      showToast('Comment added');
+    };
+
+    function formatCommentTimestamp(ts) {
+      if (!ts) return '';
+      try {
+        const d = typeof ts === 'number' ? new Date(ts * 1000) : new Date(ts);
+        const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+        if (diff < 60) return 'Just now';
+        if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+        if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+        return d.toLocaleDateString();
+      } catch { return ''; }
+    }
+
+    window.openCommentThread = function(commentId, anchorX, anchorY) {
+      if (!currentYDoc) return;
+      const ycomments = currentYDoc.getMap('comments');
+      const comment = ycomments.get(commentId);
+      if (!comment) return;
+
+      const popover = document.getElementById('comment-popover');
+      const content = document.getElementById('comment-popover-content');
+      if (!popover || !content) return;
+
+      currentOpenCommentId = commentId;
+      const isResolved = comment.status === 'resolved';
+      const canDelete = currentUser.userId === comment.userId || activeDocRole === 'owner';
+      const authorInitial = escapeHtml((comment.userName || 'U')[0].toUpperCase());
+      const quote = escapeHtml(comment.selectedText.length > 90 ? comment.selectedText.slice(0, 90) + '...' : comment.selectedText);
+
+      const messages = Array.isArray(comment.messages) ? comment.messages : [];
+      const initialMsg = messages[0] || { content: '' };
+      const replies = messages.slice(1);
+
+      const statusBadge = isResolved
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-teal-500/20 text-teal-300 border border-teal-500/30">Resolved</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/30">Active</span>';
+
+      const deleteBtn = canDelete
+        ? '<button onclick="deleteComment(\\'' + commentId + '\\')" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition-colors" title="Delete thread"><i data-lucide="trash-2" class="size-3.5"></i></button>'
+        : '';
+
+      const authorAvatar = comment.userAvatar
+        ? '<img src="' + escapeHtml(comment.userAvatar) + '" referrerpolicy="no-referrer" class="size-5 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(comment.userName) + '" onerror="this.style.display=\\'none\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\'flex\\';" />' +
+          '<div class="size-5 rounded-full bg-indigo-600 text-[10px] font-bold text-white items-center justify-center hidden">' + authorInitial + '</div>'
+        : '<div class="size-5 rounded-full bg-indigo-600 text-[10px] font-bold text-white flex items-center justify-center">' + authorInitial + '</div>';
+
+      const repliesHtml = replies.map(r => {
+        const rInitial = escapeHtml((r.userName || 'U')[0].toUpperCase());
+        const canDeleteReply = currentUser.userId === r.userId || activeDocRole === 'owner';
+        const rAvatar = r.userAvatar
+          ? '<img src="' + escapeHtml(r.userAvatar) + '" referrerpolicy="no-referrer" class="size-4 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(r.userName) + '" onerror="this.style.display=\\'none\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\'flex\\';" />' +
+            '<div class="size-4 rounded-full bg-slate-700 text-[9px] font-bold text-white items-center justify-center hidden">' + rInitial + '</div>'
+          : '<div class="size-4 rounded-full bg-slate-700 text-[9px] font-bold text-white flex items-center justify-center">' + rInitial + '</div>';
+
+        const rDeleteBtn = canDeleteReply
+          ? '<button onclick="deleteCommentReply(\\'' + commentId + '\\', \\'' + r.id + '\\')" class="opacity-0 group-hover/reply:opacity-100 p-0.5 rounded hover:bg-slate-800 text-slate-500 hover:text-rose-400 transition-all" title="Delete reply"><i data-lucide="trash-2" class="size-3.5"></i></button>'
+          : '';
+
+        return '<div class="space-y-1 pl-3 border-l border-slate-800 pt-1 group/reply">' +
+          '<div class="flex items-center justify-between">' +
+            '<div class="flex items-center gap-1.5">' +
+              rAvatar +
+              '<span class="font-semibold text-slate-300 text-[11px]">' + escapeHtml(r.userName || 'Anonymous') + '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-1">' +
+              '<span class="text-[10px] text-slate-500">' + formatCommentTimestamp(r.createdAt) + '</span>' +
+              rDeleteBtn +
+            '</div>' +
+          '</div>' +
+          '<p class="text-xs text-slate-300 pl-5 whitespace-pre-wrap leading-relaxed">' + escapeHtml(r.content) + '</p>' +
+        '</div>';
+      }).join('');
+
+      content.innerHTML =
+        '<div class="flex items-center justify-between pb-2 border-b border-slate-700/60">' +
+          '<div class="flex items-center gap-2">' +
+            statusBadge +
+          '</div>' +
+          '<div class="flex items-center gap-1">' +
+            '<button onclick="toggleResolveComment(\\'' + commentId + '\\')" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition-colors" title="' + (isResolved ? 'Reopen thread' : 'Resolve thread') + '">' +
+              '<i data-lucide="' + (isResolved ? 'rotate-ccw' : 'check') + '" class="size-3.5"></i>' +
+            '</button>' +
+            deleteBtn +
+            '<button onclick="closeCommentPopover()" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-slate-200" title="Close">' +
+              '<i data-lucide="x" class="size-3.5"></i>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="p-2 rounded-lg bg-slate-800/60 border-l-2 border-amber-400 text-[11px] text-slate-300 italic font-mono break-all line-clamp-2">' +
+          '"' + quote + '"' +
+        '</div>' +
+
+        '<div class="max-h-60 overflow-y-auto space-y-2.5 pr-1">' +
+          '<div class="space-y-1">' +
+            '<div class="flex items-center justify-between">' +
+              '<div class="flex items-center gap-1.5">' +
+                authorAvatar +
+                '<span class="font-bold text-slate-200 text-xs">' + escapeHtml(comment.userName || 'Anonymous') + '</span>' +
+              '</div>' +
+              '<span class="text-[10px] text-slate-400">' + formatCommentTimestamp(comment.createdAt) + '</span>' +
+            '</div>' +
+            '<p class="text-xs text-slate-200 pl-6 whitespace-pre-wrap leading-relaxed">' + escapeHtml(initialMsg.content) + '</p>' +
+          '</div>' +
+          repliesHtml +
+        '</div>' +
+
+        '<div class="pt-2 border-t border-slate-700/60 flex items-center gap-2">' +
+          '<input id="reply-comment-input" type="text" placeholder="Reply to thread..." class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/50" />' +
+          '<button onclick="submitCommentReply(\\'' + commentId + '\\')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors shadow-sm shrink-0">' +
+            'Reply' +
+          '</button>' +
+        '</div>';
+
+      if (anchorX !== undefined && anchorY !== undefined) {
+        positionCommentPopover(anchorX, anchorY);
+      } else {
+        let posCalculated = false;
+        if (view && comment.relFrom) {
+          try {
+            const absFrom = Y.createAbsolutePositionFromRelativePosition(comment.relFrom, currentYDoc);
+            if (absFrom && absFrom.index !== undefined) {
+              const coords = view.coordsAtPos(absFrom.index);
+              if (coords) {
+                positionCommentPopover(coords.left + 20, coords.top + 10);
+                posCalculated = true;
+              }
+            }
+          } catch (e) {}
+        }
+        if (!posCalculated) {
+          positionCommentPopover(window.innerWidth - 360, 100);
+        }
+      }
+
+      popover.classList.remove('hidden');
+      popoverIsOpen = true;
+      if (window.lucide) window.lucide.createIcons();
+
+      setTimeout(() => {
+        const replyInput = document.getElementById('reply-comment-input');
+        if (replyInput) {
+          replyInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              submitCommentReply(commentId);
+            }
+          });
+        }
+      }, 50);
+    };
+
+    window.submitCommentReply = function(commentId) {
+      const input = document.getElementById('reply-comment-input');
+      if (!input || !currentYDoc) return;
+      const content = input.value.trim();
+      if (!content) return;
+
+      const ycomments = currentYDoc.getMap('comments');
+      const comment = ycomments.get(commentId);
+      if (!comment) return;
+
+      const replyMsg = {
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        commentId: commentId,
+        userId: currentUser.userId,
+        userName: currentUser.name || 'Anonymous',
+        userAvatar: currentUser.avatar || '',
+        content: content,
+        createdAt: new Date().toISOString(),
+      };
+
+      const messages = Array.isArray(comment.messages) ? [...comment.messages, replyMsg] : [replyMsg];
+      ycomments.set(commentId, {
+        ...comment,
+        messages,
+        updatedAt: new Date().toISOString(),
+      });
+
+      openCommentThread(commentId);
+    };
+
+    window.toggleResolveComment = function(commentId) {
+      if (!currentYDoc) return;
+      const ycomments = currentYDoc.getMap('comments');
+      const comment = ycomments.get(commentId);
+      if (!comment) return;
+
+      const newStatus = comment.status === 'resolved' ? 'open' : 'resolved';
+      ycomments.set(commentId, {
+        ...comment,
+        status: newStatus,
+        updatedAt: new Date().toISOString(),
+      });
+
+      showToast(newStatus === 'resolved' ? 'Thread resolved' : 'Thread reopened');
+      openCommentThread(commentId);
+    };
+
+    window.deleteComment = function(commentId) {
+      if (!currentYDoc) return;
+      const ycomments = currentYDoc.getMap('comments');
+      ycomments.delete(commentId);
+      closeCommentPopover();
+      showToast('Comment deleted');
+    };
+
+    window.deleteCommentReply = function(commentId, replyId) {
+      if (!currentYDoc) return;
+      const ycomments = currentYDoc.getMap('comments');
+      const comment = ycomments.get(commentId);
+      if (!comment || !Array.isArray(comment.messages)) return;
+
+      const filtered = comment.messages.filter(m => m.id !== replyId);
+      ycomments.set(commentId, {
+        ...comment,
+        messages: filtered,
+        updatedAt: new Date().toISOString(),
+      });
+
+      openCommentThread(commentId);
+    };
+
+    // ── Document Event Listeners for Comments & Selection ─────────────────────
+    document.addEventListener('selectionchange', () => {
+      handlePreviewSelection();
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      const popover = document.getElementById('comment-popover');
+      const btn = document.getElementById('floating-comment-btn');
+
+      if (btn && !btn.contains(e.target) && !e.target.closest('.cm-content') && !e.target.closest('#md-preview-content')) {
+        hideFloatingCommentBtn();
+      }
+
+      if (popover && !popover.classList.contains('hidden')) {
+        if (!popover.contains(e.target) &&
+            !e.target.closest('.cm-comment-highlight') &&
+            !e.target.closest('.cm-comment-gutter-marker') &&
+            !e.target.closest('.preview-comment-highlight') &&
+            !e.target.closest('#floating-comment-btn')) {
+          closeCommentPopover();
+        }
+      }
+    });
+
+    const previewContainer = document.getElementById('md-preview-content');
+    if (previewContainer) {
+      previewContainer.addEventListener('click', (e) => {
+        const hl = e.target.closest('.preview-comment-highlight');
+        if (hl && hl.dataset.commentId) {
+          e.stopPropagation();
+          openCommentThread(hl.dataset.commentId, e.clientX, e.clientY);
+        }
       });
     }
 
@@ -1562,6 +2348,10 @@ export function renderAppHtml(
     }
 
     function cleanupCollab() {
+      hideFloatingCommentBtn();
+      closeCommentPopover();
+      currentCommentSelection = null;
+      currentOpenCommentId = null;
       if (currentProvider) {
         try { currentProvider.destroy(); } catch (e) {}
         currentProvider = null;
@@ -1625,6 +2415,7 @@ export function renderAppHtml(
         if (isSynced) {
           setSyncStatus('Live');
           schedulePreviewUpdate();
+          syncCommentDecorations(ydoc);
         }
       });
 
@@ -1632,6 +2423,21 @@ export function renderAppHtml(
       ytext.observe(() => {
         if (activeDocId !== docId) return;
         schedulePreviewUpdate();
+        syncCommentDecorations(ydoc);
+      });
+
+      // Realtime ycomments observer for comments synchronization
+      const ycomments = ydoc.getMap('comments');
+      ycomments.observeDeep(() => {
+        if (activeDocId !== docId) return;
+        syncCommentDecorations(ydoc);
+        if (popoverIsOpen && currentOpenCommentId) {
+          if (ycomments.has(currentOpenCommentId)) {
+            openCommentThread(currentOpenCommentId);
+          } else {
+            closeCommentPopover();
+          }
+        }
       });
 
       const isLight = document.body.classList.contains('theme-light');
@@ -1650,6 +2456,11 @@ export function renderAppHtml(
             ]),
             keymap.of([...yUndoManagerKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
             yCollab(ytext, provider.awareness),
+            commentField,
+            commentGutterField,
+            commentGutterExtension,
+            commentClickExtension,
+            commentSelectionListener,
             EditorView.lineWrapping,
           ],
         }),
@@ -1657,6 +2468,7 @@ export function renderAppHtml(
       });
 
       schedulePreviewUpdate();
+      syncCommentDecorations(ydoc);
     }
 
     // ── Document List & Selection ──────────────────────────────────────────────

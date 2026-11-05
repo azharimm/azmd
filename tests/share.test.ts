@@ -13,6 +13,10 @@ function createMockD1() {
   if (fs.existsSync(requestsMigration)) {
     sqlite.exec(fs.readFileSync(requestsMigration, 'utf8'));
   }
+  const commentsMigration = 'migrations/0003_comments.sql';
+  if (fs.existsSync(commentsMigration)) {
+    sqlite.exec(fs.readFileSync(commentsMigration, 'utf8'));
+  }
 
   return {
     prepare(sql: string) {
@@ -860,5 +864,99 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain("showToast('You left the document')");
     expect(html).toContain("url.searchParams.delete('doc')");
     expect(html).toContain('cleanupCollab()');
+  });
+
+  it('Phase 4 Part 2: GET /api/documents/:id/comments returns comments and messages for collaborators', async () => {
+    const ownerCookie = await makeCookie(owner);
+    // 1. Create a document
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: ownerCookie,
+      },
+      body: JSON.stringify({ title: 'Comment Testing Document' }),
+    }, env);
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as any;
+    const docId = created.id;
+
+    // 2. Insert dummy comment and messages into D1
+    const commentId = 'c_test_123';
+    await mockD1.prepare(`
+      INSERT INTO document_comments (id, doc_id, user_id, selected_text, rel_from, rel_to, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      commentId,
+      docId,
+      owner.userId,
+      'testing text',
+      JSON.stringify({ type: 'codemirror', index: 0 }),
+      JSON.stringify({ type: 'codemirror', index: 12 }),
+      'open',
+      1700000000,
+      1700000000
+    ).run();
+
+    await mockD1.prepare(`
+      INSERT INTO comment_messages (id, comment_id, user_id, content, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind('m_1', commentId, owner.userId, 'Initial comment question', 1700000001).run();
+
+    await mockD1.prepare(`
+      INSERT INTO comment_messages (id, comment_id, user_id, content, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind('m_2', commentId, owner.userId, 'Follow-up reply', 1700000002).run();
+
+    // 3. Fetch comments endpoint as unauthenticated visitor -> 401
+    const unauthRes = await app.request(`/api/documents/${docId}/comments`, {}, env);
+    expect(unauthRes.status).toBe(401);
+
+    // 4. Fetch comments as owner -> 200 with thread
+    const commentsRes = await app.request(`/api/documents/${docId}/comments`, {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(commentsRes.status).toBe(200);
+    const data = (await commentsRes.json()) as any;
+    expect(data.comments).toBeInstanceOf(Array);
+    expect(data.comments.length).toBe(1);
+
+    const first = data.comments[0];
+    expect(first.id).toBe(commentId);
+    expect(first.selectedText).toBe('testing text');
+    expect(first.status).toBe('open');
+    expect(first.messages.length).toBe(2);
+    expect(first.messages[0].content).toBe('Initial comment question');
+    expect(first.messages[1].content).toBe('Follow-up reply');
+  });
+
+  it('Phase 4 Part 2: Workspace HTML renders inline comment trigger, popovers, and CM6 gutter extensions', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    // 1. Floating button on selection
+    expect(html).toContain('id="floating-comment-btn"');
+    expect(html).toContain('openCommentFormForCurrentSelection');
+    expect(html).toContain('openCommentThread');
+
+    // 2. Comment Popover card
+    expect(html).toContain('id="comment-popover"');
+    expect(html).toContain('id="comment-popover-content"');
+    expect(html).toContain('submitCurrentComment');
+    expect(html).toContain('submitCommentReply');
+    expect(html).toContain('toggleResolveComment');
+    expect(html).toContain('deleteComment');
+
+    // 3. CodeMirror & Preview highlights and markers
+    expect(html).toContain('.cm-comment-highlight');
+    expect(html).toContain('.cm-comment-gutter-marker');
+    expect(html).toContain('.preview-comment-highlight');
+    expect(html).toContain('CommentGutterMarker');
+    expect(html).toContain('syncCommentDecorations');
   });
 });

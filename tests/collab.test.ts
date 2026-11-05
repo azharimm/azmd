@@ -167,4 +167,99 @@ describe('MarkSync Phase 3 — Real-time Engine (Durable Objects, Yjs & Presence
     };
     await roomDO.webSocketClose(mockWs as any, 1000, 'Normal', true);
   });
+
+  it('Phase 4 Part 2: Inline comments synchronize across peers via Y.Map and maintain relative position tracking across text edits', () => {
+    const doc1 = new Y.Doc();
+    const doc2 = new Y.Doc();
+
+    const ytext1 = doc1.getText('codemirror');
+    const ytext2 = doc2.getText('codemirror');
+    const ycomments1 = doc1.getMap('comments');
+    const ycomments2 = doc2.getMap('comments');
+
+    // 1. Initial shared text
+    ytext1.insert(0, 'Hello world, this is an awesome feature in MarkSync!');
+    Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
+    expect(ytext2.toString()).toBe(ytext1.toString());
+
+    // 2. Peer 1 comments on 'awesome feature' (index 24 to 39)
+    const startIdx = ytext1.toString().indexOf('awesome feature');
+    const endIdx = startIdx + 'awesome feature'.length;
+    const relFrom = Y.createRelativePositionFromTypeIndex(ytext1, startIdx);
+    const relTo = Y.createRelativePositionFromTypeIndex(ytext1, endIdx);
+
+    const commentId = 'c_peer1_comment';
+    ycomments1.set(commentId, {
+      id: commentId,
+      selectedText: 'awesome feature',
+      relFrom: JSON.parse(JSON.stringify(relFrom)),
+      relTo: JSON.parse(JSON.stringify(relTo)),
+      status: 'open',
+      createdAt: new Date().toISOString(),
+      messages: [
+        {
+          id: 'm_1',
+          commentId,
+          userId: 'usr_peer1',
+          userName: 'Alice',
+          content: 'Should we add tests for this feature?',
+          createdAt: new Date().toISOString(),
+        }
+      ]
+    });
+
+    // 3. Sync doc1 update to doc2
+    Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
+
+    // Verify Peer 2 receives the comment
+    expect(ycomments2.has(commentId)).toBe(true);
+    const receivedComment = ycomments2.get(commentId) as any;
+    expect(receivedComment.selectedText).toBe('awesome feature');
+    expect(receivedComment.messages.length).toBe(1);
+
+    // Verify Peer 2 resolves relative positions back to exact index
+    const resolvedFrom = Y.createAbsolutePositionFromRelativePosition(receivedComment.relFrom, doc2);
+    const resolvedTo = Y.createAbsolutePositionFromRelativePosition(receivedComment.relTo, doc2);
+    expect(resolvedFrom?.index).toBe(startIdx);
+    expect(resolvedTo?.index).toBe(endIdx);
+
+    // 4. Peer 2 prepends 15 characters to the document
+    const prefix = 'Welcome! Today ';
+    ytext2.insert(0, prefix);
+
+    // Verify relative position automatically shifted forward by prefix length without updating comment object!
+    const shiftedFrom = Y.createAbsolutePositionFromRelativePosition(receivedComment.relFrom, doc2);
+    const shiftedTo = Y.createAbsolutePositionFromRelativePosition(receivedComment.relTo, doc2);
+    expect(shiftedFrom?.index).toBe(startIdx + prefix.length);
+    expect(shiftedTo?.index).toBe(endIdx + prefix.length);
+
+    // Slice the updated text at the shifted range -> still exactly 'awesome feature'!
+    const sliced = ytext2.toString().slice(shiftedFrom!.index, shiftedTo!.index);
+    expect(sliced).toBe('awesome feature');
+
+    // 5. Peer 2 replies and marks as resolved
+    ycomments2.set(commentId, {
+      ...receivedComment,
+      status: 'resolved',
+      messages: [
+        ...receivedComment.messages,
+        {
+          id: 'm_2',
+          commentId,
+          userId: 'usr_peer2',
+          userName: 'Bob',
+          content: 'Yes, full suite added!',
+          createdAt: new Date().toISOString(),
+        }
+      ]
+    });
+
+    // Sync back to doc1
+    Y.applyUpdate(doc1, Y.encodeStateAsUpdate(doc2));
+
+    const updatedCommentOnDoc1 = ycomments1.get(commentId) as any;
+    expect(updatedCommentOnDoc1.status).toBe('resolved');
+    expect(updatedCommentOnDoc1.messages.length).toBe(2);
+    expect(updatedCommentOnDoc1.messages[1].content).toBe('Yes, full suite added!');
+  });
 });

@@ -147,8 +147,61 @@ export class DocumentRoomDO {
           if (row.content.length > 0 && ytext.length === 0) {
             ytext.insert(0, row.content);
           }
-          await this.state.storage.put('yjs_state', Y.encodeStateAsUpdate(this.ydoc));
         }
+
+        // Load comments from D1 if any exist
+        try {
+          const ycomments = this.ydoc.getMap('comments');
+          if (ycomments.size === 0) {
+            const commentStmt = this.env.DB.prepare(
+              'SELECT id, user_id, selected_text, rel_from, rel_to, status, created_at, updated_at FROM document_comments WHERE doc_id = ?'
+            ).bind(docId);
+            const commentRows = typeof (commentStmt as any)?.all === 'function' ? await (commentStmt as any).all() : null;
+
+            if (commentRows && commentRows.results && commentRows.results.length > 0) {
+              const commentIds = commentRows.results.map((r: any) => r.id);
+              const placeholders = commentIds.map(() => '?').join(',');
+              const msgStmt = this.env.DB.prepare(
+                `SELECT id, comment_id, user_id, content, created_at FROM comment_messages WHERE comment_id IN (${placeholders}) ORDER BY created_at ASC`
+              ).bind(...commentIds);
+              const msgRows = typeof (msgStmt as any)?.all === 'function' ? await (msgStmt as any).all() : null;
+
+              const msgMap = new Map<string, any[]>();
+              for (const msg of (msgRows?.results || [])) {
+                if (!msgMap.has(msg.comment_id)) msgMap.set(msg.comment_id, []);
+                msgMap.get(msg.comment_id)!.push({
+                  id: msg.id,
+                  userId: msg.user_id,
+                  content: msg.content,
+                  createdAt: msg.created_at,
+                });
+              }
+
+              for (const c of commentRows.results) {
+                let parsedRelFrom: any = null;
+                let parsedRelTo: any = null;
+                try { parsedRelFrom = JSON.parse(c.rel_from); } catch {}
+                try { parsedRelTo = JSON.parse(c.rel_to); } catch {}
+
+                ycomments.set(c.id, {
+                  id: c.id,
+                  userId: c.user_id,
+                  selectedText: c.selected_text,
+                  relFrom: parsedRelFrom,
+                  relTo: parsedRelTo,
+                  status: c.status || 'open',
+                  createdAt: c.created_at,
+                  updatedAt: c.updated_at,
+                  messages: msgMap.get(c.id) || [],
+                });
+              }
+            }
+          }
+        } catch (e) {
+          console.error('Error loading comments from D1 in DocumentRoomDO:', e);
+        }
+
+        await this.state.storage.put('yjs_state', Y.encodeStateAsUpdate(this.ydoc));
       }
     } catch (err) {
       console.error('Error loading doc in DocumentRoomDO:', err);
@@ -213,6 +266,73 @@ export class DocumentRoomDO {
         await this.env.DB.prepare(
           'UPDATE documents SET content = ?, word_count = ?, char_count = ?, updated_at = unixepoch() WHERE id = ?'
         ).bind(text, words, chars, this.docId).run();
+
+        // 3. Sync comments from Yjs ycomments map to D1
+        try {
+          const ycomments = this.ydoc.getMap('comments');
+          const commentEntries = Array.from(ycomments.entries());
+          const activeCommentIds = new Set<string>();
+
+          for (const [id, rawC] of commentEntries) {
+            if (!rawC || typeof rawC !== 'object') continue;
+            const c = rawC as any;
+            activeCommentIds.add(id);
+            const relFromStr = JSON.stringify(c.relFrom || null);
+            const relToStr = JSON.stringify(c.relTo || null);
+
+            await this.env.DB.prepare(`
+              INSERT INTO document_comments (id, doc_id, user_id, selected_text, rel_from, rel_to, status, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(id) DO UPDATE SET
+                status = excluded.status,
+                updated_at = excluded.updated_at,
+                rel_from = excluded.rel_from,
+                rel_to = excluded.rel_to
+            `).bind(
+              id,
+              this.docId,
+              c.userId || 'usr_anonymous',
+              c.selectedText || '',
+              relFromStr,
+              relToStr,
+              c.status || 'open',
+              c.createdAt || Math.floor(Date.now() / 1000),
+              c.updatedAt || Math.floor(Date.now() / 1000)
+            ).run();
+
+            // Insert messages if any
+            if (Array.isArray(c.messages)) {
+              for (const m of c.messages) {
+                if (!m || !m.id) continue;
+                await this.env.DB.prepare(`
+                  INSERT OR IGNORE INTO comment_messages (id, comment_id, user_id, content, created_at)
+                  VALUES (?, ?, ?, ?, ?)
+                `).bind(
+                  m.id,
+                  id,
+                  m.userId || c.userId || 'usr_anonymous',
+                  m.content || '',
+                  m.createdAt || Math.floor(Date.now() / 1000)
+                ).run();
+              }
+            }
+          }
+
+          // Delete comments in D1 that were deleted from Y.Map
+          if (activeCommentIds.size > 0) {
+            const idList = Array.from(activeCommentIds);
+            const placeholders = idList.map(() => '?').join(',');
+            await this.env.DB.prepare(
+              `DELETE FROM document_comments WHERE doc_id = ? AND id NOT IN (${placeholders})`
+            ).bind(this.docId, ...idList).run();
+          } else {
+            await this.env.DB.prepare(
+              'DELETE FROM document_comments WHERE doc_id = ?'
+            ).bind(this.docId).run();
+          }
+        } catch (commentErr) {
+          console.error('Error syncing comments to D1 in DocumentRoomDO:', commentErr);
+        }
       }
     } catch (e) {
       console.error('Error flushing save in DocumentRoomDO:', e);

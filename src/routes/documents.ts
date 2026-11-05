@@ -705,6 +705,82 @@ docs.post('/:id/access-requests/:requestId/decline', async (c) => {
   return c.json({ ok: true });
 });
 
+// ─── GET /api/documents/:id/comments  — List comments for a document ──────────
+docs.get('/:id/comments', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare('SELECT id, owner_id, is_public FROM documents WHERE id = ?')
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  if (!role) return c.json({ error: 'Forbidden' }, 403);
+
+  const commentRows = await db
+    .prepare(`
+      SELECT c.id, c.doc_id, c.user_id, c.selected_text, c.rel_from, c.rel_to, c.status, c.created_at, c.updated_at,
+             u.name as user_name, u.avatar as user_avatar, u.email as user_email
+      FROM document_comments c
+      LEFT JOIN users u ON c.user_id = u.id
+      WHERE c.doc_id = ?
+      ORDER BY c.created_at ASC
+    `)
+    .bind(docId)
+    .all<any>();
+
+  const comments = commentRows.results || [];
+  if (comments.length === 0) {
+    return c.json({ comments: [] });
+  }
+
+  const commentIds = comments.map(c => c.id);
+  const placeholders = commentIds.map(() => '?').join(',');
+  const msgRows = await db
+    .prepare(`
+      SELECT m.id, m.comment_id, m.user_id, m.content, m.created_at,
+             u.name as user_name, u.avatar as user_avatar, u.email as user_email
+      FROM comment_messages m
+      LEFT JOIN users u ON m.user_id = u.id
+      WHERE m.comment_id IN (${placeholders})
+      ORDER BY m.created_at ASC
+    `)
+    .bind(...commentIds)
+    .all<any>();
+
+  const msgMap = new Map<string, any[]>();
+  for (const m of (msgRows.results || [])) {
+    if (!msgMap.has(m.comment_id)) msgMap.set(m.comment_id, []);
+    msgMap.get(m.comment_id)!.push({
+      ...m,
+      commentId: m.comment_id,
+      userId: m.user_id,
+      userName: m.user_name,
+      userAvatar: m.user_avatar,
+      createdAt: m.created_at,
+    });
+  }
+
+  const result = comments.map(c => ({
+    ...c,
+    selectedText: c.selected_text,
+    relFrom: c.rel_from,
+    relTo: c.rel_to,
+    userId: c.user_id,
+    userName: c.user_name,
+    userAvatar: c.user_avatar,
+    createdAt: c.created_at,
+    updatedAt: c.updated_at,
+    messages: msgMap.get(c.id) || [],
+  }));
+
+  return c.json({ comments: result });
+});
+
 // ─── GET /api/documents/:id/ws  — Real-time collaboration WebSocket ───────────
 docs.get('/:id/ws', async (c) => {
   const user = getUser(c);
