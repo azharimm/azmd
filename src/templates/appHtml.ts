@@ -831,6 +831,21 @@ export function renderAppHtml(
     body.theme-light #doc-loading-pill .text-slate-500 {
       color: #94a3b8 !important;
     }
+    body.theme-light #editor-sync-badge {
+      background-color: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+      color: #065f46 !important;
+    }
+    body.theme-light #editor-sync-badge.text-amber-400 {
+      background-color: #fef3c7 !important;
+      border-color: #fde68a !important;
+      color: #92400e !important;
+    }
+    body.theme-light #editor-sync-badge.text-rose-400 {
+      background-color: #ffe4e6 !important;
+      border-color: #fecdd3 !important;
+      color: #9f1239 !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
@@ -867,7 +882,7 @@ export function renderAppHtml(
             placeholder="Document title..." />
         </div>
         <span id="header-role-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0"></span>
-        <div class="hidden lg:flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
+        <div class="hidden sm:flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
           <span id="sync-icon-wrapper" class="flex items-center">
             <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
           </span>
@@ -1140,6 +1155,11 @@ export function renderAppHtml(
             <span class="font-mono text-[11px] uppercase tracking-wider">Markdown Source</span>
             <span class="size-1 rounded-full bg-slate-700"></span>
             <span class="text-[11px] text-slate-500">UTF-8</span>
+            <span class="size-1 rounded-full bg-slate-700"></span>
+            <span id="editor-sync-badge" class="text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-semibold flex items-center gap-1">
+              <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="editor-sync-text">Live</span>
+            </span>
           </div>
           <span id="char-count" class="font-mono text-[11px]">0 words</span>
         </div>
@@ -1970,8 +1990,19 @@ export function renderAppHtml(
       }
     }
 
+    let commentSyncAnimFrame = null;
     function syncCommentDecorations(ydoc) {
+      const docToSync = ydoc || currentYDoc;
+      if (!view || !docToSync) return;
+      if (commentSyncAnimFrame) cancelAnimationFrame(commentSyncAnimFrame);
+      commentSyncAnimFrame = requestAnimationFrame(() => {
+        applyCommentDecorations(docToSync);
+      });
+    }
+
+    function applyCommentDecorations(ydoc) {
       if (!view || !ydoc) return;
+      if (activeDocId && currentYDoc && currentYDoc !== ydoc) return;
       const ycomments = ydoc.getMap('comments');
       const decoList = [];
       const lineToCommentIds = new Map();
@@ -2032,12 +2063,16 @@ export function renderAppHtml(
       });
       const gutterSet = RangeSet.of(gutterRanges, true);
 
-      view.dispatch({
-        effects: [
-          setCommentsEffect.of(decoSet),
-          setCommentGutterEffect.of(gutterSet)
-        ]
-      });
+      try {
+        view.dispatch({
+          effects: [
+            setCommentsEffect.of(decoSet),
+            setCommentGutterEffect.of(gutterSet)
+          ]
+        });
+      } catch (err) {
+        console.warn('Comment decoration dispatch deferred/skipped:', err);
+      }
 
       highlightCommentsInPreview();
     }
@@ -2538,6 +2573,26 @@ export function renderAppHtml(
           window.lucide.createIcons();
         }
       }
+
+      // Update editor sub-header live indicator badge
+      const editorBadge = document.getElementById('editor-sync-badge');
+      if (editorBadge) {
+        if (!status || status === '—') {
+          editorBadge.classList.add('hidden');
+        } else {
+          editorBadge.classList.remove('hidden');
+          if (status === 'Live' || status === 'Synced') {
+            editorBadge.className = 'text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-semibold flex items-center gap-1';
+            editorBadge.innerHTML = '<span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span id="editor-sync-text">Live</span>';
+          } else if (status === 'Connecting...' || status === 'Saving...' || status === 'Loading...') {
+            editorBadge.className = 'text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 font-semibold flex items-center gap-1';
+            editorBadge.innerHTML = '<span class="size-1.5 rounded-full bg-amber-400 animate-ping"></span><span id="editor-sync-text">' + escapeHtml(status) + '</span>';
+          } else {
+            editorBadge.className = 'text-[10px] text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20 font-semibold flex items-center gap-1';
+            editorBadge.innerHTML = '<span class="size-1.5 rounded-full bg-rose-400"></span><span id="editor-sync-text">' + escapeHtml(status) + '</span>';
+          }
+        }
+      }
     }
 
     // ── Presence & Collaborator Avatars ────────────────────────────────────────
@@ -2589,7 +2644,7 @@ export function renderAppHtml(
         const titleText = escapeHtml(c.name) + (c.isMe ? ' (you)' : '');
         if (c.avatar) {
           return '<div class="relative group cursor-default shrink-0" title="' + titleText + '">' +
-            '<img src="' + escapeHtml(c.avatar) + '" referrerpolicy="no-referrer" class="size-7 rounded-full object-cover border-2 shadow-xs" style="border-color: ' + c.color + ';" alt="' + escapeHtml(c.name) + '" onerror="this.style.display=\\'none\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\'flex\\';" />' +
+            '<img src="' + escapeHtml(c.avatar) + '" referrerpolicy="no-referrer" class="size-7 rounded-full object-cover border-2 shadow-xs" style="border-color: ' + c.color + ';" alt="' + escapeHtml(c.name) + '" onerror="this.style.display=\\\'none\\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\\'flex\\\';" />' +
             '<div class="size-7 rounded-full text-[10px] font-bold text-white items-center justify-center border-2 shadow-xs" style="background-color: ' + c.color + '; border-color: ' + c.color + '; display: none;">' + initial + '</div>' +
           '</div>';
         }
@@ -2600,6 +2655,14 @@ export function renderAppHtml(
     }
 
     function cleanupCollab() {
+      if (commentSyncAnimFrame) {
+        cancelAnimationFrame(commentSyncAnimFrame);
+        commentSyncAnimFrame = null;
+      }
+      if (previewAnimFrame) {
+        cancelAnimationFrame(previewAnimFrame);
+        previewAnimFrame = null;
+      }
       hideFloatingCommentBtn();
       closeCommentPopover();
       currentCommentSelection = null;
