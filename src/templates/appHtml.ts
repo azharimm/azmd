@@ -740,6 +740,15 @@ export function renderAppHtml(
       border-color: #99f6e4 !important;
       color: #0f766e !important;
     }
+
+    /* Document Loading Skeleton in Light Mode */
+    body.theme-light #doc-loading-skeleton { background-color: #ffffff !important; }
+    body.theme-light #doc-loading-skeleton .bg-slate-950 { background-color: #ffffff !important; }
+    body.theme-light #doc-loading-skeleton .skeleton-gutter { background-color: #f8fafc !important; border-color: #e2e8f0 !important; color: #94a3b8 !important; }
+    body.theme-light #doc-loading-skeleton .skeleton-pane-preview { background-color: #fbfcfe !important; border-color: #e2e8f0 !important; }
+    body.theme-light #doc-loading-skeleton .skeleton-bar { background-color: #e2e8f0 !important; }
+    body.theme-light #doc-loading-skeleton .skeleton-callout { background-color: #f8fafc !important; border-color: #e2e8f0 !important; }
+    body.theme-light #doc-loading-pill { background-color: rgba(255, 255, 255, 0.95) !important; border-color: #cbd5e1 !important; color: #0f172a !important; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1) !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
@@ -949,6 +958,107 @@ export function renderAppHtml(
             <button onclick="openLoginModal()" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors">
               Sign in to request access
             </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENT LOADING SKELETON (Active during document fetch & initial CRDT sync) -->
+      <div id="doc-loading-skeleton" class="hidden absolute inset-0 z-20 bg-slate-950 flex-col overflow-hidden select-none">
+        <!-- Sub-header Loading Info -->
+        <div class="h-9 px-3 border-b border-slate-800/70 bg-slate-900/40 flex items-center justify-between text-xs text-slate-500 select-none shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="size-2 rounded-full bg-amber-400/80 animate-ping"></span>
+              <span>Syncing Document</span>
+            </span>
+            <span class="size-1 rounded-full bg-slate-700"></span>
+            <span class="text-[11px] text-slate-500 font-mono">UTF-8</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <i data-lucide="loader-2" class="size-3 text-amber-400 animate-spin"></i>
+            <span class="font-mono text-[11px]">Connecting session...</span>
+          </div>
+        </div>
+
+        <!-- Dual-Pane Split Canvas Skeleton -->
+        <div class="flex-1 flex overflow-hidden relative">
+          <!-- Pane A: Editor Gutter & Code Lines -->
+          <div class="flex-1 flex border-r border-slate-800/80 bg-slate-950 overflow-hidden">
+            <div class="skeleton-gutter w-10 sm:w-12 py-4 select-none text-right pr-3 text-slate-700 border-r border-slate-800/60 bg-slate-950/40 space-y-1.5 font-mono text-xs shrink-0">
+              <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+              <div>11</div><div>12</div><div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div><div>20</div>
+            </div>
+            <div class="flex-1 p-4 space-y-2.5 overflow-hidden font-mono text-xs">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-600 font-bold">#</span>
+                <div class="h-4 w-64 rounded bg-slate-800 skeleton-bar animate-pulse"></div>
+              </div>
+              <div class="h-3"></div>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-600">&gt;</span>
+                <div class="h-3.5 w-5/6 rounded bg-slate-800/80 skeleton-bar animate-pulse"></div>
+              </div>
+              <div class="h-3"></div>
+              <div class="h-3 w-11/12 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              <div class="h-3 w-4/5 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              <div class="h-3 w-9/12 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              <div class="h-3 w-1/2 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              <div class="h-3"></div>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-600">-</span>
+                <div class="h-3 w-60 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-600">-</span>
+                <div class="h-3 w-72 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              </div>
+              <div class="h-3"></div>
+              <div class="text-slate-600">\`\`\`typescript</div>
+              <div class="pl-4 h-3 w-48 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
+              <div class="pl-4 h-3 w-64 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
+              <div class="pl-4 h-3 w-40 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
+              <div class="text-slate-600">\`\`\`</div>
+            </div>
+          </div>
+
+          <!-- Pane B: Rendered Preview Skeleton -->
+          <div class="skeleton-pane-preview hidden md:flex flex-1 flex-col bg-slate-900/30 overflow-hidden">
+            <div class="flex-1 p-6 sm:p-8 max-w-3xl w-full mx-auto space-y-5 overflow-hidden">
+              <div class="space-y-2">
+                <div class="h-7 w-3/4 rounded-xl bg-slate-800 skeleton-bar animate-pulse"></div>
+                <div class="flex items-center gap-2.5 pt-1">
+                  <div class="size-5 rounded-full bg-slate-800 skeleton-bar animate-pulse"></div>
+                  <div class="h-3.5 w-24 rounded bg-slate-800 skeleton-bar animate-pulse"></div>
+                  <span class="size-1 rounded-full bg-slate-700"></span>
+                  <div class="h-3.5 w-16 rounded bg-slate-800 skeleton-bar animate-pulse"></div>
+                </div>
+              </div>
+              <div class="h-px w-full bg-slate-800/80"></div>
+              <div class="space-y-2.5">
+                <div class="h-3.5 w-full rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+                <div class="h-3.5 w-11/12 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+                <div class="h-3.5 w-4/5 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              </div>
+              <div class="skeleton-callout p-3.5 rounded-xl border border-slate-800 bg-slate-900/60 border-l-4 border-l-brand-500/60 space-y-2">
+                <div class="h-3 w-5/6 rounded bg-slate-800/80 skeleton-bar animate-pulse"></div>
+                <div class="h-3 w-3/5 rounded bg-slate-800/80 skeleton-bar animate-pulse"></div>
+              </div>
+              <div class="pt-2 space-y-2.5">
+                <div class="h-5 w-1/2 rounded-lg bg-slate-800 skeleton-bar animate-pulse"></div>
+                <div class="h-3.5 w-full rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+                <div class="h-3.5 w-5/6 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Status Pill -->
+          <div id="doc-loading-pill" class="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 border border-slate-700/80 shadow-2xl backdrop-blur-md rounded-full px-4 py-2.5 flex items-center gap-3 text-xs text-slate-200">
+            <div class="size-4 rounded-full border-2 border-brand-400 border-t-transparent animate-spin shrink-0"></div>
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-slate-100">Memuat Dokumen...</span>
+              <span class="text-slate-500">•</span>
+              <span class="text-slate-400 text-[11px] font-mono">Sinkronisasi Real-Time</span>
+            </div>
           </div>
         </div>
       </div>
@@ -2485,6 +2595,7 @@ export function renderAppHtml(
       provider.on('sync', (isSynced) => {
         if (activeDocId !== docId) return;
         if (isSynced) {
+          hideDocLoadingState();
           setSyncStatus('Live');
           schedulePreviewUpdate();
           syncCommentDecorations(ydoc);
@@ -2788,6 +2899,7 @@ export function renderAppHtml(
 
       loadingDocId = id;
       setSyncStatus('Connecting...');
+      showDocLoadingState();
 
       if (push) {
         const url = new URL(window.location);
@@ -2884,6 +2996,7 @@ export function renderAppHtml(
         }
         return true;
       } catch {
+        hideDocLoadingState();
         if (loadingDocId === id) {
           setSyncStatus('Error');
           showToast('Failed to load document');
@@ -3118,7 +3231,26 @@ export function renderAppHtml(
       }
     }
 
+    function showDocLoadingState() {
+      const overlay = document.getElementById('doc-loading-skeleton');
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+      document.getElementById('editor-toolbar')?.classList.add('opacity-40', 'pointer-events-none');
+    }
+
+    function hideDocLoadingState() {
+      const overlay = document.getElementById('doc-loading-skeleton');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+      document.getElementById('editor-toolbar')?.classList.remove('opacity-40', 'pointer-events-none');
+    }
+
     function showNoAccessState(info) {
+      hideDocLoadingState();
       noAccessInfo = info || {};
       const titleEl = document.getElementById('no-access-doc-title');
       if (titleEl) titleEl.textContent = noAccessInfo.title || 'This document';

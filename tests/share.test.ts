@@ -980,5 +980,29 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('body.theme-light .comment-card');
     expect(html).toContain('body.theme-light .comment-card .bg-slate-800/60');
   });
+
+  it('renders Document Loading Skeleton state and helper lifecycle functions in workspace HTML', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    // 1. Loading skeleton markup & pill
+    expect(html).toContain('id="doc-loading-skeleton"');
+    expect(html).toContain('id="doc-loading-pill"');
+    expect(html).toContain('Syncing Document');
+    expect(html).toContain('skeleton-gutter');
+    expect(html).toContain('skeleton-pane-preview');
+    expect(html).toContain('Memuat Dokumen...');
+
+    // 2. Lifecycle functions & light mode styles
+    expect(html).toContain('showDocLoadingState');
+    expect(html).toContain('hideDocLoadingState');
+    expect(html).toContain('body.theme-light #doc-loading-skeleton');
+    expect(html).toContain('body.theme-light #doc-loading-pill');
+  });
 });
+
 
