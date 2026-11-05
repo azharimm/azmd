@@ -976,9 +976,10 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('login-modal-title');
     expect(html).toContain('login-modal-desc');
 
-    // 2. Light mode styling rules exist for comment card
+    // 2. Light mode styling rules exist for comment card and quote box
     expect(html).toContain('body.theme-light .comment-card');
-    expect(html).toContain('body.theme-light .comment-card .bg-slate-800/60');
+    expect(html).toContain('body.theme-light .comment-quote-box');
+    expect(html).toContain('body.theme-light .cm-comment-highlight');
   });
 
   it('renders Document Loading Skeleton state and helper lifecycle functions in workspace HTML', async () => {
@@ -1002,6 +1003,7 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('hideDocLoadingState');
     expect(html).toContain('body.theme-light #doc-loading-skeleton');
     expect(html).toContain('body.theme-light #doc-loading-pill');
+    expect(html).toContain('body.theme-light #doc-loading-skeleton > div:first-child');
   });
 });
 

@@ -641,13 +641,31 @@ export function renderAppHtml(
     .cm-comment-highlight.is-active {
       background: rgba(245, 158, 11, 0.42);
     }
-    body.theme-light .cm-comment-highlight {
-      background: rgba(245, 158, 11, 0.25);
-      border-bottom: 2px solid #d97706;
+    .preview-comment-highlight {
+      background: rgba(245, 158, 11, 0.22);
+      border-bottom: 2px solid #f59e0b;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: background 0.15s ease;
+    }
+    .preview-comment-highlight:hover,
+    .preview-comment-highlight.is-active {
+      background: rgba(245, 158, 11, 0.42);
+    }
+
+    /* Light mode comment highlight: high contrast, clear & crisp text */
+    body.theme-light .cm-comment-highlight,
+    body.theme-light .preview-comment-highlight {
+      background-color: #fef08a !important; /* crisp warm yellow */
+      border-bottom: 2px solid #f59e0b !important;
+      color: #0f172a !important;           /* dark slate text so highlighted text is fully legible */
+      border-radius: 2px;
     }
     body.theme-light .cm-comment-highlight:hover,
-    body.theme-light .cm-comment-highlight.is-active {
-      background: rgba(245, 158, 11, 0.45);
+    body.theme-light .cm-comment-highlight.is-active,
+    body.theme-light .preview-comment-highlight:hover,
+    body.theme-light .preview-comment-highlight.is-active {
+      background-color: #fde047 !important;
     }
 
     .cm-comment-gutter-marker {
@@ -664,16 +682,6 @@ export function renderAppHtml(
     }
     .cm-comment-gutter-marker:hover {
       transform: scale(1.2);
-    }
-
-    .preview-comment-highlight {
-      background: rgba(245, 158, 11, 0.22);
-      border-bottom: 2px solid #f59e0b;
-      cursor: pointer;
-      border-radius: 2px;
-    }
-    .preview-comment-highlight:hover {
-      background: rgba(245, 158, 11, 0.42);
     }
 
     body.theme-light #floating-comment-btn {
@@ -717,7 +725,16 @@ export function renderAppHtml(
     body.theme-light .comment-card .text-slate-500 {
       color: #64748b !important;
     }
-    body.theme-light .comment-card .bg-slate-800\/60 {
+    /* Comment quote box styling: warm amber tint in light mode */
+    .comment-quote-box {
+      background-color: rgba(30, 41, 59, 0.6);
+      border-left: 2px solid #f59e0b;
+      color: #cbd5e1;
+    }
+    body.theme-light .comment-quote-box,
+    body.theme-light .comment-card .comment-quote-box,
+    body.theme-light .comment-card .bg-slate-800\/60,
+    body.theme-light .comment-card [class*="bg-slate-800"] {
       background-color: #fef3c7 !important;
       color: #78350f !important;
       border-left-color: #f59e0b !important;
@@ -742,13 +759,80 @@ export function renderAppHtml(
     }
 
     /* Document Loading Skeleton in Light Mode */
-    body.theme-light #doc-loading-skeleton { background-color: #ffffff !important; }
-    body.theme-light #doc-loading-skeleton .bg-slate-950 { background-color: #ffffff !important; }
-    body.theme-light #doc-loading-skeleton .skeleton-gutter { background-color: #f8fafc !important; border-color: #e2e8f0 !important; color: #94a3b8 !important; }
-    body.theme-light #doc-loading-skeleton .skeleton-pane-preview { background-color: #fbfcfe !important; border-color: #e2e8f0 !important; }
-    body.theme-light #doc-loading-skeleton .skeleton-bar { background-color: #e2e8f0 !important; }
-    body.theme-light #doc-loading-skeleton .skeleton-callout { background-color: #f8fafc !important; border-color: #e2e8f0 !important; }
-    body.theme-light #doc-loading-pill { background-color: rgba(255, 255, 255, 0.95) !important; border-color: #cbd5e1 !important; color: #0f172a !important; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1) !important; }
+    body.theme-light #doc-loading-skeleton {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #doc-loading-skeleton .bg-slate-950,
+    body.theme-light #doc-loading-skeleton .bg-slate-950\/40,
+    body.theme-light #doc-loading-skeleton [class*="bg-slate-950"] {
+      background-color: #ffffff !important;
+    }
+    /* Sub-header loading info in Light Mode - blends cleanly with top navigation */
+    body.theme-light #doc-loading-skeleton > div:first-child,
+    body.theme-light #doc-loading-skeleton .skeleton-subheader {
+      background-color: #f8fafc !important;
+      border-bottom-color: #e2e8f0 !important;
+      color: #334155 !important;
+    }
+    body.theme-light #doc-loading-skeleton #skeleton-syncing-text,
+    body.theme-light #doc-loading-skeleton > div:first-child span.text-slate-400 {
+      color: #0f172a !important;
+      font-weight: 700 !important;
+    }
+    body.theme-light #doc-loading-skeleton > div:first-child .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light #doc-loading-skeleton > div:first-child .bg-slate-700 {
+      background-color: #cbd5e1 !important;
+    }
+    body.theme-light #doc-loading-skeleton > div:first-child div.text-slate-400,
+    body.theme-light #doc-loading-skeleton #skeleton-connecting-text {
+      color: #475569 !important;
+    }
+    /* Vertical and horizontal skeleton dividers */
+    body.theme-light #doc-loading-skeleton .border-r,
+    body.theme-light #doc-loading-skeleton .border-b,
+    body.theme-light #doc-loading-skeleton [class*="border-slate-800"] {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #doc-loading-skeleton [class*="bg-slate-800"] {
+      background-color: #e2e8f0 !important;
+    }
+    body.theme-light #doc-loading-skeleton .skeleton-gutter {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+      color: #94a3b8 !important;
+    }
+    body.theme-light #doc-loading-skeleton .skeleton-pane-preview {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #doc-loading-skeleton .skeleton-bar {
+      background-color: #e2e8f0 !important;
+    }
+    body.theme-light #doc-loading-skeleton .skeleton-callout {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #doc-loading-skeleton .text-slate-600 {
+      color: #94a3b8 !important;
+    }
+    body.theme-light #doc-loading-pill {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+    }
+    body.theme-light #doc-loading-pill .text-slate-100 {
+      color: #0f172a !important;
+    }
+    body.theme-light #doc-loading-pill .text-slate-400 {
+      color: #64748b !important;
+    }
+    body.theme-light #doc-loading-pill .text-slate-500 {
+      color: #94a3b8 !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
@@ -1419,10 +1503,10 @@ export function renderAppHtml(
         borderLeftColor: '#333333',
       },
       '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-        backgroundColor: '#c9d0d9',
+        backgroundColor: '#b4d5fe',
       },
       '.cm-activeLine': {
-        backgroundColor: '#e4f6d4',
+        backgroundColor: '#f1f5f9',
       },
       '.cm-gutters': {
         backgroundColor: '#f5f5f5',
@@ -1431,8 +1515,8 @@ export function renderAppHtml(
         borderRight: '1px solid #e5e5e5',
       },
       '.cm-activeLineGutter': {
-        backgroundColor: '#e4f6d4',
-        color: '#9769dc',
+        backgroundColor: '#f1f5f9',
+        color: '#475569',
         fontWeight: 'bold',
       },
       '.cm-foldPlaceholder': {
@@ -2075,7 +2159,7 @@ export function renderAppHtml(
             '<i data-lucide="x" class="size-3.5"></i>' +
           '</button>' +
         '</div>' +
-        '<div class="p-2 rounded bg-slate-800/60 border-l-2 border-amber-400 text-[11px] text-slate-300 italic font-mono break-all line-clamp-3">' +
+        '<div class="comment-quote-box p-2 rounded-lg bg-slate-800/60 border-l-2 border-amber-400 text-[11px] italic font-mono break-all line-clamp-3">' +
           '"' + quote + '"' +
         '</div>' +
         '<div class="space-y-2">' +
@@ -2268,7 +2352,7 @@ export function renderAppHtml(
           '</div>' +
         '</div>' +
 
-        '<div class="p-2 rounded-lg bg-slate-800/60 border-l-2 border-amber-400 text-[11px] text-slate-300 italic font-mono break-all line-clamp-2">' +
+        '<div class="comment-quote-box p-2 rounded-lg bg-slate-800/60 border-l-2 border-amber-400 text-[11px] italic font-mono break-all line-clamp-2">' +
           '"' + quote + '"' +
         '</div>' +
 
