@@ -979,6 +979,8 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     // 2. Light mode styling rules exist for comment card and quote box
     expect(html).toContain('body.theme-light .comment-card');
     expect(html).toContain('body.theme-light .comment-quote-box');
+    expect(html).toContain('background-color: #fef3c7 !important');
+    expect(html).toContain('color: #78350f !important');
     expect(html).toContain('body.theme-light .cm-comment-highlight');
   });
 
@@ -995,13 +997,19 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('id="doc-loading-pill"');
     expect(html).toContain('Syncing Document');
     expect(html).toContain('skeleton-gutter');
+    expect(html).toContain('skeleton-pane-editor');
     expect(html).toContain('skeleton-pane-preview');
     expect(html).toContain('Memuat Dokumen...');
 
-    // 2. Lifecycle functions & light mode styles
+    // 2. Ensure raw syntax text is removed from skeleton editor pane
+    expect(html).not.toContain('```typescript');
+    expect(html).not.toContain('<span class="text-slate-600 font-bold">#</span>');
+
+    // 3. Lifecycle functions & light mode styles
     expect(html).toContain('showDocLoadingState');
     expect(html).toContain('hideDocLoadingState');
     expect(html).toContain('body.theme-light #doc-loading-skeleton');
+    expect(html).toContain('body.theme-light #doc-loading-skeleton .skeleton-pane-editor');
     expect(html).toContain('body.theme-light #doc-loading-pill');
     expect(html).toContain('body.theme-light #doc-loading-skeleton > div:first-child');
   });

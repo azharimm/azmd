@@ -727,32 +727,33 @@ export function renderAppHtml(
     }
     /* Comment quote box styling: warm amber tint in light mode */
     .comment-quote-box {
-      background-color: rgba(30, 41, 59, 0.6);
-      border-left: 2px solid #f59e0b;
+      background-color: rgba(30, 41, 59, 0.7);
+      border-left: 3px solid #f59e0b;
       color: #cbd5e1;
     }
     body.theme-light .comment-quote-box,
     body.theme-light .comment-card .comment-quote-box,
-    body.theme-light .comment-card .bg-slate-800\/60,
-    body.theme-light .comment-card [class*="bg-slate-800"] {
+    body.theme-light #comment-popover .comment-quote-box {
       background-color: #fef3c7 !important;
       color: #78350f !important;
-      border-left-color: #f59e0b !important;
+      border-left: 3px solid #f59e0b !important;
     }
-    body.theme-light .comment-card .border-slate-700\/60,
-    body.theme-light .comment-card .border-slate-800 {
+    body.theme-light .comment-card .border-slate-800,
+    body.theme-light #comment-popover [class*="border-slate-700"] {
       border-color: #e2e8f0 !important;
     }
-    body.theme-light .comment-card button.hover\:bg-slate-800:hover,
-    body.theme-light .comment-card button:hover {
+    body.theme-light .comment-card button:hover,
+    body.theme-light #comment-popover button:hover {
       background-color: #f1f5f9 !important;
     }
-    body.theme-light .comment-card .bg-amber-500\/20 {
+    body.theme-light .comment-card .status-active,
+    body.theme-light #comment-popover .status-active {
       background-color: #fef3c7 !important;
       border-color: #fcd34d !important;
       color: #b45309 !important;
     }
-    body.theme-light .comment-card .bg-teal-500\/20 {
+    body.theme-light .comment-card .status-resolved,
+    body.theme-light #comment-popover .status-resolved {
       background-color: #ccfbf1 !important;
       border-color: #99f6e4 !important;
       color: #0f766e !important;
@@ -763,10 +764,11 @@ export function renderAppHtml(
       background-color: #ffffff !important;
       color: #0f172a !important;
     }
-    body.theme-light #doc-loading-skeleton .bg-slate-950,
-    body.theme-light #doc-loading-skeleton .bg-slate-950\/40,
-    body.theme-light #doc-loading-skeleton [class*="bg-slate-950"] {
+    body.theme-light #doc-loading-skeleton .skeleton-pane-editor,
+    body.theme-light #doc-loading-skeleton .skeleton-code-area,
+    body.theme-light #doc-loading-skeleton .skeleton-pane-preview {
       background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
     }
     /* Sub-header loading info in Light Mode - blends cleanly with top navigation */
     body.theme-light #doc-loading-skeleton > div:first-child,
@@ -804,10 +806,6 @@ export function renderAppHtml(
       border-color: #e2e8f0 !important;
       color: #94a3b8 !important;
     }
-    body.theme-light #doc-loading-skeleton .skeleton-pane-preview {
-      background-color: #ffffff !important;
-      border-color: #e2e8f0 !important;
-    }
     body.theme-light #doc-loading-skeleton .skeleton-bar {
       background-color: #e2e8f0 !important;
     }
@@ -815,8 +813,8 @@ export function renderAppHtml(
       background-color: #f8fafc !important;
       border-color: #e2e8f0 !important;
     }
-    body.theme-light #doc-loading-skeleton .text-slate-600 {
-      color: #94a3b8 !important;
+    body.theme-light #doc-loading-skeleton .skeleton-code-block {
+      border-left-color: #e2e8f0 !important;
     }
     body.theme-light #doc-loading-pill {
       background-color: rgba(255, 255, 255, 0.95) !important;
@@ -1067,41 +1065,29 @@ export function renderAppHtml(
         <!-- Dual-Pane Split Canvas Skeleton -->
         <div class="flex-1 flex overflow-hidden relative">
           <!-- Pane A: Editor Gutter & Code Lines -->
-          <div class="flex-1 flex border-r border-slate-800/80 bg-slate-950 overflow-hidden">
+          <div class="skeleton-pane-editor flex-1 flex border-r border-slate-800/80 bg-slate-950 overflow-hidden">
             <div class="skeleton-gutter w-10 sm:w-12 py-4 select-none text-right pr-3 text-slate-700 border-r border-slate-800/60 bg-slate-950/40 space-y-1.5 font-mono text-xs shrink-0">
               <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
               <div>11</div><div>12</div><div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div><div>20</div>
             </div>
-            <div class="flex-1 p-4 space-y-2.5 overflow-hidden font-mono text-xs">
-              <div class="flex items-center gap-2">
-                <span class="text-slate-600 font-bold">#</span>
-                <div class="h-4 w-64 rounded bg-slate-800 skeleton-bar animate-pulse"></div>
-              </div>
-              <div class="h-3"></div>
-              <div class="flex items-center gap-2">
-                <span class="text-slate-600">&gt;</span>
-                <div class="h-3.5 w-5/6 rounded bg-slate-800/80 skeleton-bar animate-pulse"></div>
-              </div>
-              <div class="h-3"></div>
+            <div class="skeleton-code-area flex-1 p-4 space-y-2.5 overflow-hidden font-mono text-xs">
+              <div class="h-4 w-64 rounded bg-slate-800 skeleton-bar animate-pulse"></div>
+              <div class="h-2"></div>
+              <div class="h-3.5 w-5/6 rounded bg-slate-800/80 skeleton-bar animate-pulse"></div>
+              <div class="h-2"></div>
               <div class="h-3 w-11/12 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
               <div class="h-3 w-4/5 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
               <div class="h-3 w-9/12 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
               <div class="h-3 w-1/2 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
-              <div class="h-3"></div>
-              <div class="flex items-center gap-2">
-                <span class="text-slate-600">-</span>
-                <div class="h-3 w-60 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              <div class="h-2"></div>
+              <div class="h-3 w-60 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              <div class="h-3 w-72 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
+              <div class="h-2"></div>
+              <div class="pl-4 space-y-2 border-l-2 border-slate-800/60 skeleton-code-block">
+                <div class="h-3 w-48 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
+                <div class="h-3 w-64 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
+                <div class="h-3 w-40 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
               </div>
-              <div class="flex items-center gap-2">
-                <span class="text-slate-600">-</span>
-                <div class="h-3 w-72 rounded bg-slate-800/70 skeleton-bar animate-pulse"></div>
-              </div>
-              <div class="h-3"></div>
-              <div class="text-slate-600">\`\`\`typescript</div>
-              <div class="pl-4 h-3 w-48 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
-              <div class="pl-4 h-3 w-64 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
-              <div class="pl-4 h-3 w-40 rounded bg-slate-800/60 skeleton-bar animate-pulse"></div>
-              <div class="text-slate-600">\`\`\`</div>
             </div>
           </div>
 
@@ -2159,7 +2145,7 @@ export function renderAppHtml(
             '<i data-lucide="x" class="size-3.5"></i>' +
           '</button>' +
         '</div>' +
-        '<div class="comment-quote-box p-2 rounded-lg bg-slate-800/60 border-l-2 border-amber-400 text-[11px] italic font-mono break-all line-clamp-3">' +
+        '<div class="comment-quote-box p-2.5 rounded-xl border-l-2 border-amber-400 text-[11px] italic font-mono break-all line-clamp-3">' +
           '"' + quote + '"' +
         '</div>' +
         '<div class="space-y-2">' +
@@ -2278,8 +2264,8 @@ export function renderAppHtml(
       const replies = messages.slice(1);
 
       const statusBadge = isResolved
-        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-teal-500/20 text-teal-300 border border-teal-500/30">Resolved</span>'
-        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/30">Active</span>';
+        ? '<span class="status-resolved px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-teal-500/20 text-teal-300 border border-teal-500/30">Resolved</span>'
+        : '<span class="status-active px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/30">Active</span>';
 
       const resolveBtn = !isGuestUser
         ? '<button onclick="toggleResolveComment(\\'' + commentId + '\\')" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition-colors" title="' + (isResolved ? 'Reopen thread' : 'Resolve thread') + '">' +
@@ -2352,7 +2338,7 @@ export function renderAppHtml(
           '</div>' +
         '</div>' +
 
-        '<div class="comment-quote-box p-2 rounded-lg bg-slate-800/60 border-l-2 border-amber-400 text-[11px] italic font-mono break-all line-clamp-2">' +
+        '<div class="comment-quote-box p-2.5 rounded-xl border-l-2 border-amber-400 text-[11px] italic font-mono break-all line-clamp-2">' +
           '"' + quote + '"' +
         '</div>' +
 
