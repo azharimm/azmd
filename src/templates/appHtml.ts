@@ -694,17 +694,51 @@ export function renderAppHtml(
       color: #0f172a !important;
       box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.12) !important;
     }
-    body.theme-light .comment-card textarea {
+    body.theme-light .comment-card textarea,
+    body.theme-light .comment-card input {
       background-color: #f8fafc !important;
       border-color: #cbd5e1 !important;
       color: #0f172a !important;
     }
-    body.theme-light .comment-card .text-slate-200,
-    body.theme-light .comment-card .text-slate-100 {
+    body.theme-light .comment-card textarea::placeholder,
+    body.theme-light .comment-card input::placeholder {
+      color: #94a3b8 !important;
+    }
+    body.theme-light .comment-card .text-slate-100,
+    body.theme-light .comment-card .text-slate-200 {
       color: #0f172a !important;
+    }
+    body.theme-light .comment-card .text-slate-300 {
+      color: #334155 !important;
     }
     body.theme-light .comment-card .text-slate-400 {
       color: #64748b !important;
+    }
+    body.theme-light .comment-card .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light .comment-card .bg-slate-800\/60 {
+      background-color: #fef3c7 !important;
+      color: #78350f !important;
+      border-left-color: #f59e0b !important;
+    }
+    body.theme-light .comment-card .border-slate-700\/60,
+    body.theme-light .comment-card .border-slate-800 {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light .comment-card button.hover\:bg-slate-800:hover,
+    body.theme-light .comment-card button:hover {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .comment-card .bg-amber-500\/20 {
+      background-color: #fef3c7 !important;
+      border-color: #fcd34d !important;
+      color: #b45309 !important;
+    }
+    body.theme-light .comment-card .bg-teal-500\/20 {
+      background-color: #ccfbf1 !important;
+      border-color: #99f6e4 !important;
+      color: #0f766e !important;
     }
   </style>
 </head>
