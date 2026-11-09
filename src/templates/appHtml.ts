@@ -3668,26 +3668,26 @@ export function renderAppHtml(
         : '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
 
       const timeStr = timeAgo(sug.createdAt ? sug.createdAt * 1000 : Date.now());
-      const canReview = (activeDocRole === 'owner' || activeDocRole === 'editor');
-      const isAuthor = Boolean(currentUser && currentUser.userId === sug.userId);
+      const isOwner = (activeDocRole === 'owner');
+      const isAuthor = Boolean(currentUser && currentUser.userId && currentUser.userId === sug.userId);
 
-      const reviewButtons = (sug.status === 'pending' && canReview)
-        ? '<button onclick="acceptSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1 transition-all shadow-xs">' +
-            '<i data-lucide="check" class="size-3.5"></i>' +
-            '<span>Accept</span>' +
-          '</button>' +
-          '<button onclick="rejectSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-xs flex items-center gap-1 transition-all">' +
-            '<i data-lucide="x" class="size-3.5"></i>' +
-            '<span>Reject</span>' +
-          '</button>'
-        : ((sug.status === 'pending' && !canReview && isAuthor)
-          ? '<button onclick="rejectSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-xs flex items-center gap-1 transition-all">' +
-              '<i data-lucide="trash-2" class="size-3.5"></i>' +
-              '<span>Cancel</span>' +
+      const reviewButtons = (sug.status === 'pending')
+        ? (isOwner
+          ? '<button onclick="acceptSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1 transition-all shadow-xs">' +
+              '<i data-lucide="check" class="size-3.5"></i>' +
+              '<span>Accept</span>' +
+            '</button>' +
+            '<button onclick="rejectSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-xs flex items-center gap-1 transition-all">' +
+              '<i data-lucide="x" class="size-3.5"></i>' +
+              '<span>Reject</span>' +
             '</button>'
-          : (sug.status !== 'pending'
-            ? '<span class="text-xs font-semibold px-2 py-0.5 rounded ' + (sug.status === 'accepted' ? 'text-emerald-400 bg-emerald-500/10' : 'text-rose-400 bg-rose-500/10') + '">' + sug.status.toUpperCase() + '</span>'
-            : ''));
+          : (isAuthor
+            ? '<button onclick="deleteSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-xs flex items-center gap-1 transition-all">' +
+                '<i data-lucide="trash-2" class="size-3.5"></i>' +
+                '<span>Withdraw</span>' +
+              '</button>'
+            : '<span class="text-[11px] text-slate-500 italic px-1">Awaiting owner review</span>'))
+        : '<span class="text-xs font-semibold px-2 py-0.5 rounded ' + (sug.status === 'accepted' ? 'text-emerald-400 bg-emerald-500/10' : 'text-rose-400 bg-rose-500/10') + '">' + sug.status.toUpperCase() + '</span>';
 
       content.innerHTML =
         '<div class="flex items-center justify-between pb-2 border-b border-slate-800">' +
@@ -3732,8 +3732,8 @@ export function renderAppHtml(
 
     window.acceptSuggestion = function(sugId) {
       if (!currentYDoc) return;
-      if (activeDocRole !== 'owner' && activeDocRole !== 'editor') {
-        showToast('Only document editors or owners can accept suggestions');
+      if (activeDocRole !== 'owner') {
+        showToast('Only the document owner can accept suggestions');
         return;
       }
       const ysuggestions = currentYDoc.getMap('suggestions');
@@ -3792,10 +3792,8 @@ export function renderAppHtml(
       const sug = ysuggestions.get(sugId);
       if (!sug) return;
 
-      const isAuthor = (currentUser && currentUser.userId === sug.userId);
-      const isReviewer = (activeDocRole === 'owner' || activeDocRole === 'editor');
-      if (!isAuthor && !isReviewer) {
-        showToast('You do not have permission to reject this suggestion');
+      if (activeDocRole !== 'owner') {
+        showToast('Only the document owner can reject suggestions');
         return;
       }
 
@@ -3829,7 +3827,7 @@ export function renderAppHtml(
 
       ysuggestions.delete(sugId);
       closeSuggestionPopover();
-      showToast('Suggestion removed');
+      showToast(isOwner ? 'Suggestion removed' : 'Suggestion withdrawn');
       syncSuggestionDecorations(currentYDoc);
       renderSuggestionsDrawerList();
     };
@@ -3907,7 +3905,7 @@ export function renderAppHtml(
           return;
         }
 
-        const canReview = (activeDocRole === 'owner' || activeDocRole === 'editor');
+        const isOwner = (activeDocRole === 'owner');
 
         listEl.innerHTML = filtered.map(s => {
           const initial = escapeHtml((s.userName || 'U')[0].toUpperCase());
@@ -3917,7 +3915,7 @@ export function renderAppHtml(
             : '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
 
           const timeStr = timeAgo(s.createdAt ? s.createdAt * 1000 : Date.now());
-          const isAuthor = Boolean(currentUser && currentUser.userId === s.userId);
+          const isAuthor = Boolean(currentUser && currentUser.userId && currentUser.userId === s.userId);
 
           let statusBadge = '';
           if (s.status === 'accepted') {
@@ -3928,25 +3926,27 @@ export function renderAppHtml(
             statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Pending</span>';
           }
 
-          const actionButtons = (s.status === 'pending' && canReview)
-            ? '<button onclick="acceptSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] flex items-center gap-1 transition-all shadow-xs" title="Accept change">' +
-                '<i data-lucide="check" class="size-3"></i>' +
-                '<span>Accept</span>' +
-              '</button>' +
-              '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Reject change">' +
-                '<i data-lucide="x" class="size-3"></i>' +
-                '<span>Reject</span>' +
-              '</button>'
-            : ((s.status === 'pending' && !canReview && isAuthor)
-              ? '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Cancel suggestion">' +
-                  '<i data-lucide="trash-2" class="size-3"></i>' +
-                  '<span>Cancel</span>' +
+          const actionButtons = (s.status === 'pending')
+            ? (isOwner
+              ? '<button onclick="acceptSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] flex items-center gap-1 transition-all shadow-xs" title="Accept change">' +
+                  '<i data-lucide="check" class="size-3"></i>' +
+                  '<span>Accept</span>' +
+                '</button>' +
+                '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Reject change">' +
+                  '<i data-lucide="x" class="size-3"></i>' +
+                  '<span>Reject</span>' +
                 '</button>'
-              : ((s.status !== 'pending' && (canReview || isAuthor))
-                ? '<button onclick="deleteSuggestion(\\'' + s.id + '\\')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors" title="Remove from list">' +
+              : (isAuthor
+                ? '<button onclick="deleteSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Withdraw suggestion">' +
                     '<i data-lucide="trash-2" class="size-3"></i>' +
+                    '<span>Withdraw</span>' +
                   '</button>'
-                : ''));
+                : '<span class="text-[10px] text-slate-500 italic px-1">Awaiting owner review</span>'))
+            : ((isOwner || isAuthor)
+              ? '<button onclick="deleteSuggestion(\\'' + s.id + '\\')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors" title="Remove from list">' +
+                  '<i data-lucide="trash-2" class="size-3"></i>' +
+                '</button>'
+              : '');
 
           return (
             '<div class="suggestion-card p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-2.5 transition-all hover:border-slate-700">' +

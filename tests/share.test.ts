@@ -1175,6 +1175,12 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('function timeAgo(ts)');
     expect(html).toContain('renderSuggestionsDrawerList');
     expect(html).toContain('drawer-suggestions-list');
+
+    // 6. Suggestion actions follow the role matrix: owner reviews, author withdraws, others read-only
+    expect(html).toContain('Only the document owner can accept suggestions');
+    expect(html).toContain('Only the document owner can reject suggestions');
+    expect(html).toContain("'<span>Withdraw</span>'");
+    expect(html).toContain('Awaiting owner review');
   });
 });
 
