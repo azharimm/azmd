@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import fs from 'node:fs';
 import * as Y from 'yjs';
 import * as syncProtocol from 'y-protocols/sync';
 import * as awarenessProtocol from 'y-protocols/awareness';
@@ -6,6 +8,34 @@ import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
 import { app } from '../src/index.js';
 import { DocumentRoomDO } from '../src/durable-objects/DocumentRoomDO.js';
+
+function createSqliteD1(sqlite: Database) {
+  return {
+    prepare(sql: string) {
+      let boundParams: any[] = [];
+      const obj = {
+        bind(...params: any[]) {
+          boundParams = params;
+          return obj;
+        },
+        async first<T = any>() {
+          const stmt = sqlite.query(sql);
+          return (stmt.get(...boundParams) as T) || null;
+        },
+        async all<T = any>() {
+          const stmt = sqlite.query(sql);
+          return { results: stmt.all(...boundParams) as T[] };
+        },
+        async run() {
+          const stmt = sqlite.query(sql);
+          stmt.run(...boundParams);
+          return { success: true };
+        },
+      };
+      return obj;
+    },
+  };
+}
 
 describe('MarkSync Phase 3 — Real-time Engine (Durable Objects, Yjs & Presence)', () => {
   it('GET /assets/collab.bundle.js should serve the CodeMirror+Yjs bundle with immutable cache headers', async () => {
@@ -347,5 +377,60 @@ describe('MarkSync Phase 3 — Real-time Engine (Durable Objects, Yjs & Presence
     const finalSugDoc2 = ysuggestions2.get(sugId) as any;
     expect(finalSugDoc2.status).toBe('accepted');
     expect(finalSugDoc2.reviewedBy).toBe('usr_peer1');
+  });
+
+  it('Phase 5 Part 1: DocumentRoomDO writes auto versions and restores content', async () => {
+    const sqlite = new Database(':memory:');
+    sqlite.exec(fs.readFileSync('migrations/0001_initial.sql', 'utf8'));
+    sqlite.exec(fs.readFileSync('migrations/0003_comments.sql', 'utf8'));
+    sqlite.exec(fs.readFileSync('migrations/0004_suggestions.sql', 'utf8'));
+    sqlite.exec(fs.readFileSync('migrations/0005_versions.sql', 'utf8'));
+    sqlite.exec("INSERT INTO users (id, email, name, provider) VALUES ('usr_owner', 'owner@example.com', 'Owner', 'google')");
+    sqlite.exec("INSERT INTO documents (id, owner_id, title, content) VALUES ('doc_versions', 'usr_owner', 'Versioned', 'Start')");
+
+    const db = createSqliteD1(sqlite);
+    const storageData = new Map<string, any>();
+    const state = {
+      storage: {
+        get: async (key: string) => storageData.get(key),
+        put: async (key: string, val: any) => { storageData.set(key, val); },
+      },
+    };
+
+    const room = new DocumentRoomDO(state as any, { DB: db } as any);
+    await room.loadDoc('doc_versions');
+    expect(room.ydoc.getText('codemirror').toString()).toBe('Start');
+
+    room.ydoc.getText('codemirror').insert(5, ' plus more');
+    await room.flushSave();
+
+    const versions = sqlite
+      .query('SELECT * FROM document_versions WHERE doc_id = ? ORDER BY created_at ASC')
+      .all('doc_versions') as any[];
+    expect(versions.length).toBe(1);
+    expect(versions[0].source).toBe('auto');
+    expect(versions[0].content).toBe('Start plus more');
+    expect(versions[0].user_name).toBe('Owner');
+
+    // Identical content does not create duplicate snapshots
+    await room.flushSave();
+    const countRow = sqlite
+      .query('SELECT COUNT(*) AS n FROM document_versions WHERE doc_id = ?')
+      .get('doc_versions') as any;
+    expect(countRow.n).toBe(1);
+
+    // HTTP restore endpoint replaces the live Yjs text and D1 content
+    const restoreRes = await room.fetch(new Request('https://document-room/restore?doc=doc_versions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: 'Restored content' }),
+    }));
+    expect(restoreRes.status).toBe(200);
+    const restoreJson = await restoreRes.json() as any;
+    expect(restoreJson.ok).toBe(true);
+    expect(room.ydoc.getText('codemirror').toString()).toBe('Restored content');
+
+    const docRow = sqlite.query('SELECT content FROM documents WHERE id = ?').get('doc_versions') as any;
+    expect(docRow.content).toBe('Restored content');
   });
 });

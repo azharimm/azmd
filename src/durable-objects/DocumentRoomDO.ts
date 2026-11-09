@@ -306,6 +306,13 @@ export class DocumentRoomDO {
           'UPDATE documents SET content = ?, word_count = ?, char_count = ?, updated_at = unixepoch() WHERE id = ?'
         ).bind(text, words, chars, this.docId).run();
 
+        // 2b. Periodic version snapshots (throttled and deduplicated)
+        try {
+          await this.maybeCreateAutoVersion(text);
+        } catch (versionErr) {
+          console.error('Error creating auto version in DocumentRoomDO:', versionErr);
+        }
+
         // 3. Sync comments from Yjs ycomments map to D1
         try {
           const ycomments = this.ydoc.getMap('comments');
@@ -451,13 +458,117 @@ export class DocumentRoomDO {
     }
   }
 
+  private async getDocumentMeta(): Promise<{ ownerId: string; ownerName: string; ownerAvatar: string; title: string }> {
+    try {
+      const stmt = this.env.DB.prepare(
+        `SELECT d.owner_id AS owner_id, d.title AS title,
+                u.name AS owner_name, u.avatar AS owner_avatar
+           FROM documents d
+           LEFT JOIN users u ON u.id = d.owner_id
+          WHERE d.id = ?`
+      ).bind(this.docId);
+      const row = typeof (stmt as any)?.first === 'function' ? await (stmt as any).first() : null;
+      return {
+        ownerId: row?.owner_id || '',
+        ownerName: row?.owner_name || 'Autosave',
+        ownerAvatar: row?.owner_avatar || '',
+        title: row?.title || '',
+      };
+    } catch {
+      return { ownerId: '', ownerName: 'Autosave', ownerAvatar: '', title: '' };
+    }
+  }
+
+  /**
+   * Persist an automatic snapshot at most once every 5 minutes, only when the
+   * document text actually differs from the latest stored version.
+   */
+  private async maybeCreateAutoVersion(content: string) {
+    if (!this.env.DB || !this.docId) return;
+    const trimmed = content.trim();
+    if (!trimmed) return;
+
+    let latest: any = null;
+    try {
+      const stmt = this.env.DB.prepare(
+        'SELECT content, created_at FROM document_versions WHERE doc_id = ? ORDER BY created_at DESC LIMIT 1'
+      ).bind(this.docId);
+      latest = typeof (stmt as any)?.first === 'function' ? await (stmt as any).first() : null;
+    } catch {
+      return;
+    }
+
+    if (latest && typeof latest.content === 'string' && latest.content === content) return;
+
+    const now = Math.floor(Date.now() / 1000);
+    const lastAt = latest && typeof latest.created_at === 'number' ? latest.created_at : 0;
+    if (latest && now - lastAt < 300) return;
+
+    const meta = await this.getDocumentMeta();
+    const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+    const versionId = crypto.randomUUID();
+
+    await this.env.DB.prepare(
+      `INSERT INTO document_versions (
+        id, doc_id, user_id, user_name, user_avatar, title, content,
+        word_count, char_count, source, label, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'auto', '', ?)`
+    ).bind(
+      versionId,
+      this.docId,
+      meta.ownerId,
+      meta.ownerName,
+      meta.ownerAvatar,
+      meta.title,
+      content,
+      words,
+      content.length,
+      now
+    ).run();
+
+    // Keep the newest 100 versions per document.
+    try {
+      await this.env.DB.prepare(
+        `DELETE FROM document_versions
+          WHERE doc_id = ? AND id NOT IN (
+            SELECT id FROM document_versions WHERE doc_id = ? ORDER BY created_at DESC LIMIT 100
+          )`
+      ).bind(this.docId, this.docId).run();
+    } catch {}
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const pathParts = url.pathname.split('/');
     const wsIdx = pathParts.indexOf('ws');
     const docId: string = (wsIdx > 0 ? pathParts[wsIdx - 1] : url.searchParams.get('doc')) || 'default';
+    const action = pathParts.filter(Boolean).pop();
 
     await this.loadDoc(docId);
+
+    // HTTP control endpoint: replace the live document text with a stored version.
+    if (request.method === 'POST' && action === 'restore') {
+      try {
+        const body: any = await request.json().catch(() => ({}));
+        const content = typeof body?.content === 'string' ? body.content : '';
+        const ytext = this.ydoc.getText('codemirror');
+        this.ydoc.transact(() => {
+          if (ytext.length > 0) ytext.delete(0, ytext.length);
+          if (content.length > 0) ytext.insert(0, content);
+        });
+        await this.flushSave();
+        return new Response(JSON.stringify({ ok: true, content: ytext.toString() }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      } catch (err) {
+        console.error('Error restoring version in DocumentRoomDO:', err);
+        return new Response(JSON.stringify({ ok: false, error: 'Restore failed' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
 
     const upgradeHeader = request.headers.get('Upgrade');
     if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {

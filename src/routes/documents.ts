@@ -173,6 +173,21 @@ docs.post('/', async (c) => {
     .bind(id, user.userId, title, content, countWords(content), content.length)
     .run();
 
+  try {
+    await insertVersionRow(db, {
+      docId: id,
+      userId: user.userId,
+      userName: user.name || 'Owner',
+      userAvatar: user.avatar || '',
+      title,
+      content,
+      source: 'initial',
+      label: 'Document created',
+    });
+  } catch {
+    // Version history table may not be migrated yet; document creation must still succeed.
+  }
+
   return c.json({ id, title, content }, 201);
 });
 
@@ -274,8 +289,299 @@ docs.delete('/:id', async (c) => {
   await ensureUser(db, user);
   if (doc.owner_id !== user.userId) return c.json({ error: 'Forbidden' }, 403);
 
+  try {
+    await db.prepare(`DELETE FROM document_versions WHERE doc_id = ?`).bind(docId).run();
+  } catch {}
   await db.prepare(`DELETE FROM documents WHERE id = ?`).bind(docId).run();
   return c.json({ ok: true });
+});
+
+// ─── Helpers: version snapshots ──────────────────────────────────────────────
+async function readLiveContent(env: any, docId: string, fallback: string): Promise<string> {
+  try {
+    const ns = env?.DOCUMENT_ROOM;
+    if (ns && typeof ns.idFromName === 'function') {
+      const stub = ns.get(ns.idFromName(docId));
+      const res = await stub.fetch(
+        new Request('https://document-room/state?doc=' + encodeURIComponent(docId))
+      );
+      if (res.ok) {
+        const data: any = await res.json().catch(() => null);
+        if (data && typeof data.content === 'string') return data.content;
+      }
+    }
+  } catch {}
+  return fallback;
+}
+
+async function insertVersionRow(
+  db: D1Database,
+  v: {
+    docId: string;
+    userId?: string;
+    userName?: string;
+    userAvatar?: string;
+    title?: string;
+    content: string;
+    source: string;
+    label?: string;
+  }
+) {
+  const id = crypto.randomUUID();
+  const trimmed = v.content.trim();
+  const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+  const now = Math.floor(Date.now() / 1000);
+
+  await db
+    .prepare(
+      `INSERT INTO document_versions (
+        id, doc_id, user_id, user_name, user_avatar, title, content,
+        word_count, char_count, source, label, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      id,
+      v.docId,
+      v.userId || '',
+      v.userName || 'Autosave',
+      v.userAvatar || '',
+      v.title || '',
+      v.content,
+      words,
+      v.content.length,
+      v.source,
+      (v.label || '').slice(0, 160),
+      now
+    )
+    .run();
+
+  return {
+    id,
+    docId: v.docId,
+    userId: v.userId || '',
+    userName: v.userName || 'Autosave',
+    userAvatar: v.userAvatar || '',
+    title: v.title || '',
+    wordCount: words,
+    charCount: v.content.length,
+    source: v.source,
+    label: (v.label || '').slice(0, 160),
+    createdAt: now,
+  };
+}
+
+// ─── GET /api/documents/:id/versions  — list document versions ───────────────
+docs.get('/:id/versions', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare('SELECT id, owner_id, is_public FROM documents WHERE id = ?')
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  await ensureUser(db, user);
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  // Version history is available to collaborators who can write, not public readers.
+  if (!role || role === 'viewer') return c.json({ error: 'Forbidden' }, 403);
+
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT id, doc_id, user_id, user_name, user_avatar, title,
+                word_count, char_count, source, label, created_at
+           FROM document_versions
+          WHERE doc_id = ?
+          ORDER BY created_at DESC, rowid DESC
+          LIMIT 100`
+      )
+      .bind(docId)
+      .all<any>();
+
+    const versions = (results || []).map((v: any) => ({
+      id: v.id,
+      docId: v.doc_id,
+      userId: v.user_id,
+      userName: v.user_name || 'Autosave',
+      userAvatar: v.user_avatar || '',
+      title: v.title || '',
+      wordCount: v.word_count || 0,
+      charCount: v.char_count || 0,
+      source: v.source || 'auto',
+      label: v.label || '',
+      createdAt: v.created_at,
+    }));
+
+    return c.json({ versions });
+  } catch {
+    return c.json({ versions: [] });
+  }
+});
+
+// ─── GET /api/documents/:id/versions/:versionId  — fetch full version ────────
+docs.get('/:id/versions/:versionId', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  const versionId = c.req.param('versionId');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare('SELECT id, owner_id, is_public FROM documents WHERE id = ?')
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  await ensureUser(db, user);
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  if (!role || role === 'viewer') return c.json({ error: 'Forbidden' }, 403);
+
+  const v = await db
+    .prepare('SELECT * FROM document_versions WHERE id = ? AND doc_id = ?')
+    .bind(versionId, docId)
+    .first<any>();
+  if (!v) return c.json({ error: 'Version not found' }, 404);
+
+  return c.json({
+    version: {
+      id: v.id,
+      docId: v.doc_id,
+      userId: v.user_id,
+      userName: v.user_name || 'Autosave',
+      userAvatar: v.user_avatar || '',
+      title: v.title || '',
+      content: v.content || '',
+      wordCount: v.word_count || 0,
+      charCount: v.char_count || 0,
+      source: v.source || 'auto',
+      label: v.label || '',
+      createdAt: v.created_at,
+    },
+  });
+});
+
+// ─── POST /api/documents/:id/versions  — save a manual snapshot ──────────────
+docs.post('/:id/versions', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare('SELECT id, owner_id, title, content, is_public FROM documents WHERE id = ?')
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  await ensureUser(db, user);
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  if (!role || role === 'viewer') return c.json({ error: 'Forbidden' }, 403);
+
+  const body = await c.req.json().catch(() => ({}));
+  const label = typeof body?.label === 'string' ? body.label : '';
+  const content = await readLiveContent(c.env, docId, doc.content || '');
+
+  const version = await insertVersionRow(db, {
+    docId,
+    userId: user.userId,
+    userName: user.name || 'Anonymous',
+    userAvatar: user.avatar || '',
+    title: doc.title || '',
+    content,
+    source: 'manual',
+    label,
+  });
+
+  return c.json({ ok: true, version }, 201);
+});
+
+// ─── POST /api/documents/:id/versions/:versionId/restore  — owner only ───────
+docs.post('/:id/versions/:versionId/restore', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  const versionId = c.req.param('versionId');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare('SELECT id, owner_id, title, content, is_public FROM documents WHERE id = ?')
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  await ensureUser(db, user);
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  if (role !== 'owner') {
+    return c.json({ error: 'Only the document owner can restore versions' }, 403);
+  }
+
+  const target = await db
+    .prepare('SELECT * FROM document_versions WHERE id = ? AND doc_id = ?')
+    .bind(versionId, docId)
+    .first<any>();
+  if (!target) return c.json({ error: 'Version not found' }, 404);
+
+  // Keep the current state so a restore can itself be undone.
+  const current = await readLiveContent(c.env, docId, doc.content || '');
+  if (current.trim() !== '' && current !== (target.content || '')) {
+    await insertVersionRow(db, {
+      docId,
+      userId: user.userId,
+      userName: user.name || 'Anonymous',
+      userAvatar: user.avatar || '',
+      title: doc.title || '',
+      content: current,
+      source: 'restore-backup',
+      label: 'Before restore',
+    });
+  }
+
+  const restoredContent: string = target.content || '';
+  let applied = false;
+  try {
+    const ns = (c.env as any).DOCUMENT_ROOM;
+    if (ns && typeof ns.idFromName === 'function') {
+      const stub = ns.get(ns.idFromName(docId));
+      const res = await stub.fetch(
+        new Request('https://document-room/restore?doc=' + encodeURIComponent(docId), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: restoredContent }),
+        })
+      );
+      applied = res.ok;
+      if (!applied) {
+        console.error('DocumentRoomDO restore failed with status', res.status);
+      }
+    }
+  } catch (err) {
+    console.error('Error contacting DocumentRoomDO for restore:', err);
+  }
+
+  if (!applied) {
+    await db
+      .prepare(
+        'UPDATE documents SET content = ?, word_count = ?, char_count = ?, updated_at = unixepoch() WHERE id = ?'
+      )
+      .bind(restoredContent, countWords(restoredContent), restoredContent.length, docId)
+      .run();
+  }
+
+  const restored = await insertVersionRow(db, {
+    docId,
+    userId: user.userId,
+    userName: user.name || 'Anonymous',
+    userAvatar: user.avatar || '',
+    title: doc.title || '',
+    content: restoredContent,
+    source: 'restore',
+    label: 'Restored version',
+  });
+
+  return c.json({ ok: true, content: restoredContent, version: restored });
 });
 
 // ─── GET /api/documents/:id/shares  — list collaborators & owner ─────────────

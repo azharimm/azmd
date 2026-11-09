@@ -21,6 +21,10 @@ function createMockD1() {
   if (fs.existsSync(suggestionsMigration)) {
     sqlite.exec(fs.readFileSync(suggestionsMigration, 'utf8'));
   }
+  const versionsMigration = 'migrations/0005_versions.sql';
+  if (fs.existsSync(versionsMigration)) {
+    sqlite.exec(fs.readFileSync(versionsMigration, 'utf8'));
+  }
 
   return {
     prepare(sql: string) {
@@ -1214,6 +1218,167 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('Only the document owner can reject suggestions');
     expect(html).toContain("'<span>Withdraw</span>'");
     expect(html).toContain('Awaiting owner review');
+  });
+
+  it('Phase 5 Part 1: version history snapshots, preview, permissions, and restore', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const aliceCookie = await makeCookie(alice);
+    const strangerCookie = await makeCookie(stranger);
+
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Versioned Doc', content: '# Version one' }),
+    }, env);
+    expect(createRes.status).toBe(201);
+    const doc = await createRes.json() as any;
+
+    // Initial snapshot recorded at creation
+    const initialListRes = await app.request(`/api/documents/${doc.id}/versions`, {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(initialListRes.status).toBe(200);
+    const initialList = await initialListRes.json() as any;
+    expect(initialList.versions.length).toBe(1);
+    expect(initialList.versions[0].source).toBe('initial');
+
+    // Manual checkpoint
+    const manualRes = await app.request(`/api/documents/${doc.id}/versions`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: 'First checkpoint' }),
+    }, env);
+    expect(manualRes.status).toBe(201);
+    const manual = await manualRes.json() as any;
+    expect(manual.version.label).toBe('First checkpoint');
+    expect(manual.version.source).toBe('manual');
+    expect(manual.version.wordCount).toBeGreaterThan(0);
+
+    const listRes = await app.request(`/api/documents/${doc.id}/versions`, {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    const list = await listRes.json() as any;
+    expect(list.versions.length).toBe(2);
+
+    const detailRes = await app.request(`/api/documents/${doc.id}/versions/${manual.version.id}`, {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(detailRes.status).toBe(200);
+    const detail = await detailRes.json() as any;
+    expect(detail.version.content).toBe('# Version one');
+
+    // Change current content, then restore the checkpoint
+    await app.request(`/api/documents/${doc.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: '# Version two' }),
+    }, env);
+
+    const restoreRes = await app.request(`/api/documents/${doc.id}/versions/${manual.version.id}/restore`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+    }, env);
+    expect(restoreRes.status).toBe(200);
+    const restored = await restoreRes.json() as any;
+    expect(restored.content).toBe('# Version one');
+
+    const docAfter = await app.request(`/api/documents/${doc.id}`, { headers: { Cookie: ownerCookie } }, env);
+    const docAfterData = await docAfter.json() as any;
+    expect(docAfterData.content).toBe('# Version one');
+
+    // Current state was backed up, and the restore was recorded
+    const listAfterRes = await app.request(`/api/documents/${doc.id}/versions`, {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    const listAfter = await listAfterRes.json() as any;
+    const sources = listAfter.versions.map((v: any) => v.source);
+    expect(sources).toContain('restore-backup');
+    expect(sources).toContain('restore');
+
+    const backup = listAfter.versions.find((v: any) => v.source === 'restore-backup');
+    const backupDetailRes = await app.request(`/api/documents/${doc.id}/versions/${backup.id}`, {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    const backupDetail = await backupDetailRes.json() as any;
+    expect(backupDetail.version.content).toBe('# Version two');
+
+    // Viewer is locked out of history
+    const inviteViewerRes = await app.request(`/api/documents/${doc.id}/shares`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: alice.email, role: 'viewer' }),
+    }, env);
+    expect(inviteViewerRes.status).toBe(201);
+    const inviteViewerData = await inviteViewerRes.json() as any;
+    const aliceShareUserId = inviteViewerData.share.user_id;
+    // First access adopts the invited placeholder account
+    await app.request(`/api/documents/${doc.id}`, { headers: { Cookie: aliceCookie } }, env);
+
+    const viewerList = await app.request(`/api/documents/${doc.id}/versions`, {
+      headers: { Cookie: aliceCookie },
+    }, env);
+    expect(viewerList.status).toBe(403);
+    const viewerCreate = await app.request(`/api/documents/${doc.id}/versions`, {
+      method: 'POST',
+      headers: { Cookie: aliceCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: 'nope' }),
+    }, env);
+    expect(viewerCreate.status).toBe(403);
+    const viewerRestore = await app.request(`/api/documents/${doc.id}/versions/${manual.version.id}/restore`, {
+      method: 'POST',
+      headers: { Cookie: aliceCookie, 'Content-Type': 'application/json' },
+    }, env);
+    expect(viewerRestore.status).toBe(403);
+
+    // Editor may save snapshots but not restore
+    await app.request(`/api/documents/${doc.id}/shares/${aliceShareUserId}`, {
+      method: 'PATCH',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'editor' }),
+    }, env);
+    const editorCreate = await app.request(`/api/documents/${doc.id}/versions`, {
+      method: 'POST',
+      headers: { Cookie: aliceCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: 'Editor checkpoint' }),
+    }, env);
+    expect(editorCreate.status).toBe(201);
+    const editorRestore = await app.request(`/api/documents/${doc.id}/versions/${manual.version.id}/restore`, {
+      method: 'POST',
+      headers: { Cookie: aliceCookie, 'Content-Type': 'application/json' },
+    }, env);
+    expect(editorRestore.status).toBe(403);
+
+    // Stranger has no access at all
+    const strangerList = await app.request(`/api/documents/${doc.id}/versions`, {
+      headers: { Cookie: strangerCookie },
+    }, env);
+    expect(strangerList.status).toBe(403);
+  });
+
+  it('Phase 5 Part 1: Workspace HTML renders the History tab, version modal, and diff styles', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', { headers: { Cookie: ownerCookie } }, env);
+    const html = await res.text();
+
+    expect(html).toContain('id="inspector-tab-btn-history"');
+    expect(html).toContain('id="inspector-tab-history"');
+    expect(html).toContain('id="drawer-versions-list"');
+    expect(html).toContain('id="version-label-input"');
+    expect(html).toContain('id="save-version-btn"');
+    expect(html).toContain('id="version-preview-modal"');
+    expect(html).toContain('id="version-preview-body"');
+    expect(html).toContain('id="version-restore-btn"');
+    expect(html).toContain('loadVersions');
+    expect(html).toContain('renderVersionsList');
+    expect(html).toContain('saveManualVersion');
+    expect(html).toContain('openVersionPreview');
+    expect(html).toContain('renderVersionDiffHtml');
+    expect(html).toContain('restoreSelectedVersion');
+    expect(html).toContain('closeVersionPreview');
+    expect(html).toContain('body.theme-light #suggestions-drawer .inspector-tab-active.tab-sky');
+    expect(html).toContain('.version-line-add');
+    expect(html).toContain('.version-line-del');
+    expect(html).toContain('body.theme-light #version-preview-modal .version-modal-card');
   });
 });
 

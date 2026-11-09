@@ -1189,6 +1189,109 @@ export function renderAppHtml(
       background-color: #f1f5f9 !important;
       color: #0f172a !important;
     }
+    body.theme-light #suggestions-drawer .inspector-tab-active.tab-sky {
+      background-color: #e0f2fe !important;
+      color: #0369a1 !important;
+      border-color: #bae6fd !important;
+    }
+    body.theme-light #version-label-input {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #version-label-input::placeholder {
+      color: #94a3b8 !important;
+    }
+    body.theme-light #suggestions-drawer .version-badge {
+      background-color: #f1f5f9 !important;
+      color: #334155 !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light #suggestions-drawer .version-badge.vb-restored,
+    body.theme-light #suggestions-drawer .version-badge.vb-restore {
+      background-color: #fffbeb !important;
+      color: #b45309 !important;
+      border-color: #fde68a !important;
+    }
+    body.theme-light #suggestions-drawer .version-badge.vb-restore-backup {
+      background-color: #fff1f2 !important;
+      color: #be123c !important;
+      border-color: #fecdd3 !important;
+    }
+    body.theme-light #suggestions-drawer .version-badge.vb-manual {
+      background-color: #ecfdf5 !important;
+      color: #047857 !important;
+      border-color: #a7f3d0 !important;
+    }
+    body.theme-light #suggestions-drawer .version-badge.vb-initial {
+      background-color: #e0f2fe !important;
+      color: #0369a1 !important;
+      border-color: #bae6fd !important;
+    }
+
+    /* Version preview / diff */
+    .version-line {
+      display: block;
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 0 6px;
+      border-radius: 2px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .version-line-add {
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+    .version-line-del {
+      background-color: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+      text-decoration: line-through;
+    }
+    .version-line-same {
+      color: #94a3b8;
+    }
+    .version-line-omit {
+      color: #64748b;
+      font-style: italic;
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+    body.theme-light .version-line-add {
+      background-color: #dcfce7 !important;
+      color: #166534 !important;
+    }
+    body.theme-light .version-line-del {
+      background-color: #ffe4e6 !important;
+      color: #be123c !important;
+    }
+    body.theme-light .version-line-same {
+      color: #475569 !important;
+    }
+    body.theme-light .version-line-omit {
+      color: #94a3b8 !important;
+    }
+    body.theme-light #version-preview-modal .version-modal-card {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #version-preview-modal #version-preview-title {
+      color: #0f172a !important;
+    }
+    body.theme-light #version-preview-modal #version-preview-meta,
+    body.theme-light #version-preview-modal .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light #version-preview-modal .border-slate-800 {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #version-preview-modal #version-preview-body {
+      background-color: #f8fafc !important;
+    }
+    body.theme-light #version-preview-modal button:hover {
+      background-color: #f1f5f9 !important;
+    }
     body.theme-light #suggestions-drawer .inspector-card {
       background-color: #ffffff !important;
       border-color: #e2e8f0 !important;
@@ -1717,7 +1820,7 @@ export function renderAppHtml(
 
       <!-- RIGHT SIDEBAR: Inspector (Comments + Suggestions) -->
       <div id="inspector-backdrop" onclick="toggleInspector(false)" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs md:hidden transition-opacity"></div>
-      <aside id="suggestions-drawer" class="hidden fixed inset-y-0 right-0 z-50 w-80 max-w-[90vw] border-l border-slate-800 bg-slate-900/95 flex flex-col shrink-0 text-xs select-none transition-all duration-200 shadow-2xl md:static md:z-30">
+      <aside id="suggestions-drawer" class="hidden fixed inset-y-0 right-0 z-50 w-[24rem] max-w-[90vw] border-l border-slate-800 bg-slate-900/95 flex flex-col shrink-0 text-xs select-none transition-all duration-200 shadow-2xl md:static md:z-30">
         <div class="h-12 px-3 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i data-lucide="panel-right" class="size-4 text-brand-400"></i>
@@ -1728,17 +1831,21 @@ export function renderAppHtml(
           </button>
         </div>
 
-        <!-- Primary Tabs: Comments / Suggestions -->
+        <!-- Primary Tabs: Comments / Suggestions / History -->
         <div class="px-2 py-1.5 border-b border-slate-800 flex items-center gap-1 bg-slate-950/40 shrink-0">
-          <button id="inspector-tab-btn-comments" onclick="setInspectorTab('comments')" class="inspector-tab-active tab-amber flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all">
-            <i data-lucide="message-square" class="size-3.5"></i>
-            <span>Comments</span>
-            <span id="inspector-comments-count" class="px-1.5 py-0.2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-semibold">0</span>
+          <button id="inspector-tab-btn-comments" onclick="setInspectorTab('comments')" class="inspector-tab-active tab-amber flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all">
+            <i data-lucide="message-square" class="size-3.5 shrink-0"></i>
+            <span class="truncate">Comments</span>
+            <span id="inspector-comments-count" class="px-1 py-0.2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-semibold">0</span>
           </button>
-          <button id="inspector-tab-btn-suggestions" onclick="setInspectorTab('suggestions')" class="inspector-tab-inactive flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all">
-            <i data-lucide="git-pull-request" class="size-3.5"></i>
-            <span>Suggestions</span>
-            <span id="drawer-suggestions-count" class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold">0</span>
+          <button id="inspector-tab-btn-suggestions" onclick="setInspectorTab('suggestions')" class="inspector-tab-inactive flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all">
+            <i data-lucide="git-pull-request" class="size-3.5 shrink-0"></i>
+            <span class="truncate">Suggestions</span>
+            <span id="drawer-suggestions-count" class="px-1 py-0.2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[9px] font-semibold">0</span>
+          </button>
+          <button id="inspector-tab-btn-history" onclick="setInspectorTab('history')" class="inspector-tab-inactive flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all">
+            <i data-lucide="history" class="size-3.5 shrink-0"></i>
+            <span class="truncate">History</span>
           </button>
         </div>
 
@@ -1761,6 +1868,25 @@ export function renderAppHtml(
             <button id="sug-tab-all" onclick="setSuggestionsFilter('all')" class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">All</button>
           </div>
           <div id="drawer-suggestions-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Pane: Version History -->
+        <div id="inspector-tab-history" class="hidden flex-1 flex-col min-h-0">
+          <div id="version-save-row" class="px-3 py-2 border-b border-slate-800 bg-slate-950/20 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <input id="version-label-input" type="text" maxlength="80" placeholder="Version label (optional)"
+                class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-950/70 border border-slate-700 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+              <button id="save-version-btn" onclick="saveManualVersion()"
+                class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold transition-colors shrink-0 flex items-center gap-1">
+                <i data-lucide="save" class="size-3"></i>
+                <span>Save</span>
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">Autosaves every ~5 minutes when content changes.</p>
+          </div>
+          <div id="drawer-versions-list" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
             <!-- Rendered dynamically -->
           </div>
         </div>
@@ -1794,6 +1920,36 @@ export function renderAppHtml(
   <!-- Suggestion Popover / Card (For creating or reviewing a suggestion) -->
   <div id="suggestion-popover" class="hidden fixed z-40 w-84 max-w-[92vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-3 text-xs space-y-2.5 suggestion-card select-none">
     <div id="suggestion-popover-content"></div>
+  </div>
+
+  <!-- VERSION HISTORY PREVIEW MODAL -->
+  <div id="version-preview-modal" onclick="if(event.target===this) closeVersionPreview()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-xs">
+    <div class="version-modal-card bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <p id="version-preview-title" class="font-bold text-slate-100 text-sm truncate">Version</p>
+          <p id="version-preview-meta" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="version-tab-preview" onclick="setVersionModalMode('preview')" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Preview</button>
+          <button id="version-tab-diff" onclick="setVersionModalMode('diff')" class="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200">Changes</button>
+          <button onclick="closeVersionPreview()" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close">
+            <i data-lucide="x" class="size-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="version-preview-body" class="flex-1 overflow-auto p-4 custom-scrollbar"></div>
+      <div class="px-4 py-3 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <p class="text-[10px] text-slate-500">Preview is read-only. Restoring saves the current state as a backup first.</p>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="closeVersionPreview()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">Close</button>
+          <button id="version-restore-btn" onclick="restoreSelectedVersion()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors flex items-center gap-1">
+            <i data-lucide="rotate-ccw" class="size-3.5"></i>
+            <span>Restore</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- TOAST -->
@@ -2157,7 +2313,10 @@ export function renderAppHtml(
     let activeEditorMode = 'editing'; // 'editing' | 'suggesting' | 'viewing'
     let suggestionsFilter = 'pending'; // 'pending' | 'all'
     let commentsFilter = 'open'; // 'open' | 'resolved' | 'all'
-    let inspectorTab = 'comments'; // 'comments' | 'suggestions'
+    let inspectorTab = 'comments'; // 'comments' | 'suggestions' | 'history'
+    let versionList = [];
+    let versionModalVersion = null;
+    let versionModalMode = 'preview'; // 'preview' | 'diff'
     let currentSuggestionSelection = null;
     let currentOpenSuggestionId = null;
 
@@ -3649,7 +3808,7 @@ export function renderAppHtml(
     window.toggleInspector = function(forceOpen, tab) {
       const drawer = document.getElementById('suggestions-drawer');
       if (!drawer) return;
-      if (tab === 'comments' || tab === 'suggestions') {
+      if (tab === 'comments' || tab === 'suggestions' || tab === 'history') {
         inspectorTab = tab;
       }
       if (typeof forceOpen === 'boolean') {
@@ -3671,29 +3830,44 @@ export function renderAppHtml(
     };
 
     window.setInspectorTab = function(tab) {
-      inspectorTab = (tab === 'suggestions') ? 'suggestions' : 'comments';
+      const historyAllowed = (activeDocRole === 'owner' || activeDocRole === 'editor') && !isGuest && !isPublicVisitor;
+      if (tab === 'history' && !historyAllowed) tab = 'comments';
+      inspectorTab = tab === 'suggestions' ? 'suggestions' : (tab === 'history' ? 'history' : 'comments');
+
       const commentsPane = document.getElementById('inspector-tab-comments');
       const suggestionsPane = document.getElementById('inspector-tab-suggestions');
+      const historyPane = document.getElementById('inspector-tab-history');
       const btnComments = document.getElementById('inspector-tab-btn-comments');
       const btnSuggestions = document.getElementById('inspector-tab-btn-suggestions');
+      const btnHistory = document.getElementById('inspector-tab-btn-history');
 
-      if (commentsPane) commentsPane.classList.toggle('hidden', inspectorTab !== 'comments');
-      if (suggestionsPane) {
-        suggestionsPane.classList.toggle('hidden', inspectorTab !== 'suggestions');
-        suggestionsPane.classList.toggle('flex', inspectorTab === 'suggestions');
-      }
+      const setPane = (pane, visible) => {
+        if (!pane) return;
+        pane.classList.toggle('hidden', !visible);
+        pane.classList.toggle('flex', visible);
+      };
+      setPane(commentsPane, inspectorTab === 'comments');
+      setPane(suggestionsPane, inspectorTab === 'suggestions');
+      setPane(historyPane, inspectorTab === 'history');
 
-      const baseAccent = 'flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all border ';
+      const baseAccent = 'flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all border ';
       const inactiveCls = baseAccent + 'inspector-tab-inactive text-slate-400 hover:text-slate-200 border-transparent';
       const activeCommentsCls = baseAccent + 'inspector-tab-active tab-amber bg-amber-500/15 text-amber-300 border-amber-500/30';
       const activeSuggestionsCls = baseAccent + 'inspector-tab-active bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      const activeHistoryCls = baseAccent + 'inspector-tab-active tab-sky bg-sky-500/15 text-sky-300 border-sky-500/30';
+
       if (btnComments) btnComments.className = inspectorTab === 'comments' ? activeCommentsCls : inactiveCls;
       if (btnSuggestions) btnSuggestions.className = inspectorTab === 'suggestions' ? activeSuggestionsCls : inactiveCls;
+      if (btnHistory) {
+        btnHistory.className = (inspectorTab === 'history' ? activeHistoryCls : inactiveCls) + (historyAllowed ? '' : ' hidden');
+      }
 
       if (inspectorTab === 'comments') {
         renderCommentsDrawerList();
-      } else {
+      } else if (inspectorTab === 'suggestions') {
         renderSuggestionsDrawerList();
+      } else if (inspectorTab === 'history') {
+        loadVersions();
       }
 
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -3711,6 +3885,271 @@ export function renderAppHtml(
         if (el) el.className = key === commentsFilter ? activeCls : inactiveCls;
       });
       renderCommentsDrawerList();
+    };
+
+    function versionSourceMeta(source) {
+      if (source === 'initial') return { label: 'Initial', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' };
+      if (source === 'manual') return { label: 'Manual', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+      if (source === 'restore') return { label: 'Restored', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+      if (source === 'restore-backup') return { label: 'Backup', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' };
+      return { label: 'Auto', cls: 'bg-slate-700/40 text-slate-300 border-slate-600/40' };
+    }
+
+    function getCurrentDocumentText() {
+      if (currentYDoc) return currentYDoc.getText('codemirror').toString();
+      if (view && view.state) return view.state.doc.toString();
+      return '';
+    }
+
+    window.renderVersionsList = function() {
+      const listEl = document.getElementById('drawer-versions-list');
+      if (!listEl) return;
+
+      if (!Array.isArray(versionList) || versionList.length === 0) {
+        listEl.innerHTML =
+          '<div class="p-6 text-center text-slate-400 space-y-2 my-auto">' +
+            '<div class="size-10 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mx-auto text-sky-400">' +
+              '<i data-lucide="history" class="size-5"></i>' +
+            '</div>' +
+            '<p class="font-semibold text-slate-300 text-xs">No versions yet</p>' +
+            '<p class="text-[11px] text-slate-500 leading-relaxed">Versions appear automatically as the document changes, or save one manually above.</p>' +
+          '</div>';
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        return;
+      }
+
+      listEl.innerHTML = versionList.map(v => {
+        const meta = versionSourceMeta(v.source);
+        const initial = escapeHtml((v.userName || 'A')[0].toUpperCase());
+        const avatar = v.userAvatar
+          ? '<img src="' + escapeHtml(v.userAvatar) + '" referrerpolicy="no-referrer" class="size-5 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(v.userName || '') + '" onerror="this.style.display=\\\'none\\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\\'flex\\\';" />' +
+            '<div class="size-5 rounded-full bg-sky-600 text-[10px] font-bold text-white items-center justify-center hidden">' + initial + '</div>'
+          : '<div class="size-5 rounded-full bg-sky-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
+
+        return (
+          '<button type="button" onclick="openVersionPreview(\\'' + v.id + '\\')" class="inspector-card w-full text-left p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-1.5 transition-all hover:border-slate-700">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                avatar +
+                '<div class="min-w-0">' +
+                  '<p class="font-bold text-slate-200 text-xs truncate leading-none">' + escapeHtml(v.userName || 'Autosave') + '</p>' +
+                  '<p class="text-[10px] text-slate-500 mt-0.5">' + timeAgo((v.createdAt || 0) * 1000) + '</p>' +
+                '</div>' +
+              '</div>' +
+              '<span class="version-badge vb-' + (v.source || 'auto') + ' px-1.5 py-0.5 rounded text-[10px] font-bold border ' + meta.cls + '">' + meta.label + '</span>' +
+            '</div>' +
+            (v.label ? '<p class="text-[11px] text-slate-300 truncate">' + escapeHtml(v.label) + '</p>' : '') +
+            '<p class="text-[10px] text-slate-500">' + (v.wordCount || 0) + ' words • ' + (v.charCount || 0) + ' chars</p>' +
+          '</button>'
+        );
+      }).join('');
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
+
+    window.loadVersions = async function() {
+      const listEl = document.getElementById('drawer-versions-list');
+      if (!activeDocId) {
+        versionList = [];
+        renderVersionsList();
+        return;
+      }
+      if (listEl) {
+        listEl.innerHTML = '<div class="p-6 text-center text-slate-500 text-[11px]">Loading version history...</div>';
+      }
+      try {
+        const res = await fetch('/api/documents/' + encodeURIComponent(activeDocId) + '/versions', {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        versionList = Array.isArray(data.versions) ? data.versions : [];
+        renderVersionsList();
+      } catch (err) {
+        if (listEl) {
+          listEl.innerHTML = '<div class="p-6 text-center text-rose-400 text-[11px]">Could not load version history.</div>';
+        }
+      }
+    };
+
+    window.saveManualVersion = async function() {
+      if (!activeDocId) return;
+      if (activeDocRole !== 'owner' && activeDocRole !== 'editor') {
+        showToast('Only collaborators can save versions');
+        return;
+      }
+      const input = document.getElementById('version-label-input');
+      const btn = document.getElementById('save-version-btn');
+      const label = input ? input.value.trim() : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+      }
+      try {
+        const res = await fetch('/api/documents/' + encodeURIComponent(activeDocId) + '/versions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ label })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (input) input.value = '';
+        showToast('Version saved');
+        await loadVersions();
+      } catch (err) {
+        showToast('Could not save version');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+        }
+      }
+    };
+
+    window.openVersionPreview = async function(versionId) {
+      if (!activeDocId || !versionId) return;
+      try {
+        const res = await fetch('/api/documents/' + encodeURIComponent(activeDocId) + '/versions/' + encodeURIComponent(versionId), {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.version) throw new Error('Missing version');
+        versionModalVersion = data.version;
+        versionModalMode = 'preview';
+        const modal = document.getElementById('version-preview-modal');
+        if (modal) modal.classList.remove('hidden');
+        renderVersionModal();
+      } catch (err) {
+        showToast('Could not load version');
+      }
+    };
+
+    function renderVersionDiffHtml(oldText, newText) {
+      const oldLines = String(oldText || '').split('\\n');
+      const newLines = String(newText || '').split('\\n');
+
+      let prefix = 0;
+      while (prefix < oldLines.length && prefix < newLines.length && oldLines[prefix] === newLines[prefix]) prefix++;
+      let suffix = 0;
+      while (
+        suffix < oldLines.length - prefix &&
+        suffix < newLines.length - prefix &&
+        oldLines[oldLines.length - 1 - suffix] === newLines[newLines.length - 1 - suffix]
+      ) suffix++;
+
+      const contextBefore = oldLines.slice(0, prefix);
+      const removed = oldLines.slice(prefix, oldLines.length - suffix);
+      const added = newLines.slice(prefix, newLines.length - suffix);
+      const contextAfter = oldLines.slice(oldLines.length - suffix);
+
+      if (removed.length === 0 && added.length === 0) {
+        return '<p class="text-xs text-slate-500 italic p-2">No changes from this version to the current document.</p>';
+      }
+
+      const MAX = 200;
+      const renderBlock = (lines, cls) => lines.slice(0, MAX).map(line => {
+        const text = line === '' ? ' ' : escapeHtml(line);
+        return '<span class="version-line ' + cls + '">' + text + '</span>';
+      }).join('');
+      const renderOmit = (count) => count > 0
+        ? '<span class="version-line-omit">… ' + count + ' more lines</span>'
+        : '';
+
+      let html = '';
+      const beforeShown = contextBefore.slice(-6);
+      html += renderOmit(contextBefore.length - beforeShown.length);
+      html += renderBlock(beforeShown, 'version-line-same');
+      html += renderBlock(removed, 'version-line-del');
+      html += renderOmit(removed.length - Math.min(removed.length, MAX));
+      html += renderBlock(added, 'version-line-add');
+      html += renderOmit(added.length - Math.min(added.length, MAX));
+      const afterShown = contextAfter.slice(0, 6);
+      html += renderBlock(afterShown, 'version-line-same');
+      html += renderOmit(contextAfter.length - afterShown.length);
+
+      return '<div class="space-y-0.5">' + html + '</div>';
+    }
+
+    window.renderVersionModal = function() {
+      const v = versionModalVersion;
+      if (!v) return;
+      const titleEl = document.getElementById('version-preview-title');
+      const metaEl = document.getElementById('version-preview-meta');
+      const bodyEl = document.getElementById('version-preview-body');
+      const restoreBtn = document.getElementById('version-restore-btn');
+      const isOwner = activeDocRole === 'owner';
+      const meta = versionSourceMeta(v.source);
+
+      if (restoreBtn) restoreBtn.classList.toggle('hidden', !isOwner);
+      if (titleEl) titleEl.textContent = v.label || (meta.label + ' version');
+      if (metaEl) {
+        const when = v.createdAt ? new Date(v.createdAt * 1000).toLocaleString() : '';
+        metaEl.textContent = (v.userName || 'Autosave') + ' • ' + when + ' • ' + (v.wordCount || 0) + ' words';
+      }
+
+      const previewTab = document.getElementById('version-tab-preview');
+      const diffTab = document.getElementById('version-tab-diff');
+      const activeCls = 'px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30';
+      const inactiveCls = 'px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200';
+      if (previewTab) previewTab.className = versionModalMode === 'preview' ? activeCls : inactiveCls;
+      if (diffTab) diffTab.className = versionModalMode === 'diff' ? activeCls : inactiveCls;
+
+      if (!bodyEl) return;
+      if (versionModalMode === 'preview') {
+        bodyEl.innerHTML = '<pre class="text-xs text-slate-200 whitespace-pre-wrap break-words font-mono leading-relaxed">' + escapeHtml(v.content || '') + '</pre>';
+      } else {
+        bodyEl.innerHTML = renderVersionDiffHtml(v.content || '', getCurrentDocumentText());
+      }
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
+
+    window.setVersionModalMode = function(mode) {
+      versionModalMode = mode === 'diff' ? 'diff' : 'preview';
+      renderVersionModal();
+    };
+
+    window.closeVersionPreview = function() {
+      const modal = document.getElementById('version-preview-modal');
+      if (modal) modal.classList.add('hidden');
+      versionModalVersion = null;
+    };
+
+    window.restoreSelectedVersion = async function() {
+      if (!versionModalVersion || !activeDocId) return;
+      if (activeDocRole !== 'owner') {
+        showToast('Only the document owner can restore versions');
+        return;
+      }
+      const v = versionModalVersion;
+      const when = v.createdAt ? new Date(v.createdAt * 1000).toLocaleString() : 'this version';
+      if (!window.confirm('Restore the version from ' + when + '? The current state will be saved as a backup first.')) return;
+
+      const btn = document.getElementById('version-restore-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+      }
+      try {
+        const res = await fetch('/api/documents/' + encodeURIComponent(activeDocId) + '/versions/' + encodeURIComponent(v.id) + '/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        closeVersionPreview();
+        showToast('Version restored');
+        await loadVersions();
+      } catch (err) {
+        showToast('Could not restore version');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+        }
+      }
     };
 
     window.jumpToComment = function(commentId) {
@@ -6124,6 +6563,7 @@ export function renderAppHtml(
         closeLoginModal();
         closeNotifMenu();
         closeGoogleMenu();
+        closeVersionPreview();
         const inspector = document.getElementById('suggestions-drawer');
         if (inspector && !inspector.classList.contains('hidden')) {
           toggleInspector(false);
