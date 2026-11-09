@@ -1720,21 +1720,22 @@ export function renderAppHtml(
     </main>
   </div>
 
-  <!-- Floating + Comment Action Button (Triggered on text selection) -->
-  <button id="floating-comment-btn" onclick="openCommentFormForCurrentSelection(event)"
-    class="hidden fixed z-40 items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-amber-400 hover:text-amber-300 shadow-xl text-xs font-semibold hover:border-amber-500/50 transition-all select-none group"
-    title="Add inline comment">
-    <i data-lucide="message-square-plus" class="size-3.5"></i>
-    <span>Comment</span>
-  </button>
+  <!-- Floating Selection Action Bar (Comment always; Suggest additionally in Suggesting mode) -->
+  <div id="floating-selection-bar" class="hidden fixed z-40 items-center gap-1.5 select-none">
+    <button id="floating-comment-btn" onclick="openCommentFormForCurrentSelection(event)"
+      class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-amber-400 hover:text-amber-300 shadow-xl text-xs font-semibold hover:border-amber-500/50 transition-all select-none group"
+      title="Add inline comment">
+      <i data-lucide="message-square-plus" class="size-3.5"></i>
+      <span>Comment</span>
+    </button>
 
-  <!-- Floating Suggestion Action Button (Triggered on text selection in Suggesting mode) -->
-  <button id="floating-suggest-btn" onclick="openSuggestionFormForCurrentSelection(event)"
-    class="hidden fixed z-40 items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900 border border-emerald-500/60 text-emerald-400 hover:text-emerald-300 shadow-xl text-xs font-semibold hover:border-emerald-400 transition-all select-none group"
-    title="Suggest edit / change">
-    <i data-lucide="git-pull-request" class="size-3.5"></i>
-    <span>Suggest Edit</span>
-  </button>
+    <button id="floating-suggest-btn" onclick="openSuggestionFormForCurrentSelection(event)"
+      class="hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900 border border-emerald-500/60 text-emerald-400 hover:text-emerald-300 shadow-xl text-xs font-semibold hover:border-emerald-400 transition-all select-none group"
+      title="Suggest edit / change">
+      <i data-lucide="git-pull-request" class="size-3.5"></i>
+      <span>Suggest Edit</span>
+    </button>
+  </div>
 
   <!-- Comment Thread Popover / Card (For creating or interacting with a thread) -->
   <div id="comment-popover" class="hidden fixed z-40 w-80 max-w-[92vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-3 text-xs space-y-2.5 comment-card select-none">
@@ -2421,14 +2422,12 @@ export function renderAppHtml(
       if (!cmView || !cmView.state) return;
       const sel = cmView.state.selection.main;
       if (sel.empty) {
-        if (!popoverIsOpen) hideFloatingCommentBtn();
-        hideFloatingSuggestBtn();
+        if (!popoverIsOpen) hideFloatingSelectionBar();
         return;
       }
       const text = cmView.state.sliceDoc(sel.from, sel.to).trim();
       if (!text) {
-        hideFloatingCommentBtn();
-        hideFloatingSuggestBtn();
+        hideFloatingSelectionBar();
         return;
       }
       const coords = cmView.coordsAtPos(sel.to);
@@ -2451,21 +2450,14 @@ export function renderAppHtml(
         coords: { left: coords.left, top: coords.top }
       };
 
-      if (activeEditorMode === 'suggesting') {
-        hideFloatingCommentBtn();
-        positionFloatingSuggestBtn(coords.left, coords.top - 36);
-      } else {
-        // Both editing and viewing modes allow commenting on selected text
-        hideFloatingSuggestBtn();
-        positionFloatingCommentBtn(coords.left, coords.top - 36);
-      }
+      // Comment is always available; Suggest appears additionally in Suggesting mode
+      positionFloatingSelectionBar(coords.left, coords.top - 36, activeEditorMode === 'suggesting');
     }
 
     function handlePreviewSelection() {
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || !sel.rangeCount) {
-        if (!popoverIsOpen) hideFloatingCommentBtn();
-        hideFloatingSuggestBtn();
+        if (!popoverIsOpen) hideFloatingSelectionBar();
         return;
       }
       const previewEl = document.getElementById('md-preview-content');
@@ -2474,8 +2466,7 @@ export function renderAppHtml(
       }
       const text = sel.toString().trim();
       if (!text) {
-        hideFloatingCommentBtn();
-        hideFloatingSuggestBtn();
+        hideFloatingSelectionBar();
         return;
       }
       const range = sel.getRangeAt(0);
@@ -2509,53 +2500,44 @@ export function renderAppHtml(
         coords: { left: rect.left + rect.width / 2, top: rect.top }
       };
 
-      if (activeEditorMode === 'suggesting') {
-        hideFloatingCommentBtn();
-        positionFloatingSuggestBtn(rect.left + rect.width / 2, rect.top - 36);
-      } else {
-        // Both editing and viewing modes allow commenting on selected text
-        hideFloatingSuggestBtn();
-        positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36);
+      // Comment is always available; Suggest appears additionally in Suggesting mode
+      positionFloatingSelectionBar(rect.left + rect.width / 2, rect.top - 36, activeEditorMode === 'suggesting');
+    }
+
+    function positionFloatingSelectionBar(x, y, showSuggest) {
+      const bar = document.getElementById('floating-selection-bar');
+      if (!bar) return;
+      const commentBtn = document.getElementById('floating-comment-btn');
+      const suggestBtn = document.getElementById('floating-suggest-btn');
+
+      if (commentBtn) {
+        commentBtn.classList.remove('hidden');
+        commentBtn.classList.add('flex');
+      }
+      if (suggestBtn) {
+        suggestBtn.classList.toggle('hidden', !showSuggest);
+        suggestBtn.classList.toggle('flex', Boolean(showSuggest));
+      }
+
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+
+      const barWidth = bar.offsetWidth || (showSuggest ? 240 : 110);
+      const posX = Math.max(12, Math.min(window.innerWidth - barWidth - 12, x - barWidth / 2));
+      const posY = Math.max(60, Math.min(window.innerHeight - 50, y));
+      bar.style.left = posX + 'px';
+      bar.style.top = posY + 'px';
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
       }
     }
 
-    function positionFloatingCommentBtn(x, y) {
-      const btn = document.getElementById('floating-comment-btn');
-      if (!btn) return;
-      const btnWidth = 100;
-      const posX = Math.max(12, Math.min(window.innerWidth - btnWidth - 12, x - btnWidth / 2));
-      const posY = Math.max(60, Math.min(window.innerHeight - 50, y));
-      btn.style.left = posX + 'px';
-      btn.style.top = posY + 'px';
-      btn.classList.remove('hidden');
-      btn.classList.add('flex');
-    }
-
-    function hideFloatingCommentBtn() {
-      const btn = document.getElementById('floating-comment-btn');
-      if (btn) {
-        btn.classList.add('hidden');
-        btn.classList.remove('flex');
-      }
-    }
-
-    function positionFloatingSuggestBtn(x, y) {
-      const btn = document.getElementById('floating-suggest-btn');
-      if (!btn) return;
-      const btnWidth = 115;
-      const posX = Math.max(12, Math.min(window.innerWidth - btnWidth - 12, x - btnWidth / 2));
-      const posY = Math.max(60, Math.min(window.innerHeight - 50, y));
-      btn.style.left = posX + 'px';
-      btn.style.top = posY + 'px';
-      btn.classList.remove('hidden');
-      btn.classList.add('flex');
-    }
-
-    function hideFloatingSuggestBtn() {
-      const btn = document.getElementById('floating-suggest-btn');
-      if (btn) {
-        btn.classList.add('hidden');
-        btn.classList.remove('flex');
+    function hideFloatingSelectionBar() {
+      const bar = document.getElementById('floating-selection-bar');
+      if (bar) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
       }
     }
 
@@ -2723,12 +2705,12 @@ export function renderAppHtml(
         event.stopPropagation();
       }
       if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
-        hideFloatingCommentBtn();
+        hideFloatingSelectionBar();
         openLoginModal('comment');
         return;
       }
       if (!currentCommentSelection) return;
-      hideFloatingCommentBtn();
+      hideFloatingSelectionBar();
 
       const popover = document.getElementById('comment-popover');
       const content = document.getElementById('comment-popover-content');
@@ -3787,7 +3769,7 @@ export function renderAppHtml(
         event.stopPropagation();
       }
       if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
-        hideFloatingSuggestBtn();
+        hideFloatingSelectionBar();
         openLoginModal('suggest');
         return;
       }
@@ -3802,8 +3784,7 @@ export function renderAppHtml(
     };
 
     window.openSuggestionFormWithInitial = function(from, to, originalText, initialReplacement, coords) {
-      hideFloatingSuggestBtn();
-      hideFloatingCommentBtn();
+      hideFloatingSelectionBar();
       const popover = document.getElementById('suggestion-popover');
       const content = document.getElementById('suggestion-popover-content');
       if (!popover || !content) return;
@@ -4392,9 +4373,8 @@ export function renderAppHtml(
 
     document.addEventListener('mousedown', (e) => {
       const popover = document.getElementById('comment-popover');
-      const btn = document.getElementById('floating-comment-btn');
+      const floatingBar = document.getElementById('floating-selection-bar');
       const sugPopover = document.getElementById('suggestion-popover');
-      const sugBtn = document.getElementById('floating-suggest-btn');
       const modeDropdown = document.getElementById('mode-dropdown');
       const modeBtn = document.getElementById('mode-switcher-btn');
 
@@ -4404,12 +4384,11 @@ export function renderAppHtml(
         }
       }
 
-      if (btn && !btn.contains(e.target) && !e.target.closest('.cm-content') && !e.target.closest('#md-preview-content')) {
-        hideFloatingCommentBtn();
-      }
-
-      if (sugBtn && !sugBtn.contains(e.target) && !e.target.closest('.cm-content') && !e.target.closest('#md-preview-content')) {
-        hideFloatingSuggestBtn();
+      if (floatingBar && !floatingBar.classList.contains('hidden') &&
+          !floatingBar.contains(e.target) &&
+          !e.target.closest('.cm-content') &&
+          !e.target.closest('#md-preview-content')) {
+        hideFloatingSelectionBar();
       }
 
       if (popover && !popover.classList.contains('hidden')) {
@@ -4568,7 +4547,7 @@ export function renderAppHtml(
         cancelAnimationFrame(previewAnimFrame);
         previewAnimFrame = null;
       }
-      hideFloatingCommentBtn();
+      hideFloatingSelectionBar();
       closeCommentPopover();
       currentCommentSelection = null;
       currentOpenCommentId = null;

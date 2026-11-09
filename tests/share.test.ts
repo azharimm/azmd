@@ -943,8 +943,10 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
 
-    // 1. Floating button on selection
+    // 1. Floating selection action bar (Comment always; Suggest in Suggesting mode)
+    expect(html).toContain('id="floating-selection-bar"');
     expect(html).toContain('id="floating-comment-btn"');
+    expect(html).toContain('id="floating-suggest-btn"');
     expect(html).toContain('openCommentFormForCurrentSelection');
     expect(html).toContain('openCommentThread');
 
@@ -1192,10 +1194,12 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('Direct formatting is disabled in Suggesting mode');
     expect(html).toContain('Document is read-only in Viewing mode');
 
-    // 4. Viewing mode displays comment button on selection
-    expect(html).toContain('// Both editing and viewing modes allow commenting on selected text');
-    expect(html).toContain('positionFloatingCommentBtn(coords.left, coords.top - 36)');
-    expect(html).toContain('positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36)');
+    // 4. Comment is available in every mode; Suggest appears additionally in Suggesting mode
+    expect(html).toContain('// Comment is always available; Suggest appears additionally in Suggesting mode');
+    expect(html).toContain("positionFloatingSelectionBar(coords.left, coords.top - 36, activeEditorMode === 'suggesting')");
+    expect(html).toContain("positionFloatingSelectionBar(rect.left + rect.width / 2, rect.top - 36, activeEditorMode === 'suggesting')");
+    expect(html).toContain('hideFloatingSelectionBar');
+    expect(html).toContain('floating-selection-bar');
 
     // 5. Suggestions Drawer rendering and timeAgo timestamp helper
     expect(html).toContain('function timeAgo(ts)');
