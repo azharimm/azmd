@@ -1437,6 +1437,13 @@ export function renderAppHtml(
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
 
+  <!-- Connection / session status banner -->
+  <div id="connection-banner" class="hidden fixed top-[3.75rem] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-3 py-1.5 rounded-full border shadow-xl text-[11px] font-semibold items-center gap-2">
+    <i id="connection-banner-icon" data-lucide="wifi-off" class="size-3.5"></i>
+    <span id="connection-banner-text"></span>
+    <a id="connection-banner-action" href="/auth/google" class="hidden underline underline-offset-2">Sign in</a>
+  </div>
+
   <!-- TOP NAV -->
   <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-40 select-none">
     <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
@@ -5166,6 +5173,109 @@ export function renderAppHtml(
     }
 
     // ── Sync & Connection Status ───────────────────────────────────────────────
+    let connectionBannerState = 'hidden';
+    let sessionExpired = false;
+    let lastSessionCheckAt = 0;
+    let lastClientErrorToastAt = 0;
+
+    function setConnectionBanner(state) {
+      if (connectionBannerState === 'expired' && state !== 'expired' && state !== 'hidden') return;
+      const banner = document.getElementById('connection-banner');
+      const text = document.getElementById('connection-banner-text');
+      const icon = document.getElementById('connection-banner-icon');
+      const action = document.getElementById('connection-banner-action');
+      if (!banner) return;
+
+      if (state === 'hidden') {
+        connectionBannerState = 'hidden';
+        banner.className = 'hidden fixed top-[3.75rem] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-3 py-1.5 rounded-full border shadow-xl text-[11px] font-semibold items-center gap-2';
+        return;
+      }
+
+      connectionBannerState = state;
+      const variants = {
+        offline: {
+          text: 'You are offline. Edits will sync when the connection returns.',
+          icon: 'wifi-off',
+          classes: 'bg-rose-500/15 border-rose-500/30 text-rose-300',
+        },
+        reconnecting: {
+          text: 'Reconnecting to the collaboration server...',
+          icon: 'loader-2',
+          classes: 'bg-amber-500/15 border-amber-500/30 text-amber-300',
+        },
+        expired: {
+          text: 'Your session expired. Sign in again to keep editing.',
+          icon: 'clock',
+          classes: 'bg-amber-500/15 border-amber-500/30 text-amber-300',
+        },
+      };
+      const variant = variants[state] || variants.reconnecting;
+
+      banner.className = 'fixed top-[3.75rem] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-3 py-1.5 rounded-full border shadow-xl text-[11px] font-semibold flex items-center gap-2 ' + variant.classes;
+      if (text) text.textContent = variant.text;
+      if (icon) {
+        const nextIcon = document.createElement('i');
+        nextIcon.id = 'connection-banner-icon';
+        nextIcon.setAttribute('data-lucide', variant.icon);
+        nextIcon.setAttribute('class', 'size-3.5' + (state === 'reconnecting' ? ' animate-spin' : ''));
+        icon.replaceWith(nextIcon);
+      }
+      if (action) action.classList.toggle('hidden', state !== 'expired');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    function hideConnectionBannerIfOnline() {
+      if (navigator.onLine && connectionBannerState !== 'expired') {
+        setConnectionBanner('hidden');
+      }
+    }
+
+    async function checkSessionStatus() {
+      if (isGuest || isPublicVisitor || sessionExpired) return;
+      const now = Date.now();
+      if (now - lastSessionCheckAt < 60000) return;
+      lastSessionCheckAt = now;
+      try {
+        const res = await fetch('/auth/me', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.authenticated === false) {
+          sessionExpired = true;
+          setConnectionBanner('expired');
+        }
+      } catch (e) {}
+    }
+
+    function reportClientError() {
+      const now = Date.now();
+      if (now - lastClientErrorToastAt < 8000) return;
+      lastClientErrorToastAt = now;
+      if (typeof window.showToast === 'function') {
+        window.showToast('Something went wrong. Please try again.');
+      }
+    }
+
+    window.addEventListener('offline', () => setConnectionBanner('offline'));
+    window.addEventListener('online', () => {
+      if (connectionBannerState === 'expired') return;
+      if (currentProvider && currentProvider.wsconnected) {
+        setConnectionBanner('hidden');
+      } else {
+        setConnectionBanner('reconnecting');
+      }
+    });
+    window.addEventListener('focus', checkSessionStatus);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkSessionStatus();
+    });
+    window.addEventListener('error', (event) => {
+      if (event && event.message) reportClientError();
+    });
+    window.addEventListener('unhandledrejection', () => reportClientError());
+    setTimeout(checkSessionStatus, 2000);
+    if (!navigator.onLine) setConnectionBanner('offline');
+
     function setSyncStatus(status) {
       const txt = document.getElementById('sync-status-text');
       const wrapper = document.getElementById('sync-icon-wrapper') || document.getElementById('sync-icon')?.parentElement;
@@ -5332,10 +5442,13 @@ export function renderAppHtml(
         if (activeDocId !== docId) return;
         if (event.status === 'connected') {
           setSyncStatus('Live');
+          hideConnectionBannerIfOnline();
         } else if (event.status === 'connecting') {
           setSyncStatus('Connecting...');
+          setConnectionBanner(navigator.onLine ? 'reconnecting' : 'offline');
         } else {
           setSyncStatus('Offline');
+          setConnectionBanner(navigator.onLine ? 'reconnecting' : 'offline');
         }
       });
 
@@ -5345,6 +5458,7 @@ export function renderAppHtml(
         if (isSynced) {
           hideDocLoadingState();
           setSyncStatus('Live');
+          hideConnectionBannerIfOnline();
           syncEditorModeFromDoc();
           schedulePreviewUpdate();
           syncCommentDecorations(ydoc);
@@ -5442,6 +5556,35 @@ export function renderAppHtml(
     // ── Document List & Selection ──────────────────────────────────────────────
     let contextMenuDoc = null;
     let pendingDeleteDocId = null;
+    let welcomeDocAttempted = false;
+
+    async function createWelcomeDocIfFirstRun() {
+      if (welcomeDocAttempted) return false;
+      welcomeDocAttempted = true;
+      try {
+        if (localStorage.getItem('marksync_welcome_created') === '1') return false;
+        const res = await fetch('/api/documents', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ welcome: true }),
+        });
+        if (!res.ok) return false;
+        const doc = await res.json();
+        localStorage.setItem('marksync_welcome_created', '1');
+        try {
+          const listRes = await fetch('/api/documents');
+          if (listRes.ok) {
+            allDocs = await listRes.json();
+            renderDocList();
+          }
+        } catch (e) {}
+        await openDoc(doc.id, true);
+        showToast('Welcome guide created');
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
     async function loadDocList() {
       if (isPublicVisitor) {
@@ -5490,7 +5633,8 @@ export function renderAppHtml(
           } else if (allDocs.shared && allDocs.shared.length > 0) {
             await openDoc(allDocs.shared[0].id, true);
           } else if (!isPublicVisitor && !isGuest) {
-            await createNewDoc();
+            const welcomeCreated = await createWelcomeDocIfFirstRun();
+            if (!welcomeCreated) await createNewDoc();
           }
         }
       } catch (err) {

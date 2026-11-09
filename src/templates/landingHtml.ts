@@ -56,7 +56,28 @@ export function renderLandingHtml(user?: UserSession | null): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MarkSync — Real-Time Markdown Document Collaboration</title>
+  <title>MarkSync — Real-Time Markdown Collaboration with Suggestions & Version History</title>
+  <meta name="description" content="MarkSync is a real-time Markdown workspace with live multiplayer editing, Git-style suggestions, inline comments, version history, and one-click export.">
+  <meta name="keywords" content="Markdown editor, real-time collaboration, suggestions, version history, document review, Yjs, Cloudflare Workers">
+  <meta name="author" content="MarkSync">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#10b981">
+  <link rel="canonical" href="https://marksync-id.azhari-marzan.workers.dev/">
+  <link rel="icon" type="image/svg+xml" href="/marksync-logo.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MarkSync">
+  <meta property="og:title" content="MarkSync — Real-Time Markdown Collaboration">
+  <meta property="og:description" content="Live multiplayer editing, Git-style suggestions, inline comments, version history, and export in one Markdown workspace.">
+  <meta property="og:url" content="https://marksync-id.azhari-marzan.workers.dev/">
+  <meta property="og:image" content="https://marksync-id.azhari-marzan.workers.dev/og-image.svg">
+  <meta property="og:image:type" content="image/svg+xml">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MarkSync — Real-Time Markdown Collaboration">
+  <meta name="twitter:description" content="Live multiplayer editing, Git-style suggestions, inline comments, version history, and export in one Markdown workspace.">
+  <meta name="twitter:image" content="https://marksync-id.azhari-marzan.workers.dev/og-image.svg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MarkSync","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://marksync-id.azhari-marzan.workers.dev/","description":"Real-time Markdown workspace with Git-style suggestions, inline comments, version history, and export.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -259,7 +280,7 @@ export function renderLandingHtml(user?: UserSession | null): string {
         </h1>
 
         <p class="text-sm sm:text-lg text-slate-300 font-normal leading-relaxed px-2">
-          Create, edit, and review <code class="text-brand-400 font-mono font-semibold bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">.md</code> documents with your team in real time. Full cursor presence, Git-style suggestions, paragraph comments, and granular link permissions.
+          Create, edit, and review <code class="text-brand-400 font-mono font-semibold bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">.md</code> documents with your team in real time. Live cursors, Git-style suggestions, paragraph comments, version history, and one-click export.
         </p>
 
         <!-- CTA Buttons -->

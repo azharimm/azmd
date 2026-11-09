@@ -15,6 +15,82 @@ export { DocumentRoomDO, UserInboxDO };
 
 export const app = new Hono();
 
+// ─── Baseline security headers ───────────────────────────────────────────────
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https: wss: ws:",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com",
+  "object-src 'none'",
+].join('; ');
+
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  c.header('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+  if (c.req.url.startsWith('https://')) {
+    c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+});
+
+// ─── Best-effort rate limiting (per isolate) ─────────────────────────────────
+type RateBucket = { count: number; resetAt: number };
+const rateBuckets = new Map<string, RateBucket>();
+
+function clientIp(c: any): string {
+  return (
+    c.req.header('CF-Connecting-IP') ||
+    (c.req.header('x-forwarded-for') || '').split(',')[0].trim() ||
+    'local'
+  );
+}
+
+function checkRateLimit(c: any, limit: number, windowMs: number): { allowed: boolean; retryAfter: number } {
+  const key = clientIp(c);
+  const now = Date.now();
+  let bucket = rateBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + windowMs };
+    rateBuckets.set(key, bucket);
+  }
+  if (bucket.count >= limit) {
+    return { allowed: false, retryAfter: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) };
+  }
+  bucket.count += 1;
+  if (rateBuckets.size > 5000) {
+    for (const [bucketKey, value] of rateBuckets) {
+      if (value.resetAt <= now) rateBuckets.delete(bucketKey);
+    }
+  }
+  return { allowed: true, retryAfter: 0 };
+}
+
+app.use('/auth/*', async (c, next) => {
+  const limit = checkRateLimit(c, 60, 60_000);
+  if (!limit.allowed) {
+    c.header('Retry-After', String(limit.retryAfter));
+    return c.json({ error: 'Too many requests. Please try again shortly.' }, 429);
+  }
+  await next();
+});
+
+app.use('/api/*', async (c, next) => {
+  const limit = checkRateLimit(c, 300, 60_000);
+  if (!limit.allowed) {
+    c.header('Retry-After', String(limit.retryAfter));
+    return c.json({ error: 'Too many requests. Please slow down.' }, 429);
+  }
+  await next();
+});
+
 app.get('/assets/collab.bundle.js', (c) => {
   return c.body(collabBundle, 200, {
     'Content-Type': 'application/javascript; charset=utf-8',
@@ -45,6 +121,38 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
   <circle cx="24" cy="14" r="2.75" fill="url(#marksync-grad-accent)" stroke="#ffffff" stroke-width="1.5" />
   <path d="M21 34H27M27 34L25 32M27 34L25 36" stroke="url(#marksync-grad-accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
 </svg>`;
+
+const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="55%" stop-color="#052e2b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1050" cy="110" r="220" fill="#10b981" fill-opacity="0.12"/>
+  <circle cx="140" cy="560" r="180" fill="#38bdf8" fill-opacity="0.08"/>
+  <rect x="80" y="78" width="64" height="64" rx="16" fill="url(#brand)"/>
+  <path d="M104 92v36M94 100l10 8 10-8M94 120l10-8 10 8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="164" y="124" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="40" font-weight="800" fill="#f8fafc">MarkSync</text>
+  <text x="80" y="300" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="66" font-weight="800" fill="#f8fafc">Real-time Markdown</text>
+  <text x="80" y="382" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="66" font-weight="800" fill="#34d399">collaboration.</text>
+  <text x="80" y="462" font-family="Inter, Arial, sans-serif" font-size="26" fill="#94a3b8">Live editing · Git-style suggestions · Comments · Version history · Export</text>
+  <rect x="80" y="520" width="1040" height="1" fill="#1e293b"/>
+  <text x="80" y="566" font-family="Inter, Arial, sans-serif" font-size="22" fill="#64748b">marksync-id.azhari-marzan.workers.dev</text>
+</svg>`;
+
+app.get('/og-image.svg', (c) => {
+  return c.body(OG_IMAGE_SVG, 200, {
+    'Content-Type': 'image/svg+xml',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
 
 app.get('/marksync-logo.svg', (c) => {
   return c.body(LOGO_SVG, 200, {

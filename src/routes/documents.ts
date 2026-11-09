@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { getSession, type UserSession } from '../utils/auth.js';
 import { pushInboxEvent } from '../utils/notify.js';
 import { ensureUser } from '../utils/user.js';
+import { WELCOME_DOC_MARKDOWN, WELCOME_DOC_TITLE } from '../utils/welcome.js';
 import type { D1Database } from '@cloudflare/workers-types';
 
 type Env = { DB: D1Database; DOCUMENT_ROOM: any };
@@ -161,8 +162,9 @@ docs.post('/', async (c) => {
   await ensureUser(db, user);
 
   const body = await c.req.json().catch(() => ({}));
-  const title: string = (body?.title ?? 'Untitled').slice(0, 200);
-  const content: string = body?.content ?? '';
+  const isWelcome = body?.welcome === true;
+  const title: string = (isWelcome ? WELCOME_DOC_TITLE : (body?.title ?? 'Untitled')).slice(0, 200);
+  const content: string = isWelcome ? WELCOME_DOC_MARKDOWN : (body?.content ?? '');
   const id = crypto.randomUUID();
 
   await db
