@@ -806,6 +806,55 @@ export function renderAppHtml(
       border-color: #059669 !important;
     }
 
+    /* Grouped floating bar: Comment + Suggest Edit share one segmented pill */
+    #floating-selection-bar.grouped {
+      gap: 0;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 9999px;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+    }
+    #floating-selection-bar.grouped #floating-comment-btn,
+    #floating-selection-bar.grouped #floating-suggest-btn {
+      border: 0 !important;
+      border-radius: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+    }
+    #floating-selection-bar.grouped #floating-comment-btn:hover {
+      background-color: #1e293b !important;
+    }
+    #floating-selection-bar.grouped #floating-suggest-btn {
+      border-left: 1px solid #334155 !important;
+    }
+    #floating-selection-bar.grouped #floating-suggest-btn:hover {
+      background-color: rgba(16, 185, 129, 0.14) !important;
+    }
+    body.theme-light #floating-selection-bar.grouped {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 4px 6px -2px rgba(15, 23, 42, 0.08) !important;
+    }
+    body.theme-light #floating-selection-bar.grouped #floating-comment-btn,
+    body.theme-light #floating-selection-bar.grouped #floating-suggest-btn {
+      border: 0 !important;
+      border-radius: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+    }
+    body.theme-light #floating-selection-bar.grouped #floating-comment-btn:hover {
+      background-color: #f1f5f9 !important;
+      color: #d97706 !important;
+    }
+    body.theme-light #floating-selection-bar.grouped #floating-suggest-btn {
+      border-left: 1px solid #e2e8f0 !important;
+    }
+    body.theme-light #floating-selection-bar.grouped #floating-suggest-btn:hover {
+      background-color: #ecfdf5 !important;
+      color: #047857 !important;
+    }
+
     body.theme-light #comment-popover,
     body.theme-light .comment-card {
       background-color: #ffffff !important;
@@ -2509,6 +2558,9 @@ export function renderAppHtml(
       if (!bar) return;
       const commentBtn = document.getElementById('floating-comment-btn');
       const suggestBtn = document.getElementById('floating-suggest-btn');
+
+      // Two actions share one segmented pill; a single action keeps its standalone pill
+      bar.classList.toggle('grouped', Boolean(showSuggest));
 
       if (commentBtn) {
         commentBtn.classList.remove('hidden');

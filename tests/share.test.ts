@@ -1200,6 +1200,9 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain("positionFloatingSelectionBar(rect.left + rect.width / 2, rect.top - 36, activeEditorMode === 'suggesting')");
     expect(html).toContain('hideFloatingSelectionBar');
     expect(html).toContain('floating-selection-bar');
+    expect(html).toContain("bar.classList.toggle('grouped', Boolean(showSuggest))");
+    expect(html).toContain('#floating-selection-bar.grouped');
+    expect(html).toContain('body.theme-light #floating-selection-bar.grouped');
 
     // 5. Suggestions Drawer rendering and timeAgo timestamp helper
     expect(html).toContain('function timeAgo(ts)');
