@@ -1104,6 +1104,29 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('setSuggestionsFilter(\'pending\')');
     expect(html).toContain('setSuggestionsFilter(\'all\')');
 
+    // 2b. Inspector shell unifies Comments + Suggestions tabs
+    expect(html).toContain('id="inspector-tab-comments"');
+    expect(html).toContain('id="inspector-tab-suggestions"');
+    expect(html).toContain('id="inspector-tab-btn-comments"');
+    expect(html).toContain('id="inspector-tab-btn-suggestions"');
+    expect(html).toContain('id="drawer-comments-list"');
+    expect(html).toContain('id="comments-count-badge"');
+    expect(html).toContain('id="inspector-backdrop"');
+    expect(html).toContain('inspector-filter-active');
+    expect(html).toContain('id="com-tab-open"');
+    expect(html).toContain('id="com-tab-resolved"');
+    expect(html).toContain('id="com-tab-all"');
+    expect(html).toContain('toggleInspector');
+    expect(html).toContain('setInspectorTab');
+    expect(html).toContain('setCommentsFilter');
+    expect(html).toContain('renderCommentsDrawerList');
+    expect(html).toContain('jumpToComment');
+    expect(html).toContain('submitInspectorReply');
+    expect(html).toContain('focusInspectorComment');
+    expect(html).toContain('focusInspectorSuggestion');
+    expect(html).toContain('inspector-card');
+    expect(html).toContain('inspector-suggestion-');
+
     // 3. Floating suggest trigger & popover
     expect(html).toContain('id="floating-suggest-btn"');
     expect(html).toContain('id="suggestion-popover"');
@@ -1132,6 +1155,9 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('body.theme-light #suggestion-popover textarea');
     expect(html).toContain('body.theme-light #no-access-state');
     expect(html).toContain('body.theme-light #google-menu a[href="/auth/logout"]:hover');
+    expect(html).toContain('body.theme-light #suggestions-drawer .inspector-card');
+    expect(html).toContain('body.theme-light #suggestions-drawer .inspector-tab-active');
+    expect(html).toContain('body.theme-light #suggestions-drawer .inspector-filter-active');
 
     // 6. Direct editing mode restriction to document owner
     expect(html).toContain("optEditing.classList.add('hidden')");

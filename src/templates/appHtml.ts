@@ -1094,6 +1094,15 @@ export function renderAppHtml(
     body.theme-light #suggestions-drawer .text-slate-100 {
       color: #0f172a !important;
     }
+    body.theme-light #suggestions-drawer .text-slate-300 {
+      color: #475569 !important;
+    }
+    body.theme-light #suggestions-drawer .text-slate-400 {
+      color: #64748b !important;
+    }
+    body.theme-light #suggestions-drawer .text-slate-500 {
+      color: #94a3b8 !important;
+    }
     body.theme-light #suggestions-drawer button:has([data-lucide="x"]):hover {
       background-color: #f1f5f9 !important;
       color: #0f172a !important;
@@ -1101,6 +1110,74 @@ export function renderAppHtml(
     body.theme-light #suggestions-drawer div[class*="bg-slate-800"] {
       background-color: #f1f5f9 !important;
       border-color: #cbd5e1 !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-tab-active {
+      background-color: #ecfdf5 !important;
+      color: #047857 !important;
+      border-color: #a7f3d0 !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-tab-active.tab-amber {
+      background-color: #fffbeb !important;
+      color: #b45309 !important;
+      border-color: #fde68a !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-tab-inactive {
+      color: #64748b !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-tab-inactive:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-filter-active {
+      background-color: #fffbeb !important;
+      color: #b45309 !important;
+      border-color: #fde68a !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-filter-inactive {
+      color: #64748b !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-filter-inactive:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05) !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card:hover {
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card .text-slate-100,
+    body.theme-light #suggestions-drawer .inspector-card .text-slate-200 {
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card .text-slate-300 {
+      color: #334155 !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card .text-slate-400,
+    body.theme-light #suggestions-drawer .inspector-card .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card div[class*="bg-slate-950"],
+    body.theme-light #suggestions-drawer .inspector-card p[class*="bg-slate-950"] {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+      color: #334155 !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card input {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card input::placeholder {
+      color: #94a3b8 !important;
+    }
+    body.theme-light #suggestions-drawer .inspector-card .comment-quote-box {
+      background-color: #fef3c7 !important;
+      border-left-color: #f59e0b !important;
+      color: #92400e !important;
     }
     body.theme-light #suggestions-drawer .border-b,
     body.theme-light #suggestions-drawer .border-t,
@@ -1244,12 +1321,13 @@ export function renderAppHtml(
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- Live Collaborators Presence -->
       <div id="collab-presence" class="flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
-      <!-- Suggestions Drawer Toggle Button -->
-      <button id="suggestions-toggle-btn" onclick="toggleSuggestionsDrawer()"
+      <!-- Inspector Toggle Button (Comments + Suggestions) -->
+      <button id="suggestions-toggle-btn" onclick="toggleInspector()"
         class="relative px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0"
-        title="Review Suggestions">
-        <i data-lucide="git-pull-request" class="size-3.5 text-emerald-400"></i>
-        <span class="hidden sm:inline">Suggestions</span>
+        title="Open Inspector (comments & suggestions)">
+        <i data-lucide="panel-right" class="size-3.5 text-brand-400"></i>
+        <span class="hidden sm:inline">Inspector</span>
+        <span id="comments-count-badge" class="hidden min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-bold flex items-center justify-center leading-none">0</span>
         <span id="suggestions-count-badge" class="hidden min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-bold flex items-center justify-center leading-none">0</span>
       </button>
       <!-- Access request notifications (owner inbox) -->
@@ -1588,26 +1666,54 @@ export function renderAppHtml(
         </div>
       </div>
 
-      <!-- RIGHT SIDEBAR: Suggestions Drawer -->
-      <aside id="suggestions-drawer" class="hidden w-80 max-w-[90vw] border-l border-slate-800 bg-slate-900/95 flex flex-col shrink-0 text-xs select-none transition-all duration-200 z-30 shadow-2xl">
+      <!-- RIGHT SIDEBAR: Inspector (Comments + Suggestions) -->
+      <div id="inspector-backdrop" onclick="toggleInspector(false)" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs md:hidden transition-opacity"></div>
+      <aside id="suggestions-drawer" class="hidden fixed inset-y-0 right-0 z-50 w-80 max-w-[90vw] border-l border-slate-800 bg-slate-900/95 flex flex-col shrink-0 text-xs select-none transition-all duration-200 shadow-2xl md:static md:z-30">
         <div class="h-12 px-3 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
-            <i data-lucide="git-pull-request" class="size-4 text-emerald-400"></i>
-            <span class="font-bold text-slate-100 text-xs">Review Suggestions</span>
-            <span id="drawer-suggestions-count" class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold">0</span>
+            <i data-lucide="panel-right" class="size-4 text-brand-400"></i>
+            <span class="font-bold text-slate-100 text-xs">Inspector</span>
           </div>
-          <button onclick="toggleSuggestionsDrawer(false)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close drawer">
+          <button onclick="toggleInspector(false)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close inspector">
             <i data-lucide="x" class="size-3.5"></i>
           </button>
         </div>
-        <!-- Filter Tabs (Pending / All) -->
-        <div class="px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/40 shrink-0">
-          <button id="sug-tab-pending" onclick="setSuggestionsFilter('pending')" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Pending</button>
-          <button id="sug-tab-all" onclick="setSuggestionsFilter('all')" class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">All</button>
+
+        <!-- Primary Tabs: Comments / Suggestions -->
+        <div class="px-2 py-1.5 border-b border-slate-800 flex items-center gap-1 bg-slate-950/40 shrink-0">
+          <button id="inspector-tab-btn-comments" onclick="setInspectorTab('comments')" class="inspector-tab-active tab-amber flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all">
+            <i data-lucide="message-square" class="size-3.5"></i>
+            <span>Comments</span>
+            <span id="inspector-comments-count" class="px-1.5 py-0.2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-semibold">0</span>
+          </button>
+          <button id="inspector-tab-btn-suggestions" onclick="setInspectorTab('suggestions')" class="inspector-tab-inactive flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all">
+            <i data-lucide="git-pull-request" class="size-3.5"></i>
+            <span>Suggestions</span>
+            <span id="drawer-suggestions-count" class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold">0</span>
+          </button>
         </div>
-        <!-- Suggestions list container -->
-        <div id="drawer-suggestions-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
-          <!-- Rendered dynamically -->
+
+        <!-- Pane: Comments -->
+        <div id="inspector-tab-comments" class="flex-1 flex flex-col min-h-0">
+          <div class="px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/20 shrink-0">
+            <button id="com-tab-open" onclick="setCommentsFilter('open')" class="inspector-filter-active px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">Open</button>
+            <button id="com-tab-resolved" onclick="setCommentsFilter('resolved')" class="inspector-filter-inactive px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">Resolved</button>
+            <button id="com-tab-all" onclick="setCommentsFilter('all')" class="inspector-filter-inactive px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">All</button>
+          </div>
+          <div id="drawer-comments-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Pane: Suggestions -->
+        <div id="inspector-tab-suggestions" class="hidden flex-1 flex-col min-h-0">
+          <div class="px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/20 shrink-0">
+            <button id="sug-tab-pending" onclick="setSuggestionsFilter('pending')" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Pending</button>
+            <button id="sug-tab-all" onclick="setSuggestionsFilter('all')" class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">All</button>
+          </div>
+          <div id="drawer-suggestions-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+            <!-- Rendered dynamically -->
+          </div>
         </div>
       </aside>
 
@@ -2000,6 +2106,8 @@ export function renderAppHtml(
     const savedTheme = localStorage.getItem('marksync_theme') || 'dark';
     let activeEditorMode = 'editing'; // 'editing' | 'suggesting' | 'viewing'
     let suggestionsFilter = 'pending'; // 'pending' | 'all'
+    let commentsFilter = 'open'; // 'open' | 'resolved' | 'all'
+    let inspectorTab = 'comments'; // 'comments' | 'suggestions'
     let currentSuggestionSelection = null;
     let currentOpenSuggestionId = null;
 
@@ -2269,6 +2377,7 @@ export function renderAppHtml(
           event.preventDefault();
           event.stopPropagation();
           openCommentThread(hl.dataset.commentId, event.clientX, event.clientY);
+          focusInspectorComment(hl.dataset.commentId);
           return true;
         }
         return false;
@@ -2288,6 +2397,7 @@ export function renderAppHtml(
               const ids = JSON.parse(marker.dataset.commentIds);
               if (ids.length > 0) {
                 openCommentThread(ids[0], event.clientX, event.clientY);
+                focusInspectorComment(ids[0]);
                 return true;
               }
             } catch (e) {}
@@ -2722,6 +2832,7 @@ export function renderAppHtml(
 
       closeCommentPopover();
       showToast('Comment added');
+      renderCommentsDrawerList();
     };
 
     function formatCommentTimestamp(ts) {
@@ -2943,6 +3054,7 @@ export function renderAppHtml(
       });
 
       openCommentThread(commentId);
+      renderCommentsDrawerList();
     };
 
     window.toggleResolveComment = function(commentId) {
@@ -2964,6 +3076,7 @@ export function renderAppHtml(
 
       showToast(newStatus === 'resolved' ? 'Thread resolved' : 'Thread reopened');
       openCommentThread(commentId);
+      renderCommentsDrawerList();
     };
 
     window.deleteComment = function(commentId) {
@@ -2975,6 +3088,7 @@ export function renderAppHtml(
       ycomments.delete(commentId);
       closeCommentPopover();
       showToast('Comment deleted');
+      renderCommentsDrawerList();
     };
 
     window.deleteCommentReply = function(commentId, replyId) {
@@ -2994,6 +3108,7 @@ export function renderAppHtml(
       });
 
       openCommentThread(commentId);
+      renderCommentsDrawerList();
     };
 
     // ── Suggesting Mode & PR-Style Diffs ───────────────────────────────────────
@@ -3053,6 +3168,7 @@ export function renderAppHtml(
           event.preventDefault();
           event.stopPropagation();
           openSuggestionPopover(delEl.dataset.suggestionId, event.clientX, event.clientY);
+          focusInspectorSuggestion(delEl.dataset.suggestionId);
           return true;
         }
         return false;
@@ -3072,6 +3188,7 @@ export function renderAppHtml(
               const ids = JSON.parse(marker.dataset.suggestionIds);
               if (ids.length > 0) {
                 openSuggestionPopover(ids[0], event.clientX, event.clientY);
+                focusInspectorSuggestion(ids[0]);
                 return true;
               }
             } catch (e) {}
@@ -3495,17 +3612,157 @@ export function renderAppHtml(
       showToast('Switched to ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode');
     };
 
-    window.toggleSuggestionsDrawer = function(forceOpen) {
+    window.toggleInspector = function(forceOpen, tab) {
       const drawer = document.getElementById('suggestions-drawer');
       if (!drawer) return;
+      if (tab === 'comments' || tab === 'suggestions') {
+        inspectorTab = tab;
+      }
       if (typeof forceOpen === 'boolean') {
         drawer.classList.toggle('hidden', !forceOpen);
       } else {
         drawer.classList.toggle('hidden');
       }
+      const backdrop = document.getElementById('inspector-backdrop');
+      if (backdrop) {
+        backdrop.classList.toggle('hidden', drawer.classList.contains('hidden'));
+      }
       if (!drawer.classList.contains('hidden')) {
+        setInspectorTab(inspectorTab);
+      }
+    };
+
+    window.toggleSuggestionsDrawer = function(forceOpen) {
+      window.toggleInspector(forceOpen, forceOpen === true ? 'suggestions' : undefined);
+    };
+
+    window.setInspectorTab = function(tab) {
+      inspectorTab = (tab === 'suggestions') ? 'suggestions' : 'comments';
+      const commentsPane = document.getElementById('inspector-tab-comments');
+      const suggestionsPane = document.getElementById('inspector-tab-suggestions');
+      const btnComments = document.getElementById('inspector-tab-btn-comments');
+      const btnSuggestions = document.getElementById('inspector-tab-btn-suggestions');
+
+      if (commentsPane) commentsPane.classList.toggle('hidden', inspectorTab !== 'comments');
+      if (suggestionsPane) {
+        suggestionsPane.classList.toggle('hidden', inspectorTab !== 'suggestions');
+        suggestionsPane.classList.toggle('flex', inspectorTab === 'suggestions');
+      }
+
+      const baseAccent = 'flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all border ';
+      const inactiveCls = baseAccent + 'inspector-tab-inactive text-slate-400 hover:text-slate-200 border-transparent';
+      const activeCommentsCls = baseAccent + 'inspector-tab-active tab-amber bg-amber-500/15 text-amber-300 border-amber-500/30';
+      const activeSuggestionsCls = baseAccent + 'inspector-tab-active bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      if (btnComments) btnComments.className = inspectorTab === 'comments' ? activeCommentsCls : inactiveCls;
+      if (btnSuggestions) btnSuggestions.className = inspectorTab === 'suggestions' ? activeSuggestionsCls : inactiveCls;
+
+      if (inspectorTab === 'comments') {
+        renderCommentsDrawerList();
+      } else {
         renderSuggestionsDrawerList();
       }
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
+
+    window.setCommentsFilter = function(filter) {
+      commentsFilter = (filter === 'resolved' || filter === 'all') ? filter : 'open';
+      const activeCls = 'inspector-filter-active px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      const inactiveCls = 'inspector-filter-inactive px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200';
+      const tabs = { open: 'com-tab-open', resolved: 'com-tab-resolved', all: 'com-tab-all' };
+      Object.keys(tabs).forEach(key => {
+        const el = document.getElementById(tabs[key]);
+        if (el) el.className = key === commentsFilter ? activeCls : inactiveCls;
+      });
+      renderCommentsDrawerList();
+    };
+
+    window.jumpToComment = function(commentId) {
+      if (!view || !currentYDoc) return;
+      const ycomments = currentYDoc.getMap('comments');
+      const comment = ycomments.get(commentId);
+      if (!comment) return;
+
+      let absFrom = null;
+      if (comment.relFrom) {
+        try {
+          const f = Y.createAbsolutePositionFromRelativePosition(comment.relFrom, currentYDoc);
+          if (f && f.index !== undefined) absFrom = f.index;
+        } catch (e) {}
+      }
+
+      if (absFrom !== null && absFrom <= view.state.doc.length) {
+        view.dispatch({
+          selection: { anchor: absFrom },
+          scrollIntoView: true
+        });
+        view.focus();
+      }
+
+      openCommentThread(commentId);
+    };
+
+    window.submitInspectorReply = function(commentId) {
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        openLoginModal('comment');
+        return;
+      }
+      const input = document.getElementById('inspector-reply-' + commentId);
+      if (!input || !currentYDoc) return;
+      const content = input.value.trim();
+      if (!content) return;
+
+      const ycomments = currentYDoc.getMap('comments');
+      const comment = ycomments.get(commentId);
+      if (!comment) return;
+
+      const replyMsg = {
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        commentId: commentId,
+        userId: currentUser.userId,
+        userName: currentUser.name || 'Anonymous',
+        userAvatar: currentUser.avatar || '',
+        content: content,
+        createdAt: new Date().toISOString(),
+      };
+
+      const messages = Array.isArray(comment.messages) ? [...comment.messages, replyMsg] : [replyMsg];
+      ycomments.set(commentId, {
+        ...comment,
+        messages,
+        updatedAt: new Date().toISOString(),
+      });
+
+      input.value = '';
+      showToast('Reply added');
+    };
+
+    window.focusInspectorComment = function(commentId) {
+      window.toggleInspector(true, 'comments');
+      const cardId = 'inspector-comment-' + commentId;
+      const attemptFocus = () => {
+        const card = document.getElementById(cardId);
+        if (!card) return;
+        card.scrollIntoView({ block: 'nearest' });
+        card.classList.add('ring-2', 'ring-amber-400/70');
+        setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400/70'), 1600);
+      };
+      setTimeout(attemptFocus, 60);
+    };
+
+    window.focusInspectorSuggestion = function(sugId) {
+      window.toggleInspector(true, 'suggestions');
+      const cardId = 'inspector-suggestion-' + sugId;
+      const attemptFocus = () => {
+        const card = document.getElementById(cardId);
+        if (!card) return;
+        card.scrollIntoView({ block: 'nearest' });
+        card.classList.add('ring-2', 'ring-emerald-400/70');
+        setTimeout(() => card.classList.remove('ring-2', 'ring-emerald-400/70'), 1600);
+      };
+      setTimeout(attemptFocus, 60);
     };
 
     window.setSuggestionsFilter = function(filter) {
@@ -3856,6 +4113,141 @@ export function renderAppHtml(
       }
     };
 
+    window.renderCommentsDrawerList = function() {
+      try {
+        const listEl = document.getElementById('drawer-comments-list');
+        if (!listEl || !currentYDoc) return;
+
+        const ycomments = currentYDoc.getMap('comments');
+        const all = Array.from(ycomments.values()).filter(c => c && c.id);
+        const openCount = all.filter(c => c.status !== 'resolved').length;
+
+        const badgeTop = document.getElementById('comments-count-badge');
+        const badgeTab = document.getElementById('inspector-comments-count');
+        [badgeTop, badgeTab].forEach(el => {
+          if (!el) return;
+          el.textContent = String(openCount);
+          el.classList.toggle('hidden', openCount === 0);
+          el.classList.toggle('flex', openCount > 0);
+        });
+
+        let filtered = all;
+        if (commentsFilter === 'open') {
+          filtered = all.filter(c => c.status !== 'resolved');
+        } else if (commentsFilter === 'resolved') {
+          filtered = all.filter(c => c.status === 'resolved');
+        }
+        filtered.sort((a, b) => {
+          const ta = new Date(b.updatedAt || b.createdAt || 0).getTime();
+          const tb = new Date(a.updatedAt || a.createdAt || 0).getTime();
+          return ta - tb;
+        });
+
+        if (filtered.length === 0) {
+          const emptyTitle = commentsFilter === 'open'
+            ? 'No open comments'
+            : (commentsFilter === 'resolved' ? 'No resolved comments' : 'No comments yet');
+          listEl.innerHTML =
+            '<div class="p-6 text-center text-slate-400 space-y-2 my-auto">' +
+              '<div class="size-10 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mx-auto text-amber-400">' +
+                '<i data-lucide="message-square" class="size-5"></i>' +
+              '</div>' +
+              '<p class="font-semibold text-slate-300 text-xs">' + emptyTitle + '</p>' +
+              '<p class="text-[11px] text-slate-500 leading-relaxed">' +
+                'Select text in the editor or preview, then click Comment to start a thread.' +
+              '</p>' +
+            '</div>';
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+          return;
+        }
+
+        const isGuestUser = Boolean(isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_'));
+
+        listEl.innerHTML = filtered.map(c => {
+          const isResolved = c.status === 'resolved';
+          const messages = Array.isArray(c.messages) ? c.messages : [];
+          const lastMsg = messages.length > 0 ? messages[messages.length - 1] : { content: '' };
+          const replyCount = Math.max(0, messages.length - 1);
+          const canDelete = !isGuestUser && (currentUser.userId === c.userId || activeDocRole === 'owner');
+          const initial = escapeHtml((c.userName || 'U')[0].toUpperCase());
+          const avatar = c.userAvatar
+            ? '<img src="' + escapeHtml(c.userAvatar) + '" referrerpolicy="no-referrer" class="size-5 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(c.userName) + '" onerror="this.style.display=\\\'none\\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\\'flex\\\';" />' +
+              '<div class="size-5 rounded-full bg-amber-600 text-[10px] font-bold text-white items-center justify-center hidden">' + initial + '</div>'
+            : '<div class="size-5 rounded-full bg-amber-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
+
+          const rawQuote = c.selectedText || '';
+          const quote = escapeHtml(rawQuote.length > 110 ? rawQuote.slice(0, 110) + '...' : rawQuote);
+          const statusBadge = isResolved
+            ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">Resolved</span>'
+            : '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Open</span>';
+
+          const resolveBtn = !isGuestUser
+            ? '<button onclick="toggleResolveComment(\\'' + c.id + '\\')" class="p-1 rounded text-slate-500 hover:text-emerald-400 hover:bg-slate-800 transition-colors" title="' + (isResolved ? 'Reopen thread' : 'Resolve thread') + '">' +
+                '<i data-lucide="' + (isResolved ? 'rotate-ccw' : 'check') + '" class="size-3"></i>' +
+              '</button>'
+            : '';
+          const deleteBtn = canDelete
+            ? '<button onclick="deleteComment(\\'' + c.id + '\\')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors" title="Delete thread">' +
+                '<i data-lucide="trash-2" class="size-3"></i>' +
+              '</button>'
+            : '';
+          const replyBox = isGuestUser
+            ? '<p class="text-[10px] text-slate-500 italic px-1">Sign in to reply</p>'
+            : '<div class="flex items-center gap-1.5">' +
+                '<input id="inspector-reply-' + c.id + '" type="text" placeholder="Reply..." onkeydown="if(event.key===\\'Enter\\'){event.preventDefault();submitInspectorReply(\\'' + c.id + '\\');}" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-950/70 border border-slate-700 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-400" />' +
+                '<button onclick="submitInspectorReply(\\'' + c.id + '\\')" class="p-1 rounded-lg text-indigo-400 hover:text-indigo-300 hover:bg-slate-800 transition-colors" title="Send reply">' +
+                  '<i data-lucide="send" class="size-3"></i>' +
+                '</button>' +
+              '</div>';
+
+          return (
+            '<div id="inspector-comment-' + c.id + '" class="inspector-card p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-2.5 transition-all hover:border-slate-700">' +
+              '<div class="flex items-center justify-between">' +
+                '<div class="flex items-center gap-2 min-w-0">' +
+                  avatar +
+                  '<div class="min-w-0">' +
+                    '<p class="font-bold text-slate-200 text-xs truncate leading-none">' + escapeHtml(c.userName || 'Anonymous') + '</p>' +
+                    '<p class="text-[10px] text-slate-500 mt-0.5">' + timeAgo(c.createdAt || c.updatedAt || Date.now()) + '</p>' +
+                  '</div>' +
+                '</div>' +
+                '<div>' + statusBadge + '</div>' +
+              '</div>' +
+
+              (rawQuote
+                ? '<div class="comment-quote-box p-2 rounded-lg border-l-2 border-amber-400 text-[11px] italic font-mono break-all line-clamp-2 cursor-pointer" onclick="jumpToComment(\\'' + c.id + '\\')" title="Jump to commented text">"' + quote + '"</div>'
+                : '') +
+
+              '<p class="text-[11px] text-slate-300 pl-1 whitespace-pre-wrap leading-relaxed line-clamp-2">' + escapeHtml(lastMsg && lastMsg.content ? lastMsg.content : '') + '</p>' +
+              (replyCount > 0
+                ? '<p class="text-[10px] text-slate-500 pl-1">' + replyCount + ' ' + (replyCount === 1 ? 'reply' : 'replies') + '</p>'
+                : '') +
+
+              '<div class="flex items-center justify-between pt-1">' +
+                '<button onclick="jumpToComment(\\'' + c.id + '\\')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 transition-colors" title="Locate in editor">' +
+                  '<i data-lucide="crosshair" class="size-3"></i>' +
+                  '<span>Jump</span>' +
+                '</button>' +
+                '<div class="flex items-center gap-1">' +
+                  resolveBtn +
+                  deleteBtn +
+                '</div>' +
+              '</div>' +
+
+              replyBox +
+            '</div>'
+          );
+        }).join('');
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (err) {
+        console.error('Error rendering comments drawer list:', err);
+      }
+    };
+
     window.renderSuggestionsDrawerList = function() {
       try {
         const listEl = document.getElementById('drawer-suggestions-list');
@@ -3949,7 +4341,7 @@ export function renderAppHtml(
               : '');
 
           return (
-            '<div class="suggestion-card p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-2.5 transition-all hover:border-slate-700">' +
+            '<div id="inspector-suggestion-' + s.id + '" class="suggestion-card p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-2.5 transition-all hover:border-slate-700">' +
               '<div class="flex items-center justify-between">' +
                 '<div class="flex items-center gap-2 min-w-0">' +
                   avatar +
@@ -4049,6 +4441,7 @@ export function renderAppHtml(
         if (comHl && comHl.dataset.commentId) {
           e.stopPropagation();
           openCommentThread(comHl.dataset.commentId, e.clientX, e.clientY);
+          focusInspectorComment(comHl.dataset.commentId);
           return;
         }
 
@@ -4056,6 +4449,7 @@ export function renderAppHtml(
         if (sugHl && sugHl.dataset.suggestionId) {
           e.stopPropagation();
           openSuggestionPopover(sugHl.dataset.suggestionId, e.clientX, e.clientY);
+          focusInspectorSuggestion(sugHl.dataset.suggestionId);
           return;
         }
       });
@@ -4245,6 +4639,7 @@ export function renderAppHtml(
           schedulePreviewUpdate();
           syncCommentDecorations(ydoc);
           syncSuggestionDecorations(ydoc);
+          renderCommentsDrawerList();
           renderSuggestionsDrawerList();
         }
       });
@@ -4269,6 +4664,7 @@ export function renderAppHtml(
       ycomments.observeDeep(() => {
         if (activeDocId !== docId) return;
         syncCommentDecorations(ydoc);
+        renderCommentsDrawerList();
         if (popoverIsOpen && currentOpenCommentId) {
           if (ycomments.has(currentOpenCommentId)) {
             openCommentThread(currentOpenCommentId);
@@ -4328,6 +4724,7 @@ export function renderAppHtml(
       schedulePreviewUpdate();
       syncCommentDecorations(ydoc);
       syncSuggestionDecorations(ydoc);
+      renderCommentsDrawerList();
       renderSuggestionsDrawerList();
       updateModeSwitcherUI();
     }
@@ -5696,6 +6093,10 @@ export function renderAppHtml(
         closeLoginModal();
         closeNotifMenu();
         closeGoogleMenu();
+        const inspector = document.getElementById('suggestions-drawer');
+        if (inspector && !inspector.classList.contains('hidden')) {
+          toggleInspector(false);
+        }
       }
     });
 
