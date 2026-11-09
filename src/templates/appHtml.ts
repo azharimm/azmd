@@ -1788,6 +1788,7 @@ export function renderAppHtml(
     let activeDocId = null;
     let loadingDocId = null;
     let allDocs = { own: [], shared: [] };
+    let noAccessInfo = initialNoAccess || null;
 
     let view = null;
     let currentYDoc = null;
@@ -3983,10 +3984,18 @@ export function renderAppHtml(
       hide('sidebar-docs-list'); hide('sidebar-docs-empty'); hide('sidebar-docs-error');
       try {
         const res = await fetch('/api/documents');
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new Error('Failed to fetch documents');
         allDocs = await res.json();
         renderDocList();
+      } catch (err) {
+        console.error('Failed to load documents list:', err);
+        hide('sidebar-docs-loading');
+        hide('sidebar-docs-list');
+        show('sidebar-docs-error');
+        return;
+      }
 
+      try {
         const paramDocId = new URLSearchParams(window.location.search).get('doc');
         let opened = false;
         if (paramDocId) {
@@ -4005,9 +4014,8 @@ export function renderAppHtml(
             await createNewDoc();
           }
         }
-      } catch {
-        hide('sidebar-docs-loading');
-        show('sidebar-docs-error');
+      } catch (err) {
+        console.error('Error opening initial document:', err);
       }
     }
 
