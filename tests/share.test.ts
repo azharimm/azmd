@@ -1379,6 +1379,8 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('.version-line-add');
     expect(html).toContain('.version-line-del');
     expect(html).toContain('body.theme-light #version-preview-modal .version-modal-card');
+    expect(html).toContain('body.theme-light #version-preview-modal #version-preview-body pre');
+    expect(html).toContain('body.theme-light #version-preview-modal .version-tab-active');
   });
 
   it('Phase 5 Part 2: Workspace HTML renders export menu and version export actions', async () => {

@@ -1322,6 +1322,23 @@ export function renderAppHtml(
     }
     body.theme-light #version-preview-modal #version-preview-body {
       background-color: #f8fafc !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #version-preview-modal #version-preview-body pre,
+    body.theme-light #version-preview-modal #version-preview-body code,
+    body.theme-light #version-preview-modal #version-preview-body .version-line-same {
+      color: #0f172a !important;
+    }
+    body.theme-light #version-preview-modal .version-tab-active {
+      background-color: #e0f2fe !important;
+      color: #0369a1 !important;
+      border-color: #bae6fd !important;
+    }
+    body.theme-light #version-preview-modal .version-tab-inactive {
+      color: #64748b !important;
+    }
+    body.theme-light #version-preview-modal button.text-slate-300 {
+      color: #334155 !important;
     }
     body.theme-light #version-preview-modal button:hover {
       background-color: #f1f5f9 !important;
@@ -1990,8 +2007,8 @@ export function renderAppHtml(
           <p id="version-preview-meta" class="text-[11px] text-slate-400 truncate"></p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="version-tab-preview" onclick="setVersionModalMode('preview')" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Preview</button>
-          <button id="version-tab-diff" onclick="setVersionModalMode('diff')" class="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200">Changes</button>
+          <button id="version-tab-preview" onclick="setVersionModalMode('preview')" class="version-tab-active px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Preview</button>
+          <button id="version-tab-diff" onclick="setVersionModalMode('diff')" class="version-tab-inactive px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200">Changes</button>
           <button onclick="closeVersionPreview()" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close">
             <i data-lucide="x" class="size-4"></i>
           </button>
@@ -4154,8 +4171,8 @@ export function renderAppHtml(
 
       const previewTab = document.getElementById('version-tab-preview');
       const diffTab = document.getElementById('version-tab-diff');
-      const activeCls = 'px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30';
-      const inactiveCls = 'px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200';
+      const activeCls = 'version-tab-active px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30';
+      const inactiveCls = 'version-tab-inactive px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200';
       if (previewTab) previewTab.className = versionModalMode === 'preview' ? activeCls : inactiveCls;
       if (diffTab) diffTab.className = versionModalMode === 'diff' ? activeCls : inactiveCls;
 
