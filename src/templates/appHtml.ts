@@ -1175,7 +1175,7 @@ export function renderAppHtml(
         <button id="view-preview" onclick="setLayout('preview')" class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Preview</button>
       </div>
       <!-- Mode Switcher (Editing, Suggesting, Viewing) -->
-      <div id="mode-switcher-container" class="relative shrink-0">
+      <div id="mode-switcher-container" class="hidden relative shrink-0">
         <button id="mode-switcher-btn" onclick="toggleModeDropdown(event)"
           class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition-all"
           title="Switch Editor Mode">
@@ -2006,8 +2006,12 @@ export function renderAppHtml(
     // ── Markdown Formatting Toolbar (GitLab Style) ─────────────────────────────
     window.formatDoc = function(type) {
       if (!view) return;
-      if (activeDocRole === 'viewer') {
-        showToast('Document is read-only for viewers');
+      if (activeDocRole === 'viewer' || activeEditorMode === 'viewing') {
+        showToast('Document is read-only in Viewing mode');
+        return;
+      }
+      if (activeEditorMode === 'suggesting') {
+        showToast('Direct formatting is disabled in Suggesting mode. Propose edits using the Suggest Edit popup.');
         return;
       }
       const state = view.state;
@@ -2340,12 +2344,10 @@ export function renderAppHtml(
       if (activeEditorMode === 'suggesting') {
         hideFloatingCommentBtn();
         positionFloatingSuggestBtn(coords.left, coords.top - 36);
-      } else if (activeEditorMode === 'editing') {
+      } else {
+        // Both editing and viewing modes allow commenting on selected text
         hideFloatingSuggestBtn();
         positionFloatingCommentBtn(coords.left, coords.top - 36);
-      } else {
-        hideFloatingSuggestBtn();
-        hideFloatingCommentBtn();
       }
     }
 
@@ -2400,12 +2402,10 @@ export function renderAppHtml(
       if (activeEditorMode === 'suggesting') {
         hideFloatingCommentBtn();
         positionFloatingSuggestBtn(rect.left + rect.width / 2, rect.top - 36);
-      } else if (activeEditorMode === 'editing') {
+      } else {
+        // Both editing and viewing modes allow commenting on selected text
         hideFloatingSuggestBtn();
         positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36);
-      } else {
-        hideFloatingSuggestBtn();
-        hideFloatingCommentBtn();
       }
     }
 
@@ -3062,20 +3062,115 @@ export function renderAppHtml(
     const suggestionKeydownExtension = EditorView.domEventHandlers({
       keydown(event, cmView) {
         if (activeEditorMode !== 'suggesting') return false;
-        if (event.ctrlKey || event.metaKey || event.altKey) return false;
+
+        // Navigation and cursor keys should work normally so user can place cursor / select text
+        const navKeys = [
+          'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+          'Home', 'End', 'PageUp', 'PageDown', 'Escape'
+        ];
+        if (navKeys.includes(event.key)) return false;
+
+        // Modifier keys alone shouldn't trigger anything
+        const modifierKeys = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'];
+        if (modifierKeys.includes(event.key)) return false;
+
+        // Allow Ctrl/Cmd + C (copy), Ctrl/Cmd + A (select all)
+        if (event.ctrlKey || event.metaKey) {
+          if (event.key === 'c' || event.key === 'C' || event.key === 'a' || event.key === 'A') {
+            return false;
+          }
+          // Intercept Cut (Ctrl/Cmd + X) -> propose deleting selected text
+          if (event.key === 'x' || event.key === 'X') {
+            const sel = cmView.state.selection.main;
+            if (!sel.empty) {
+              event.preventDefault();
+              event.stopPropagation();
+              const selText = cmView.state.sliceDoc(sel.from, sel.to);
+              try {
+                navigator.clipboard.writeText(selText);
+              } catch (e) {}
+              const coords = cmView.coordsAtPos(sel.to);
+              openSuggestionFormWithInitial(sel.from, sel.to, selText, '', coords);
+              return true;
+            }
+            return false;
+          }
+          // Block undo/redo or other shortcuts from directly modifying document in suggesting mode
+          if (['z', 'Z', 'y', 'Y'].includes(event.key)) {
+            event.preventDefault();
+            return true;
+          }
+          return false;
+        }
+
         const sel = cmView.state.selection.main;
-        if (sel.empty) return false;
-
         const isDelete = event.key === 'Backspace' || event.key === 'Delete';
-        const isPrintable = event.key.length === 1;
+        const isEnter = event.key === 'Enter';
+        const isPrintable = event.key.length === 1 && !event.altKey;
 
-        if (isDelete || isPrintable) {
-          event.preventDefault();
-          event.stopPropagation();
+        if (!isDelete && !isEnter && !isPrintable) {
+          return false;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!sel.empty) {
+          // Replace or delete non-empty selection
           const selText = cmView.state.sliceDoc(sel.from, sel.to);
-          const initialReplacement = isDelete ? '' : event.key;
+          const initialReplacement = isDelete ? '' : (isEnter ? '\\n' : event.key);
           const coords = cmView.coordsAtPos(sel.to);
           openSuggestionFormWithInitial(sel.from, sel.to, selText, initialReplacement, coords);
+          return true;
+        }
+
+        // Empty selection (cursor position only)
+        if (event.key === 'Backspace') {
+          if (sel.from > 0) {
+            const from = sel.from - 1;
+            const to = sel.from;
+            const charToDelete = cmView.state.sliceDoc(from, to);
+            const coords = cmView.coordsAtPos(to);
+            openSuggestionFormWithInitial(from, to, charToDelete, '', coords);
+          }
+          return true;
+        }
+
+        if (event.key === 'Delete') {
+          if (sel.from < cmView.state.doc.length) {
+            const from = sel.from;
+            const to = sel.from + 1;
+            const charToDelete = cmView.state.sliceDoc(from, to);
+            const coords = cmView.coordsAtPos(from);
+            openSuggestionFormWithInitial(from, to, charToDelete, '', coords);
+          }
+          return true;
+        }
+
+        if (isPrintable || isEnter) {
+          const insertChar = isEnter ? '\\n' : event.key;
+          const coords = cmView.coordsAtPos(sel.from);
+          openSuggestionFormWithInitial(sel.from, sel.from, '', insertChar, coords);
+          return true;
+        }
+
+        return false;
+      },
+      paste(event, cmView) {
+        if (activeEditorMode !== 'suggesting') return false;
+        event.preventDefault();
+        event.stopPropagation();
+        const pastedText = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
+        if (!pastedText) return true;
+        const sel = cmView.state.selection.main;
+        const origText = sel.empty ? '' : cmView.state.sliceDoc(sel.from, sel.to);
+        const coords = cmView.coordsAtPos(sel.to);
+        openSuggestionFormWithInitial(sel.from, sel.to, origText, pastedText, coords);
+        return true;
+      },
+      drop(event, cmView) {
+        if (activeEditorMode === 'suggesting' || activeEditorMode === 'viewing') {
+          event.preventDefault();
           return true;
         }
         return false;
@@ -3254,6 +3349,19 @@ export function renderAppHtml(
     };
 
     window.updateModeSwitcherUI = function() {
+      const isOwner = (activeDocRole === 'owner');
+      const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
+
+      // Mode switcher menu container is strictly visible and changeable ONLY by the document owner
+      const container = document.getElementById('mode-switcher-container');
+      if (container) {
+        if (isOwner) {
+          container.classList.remove('hidden');
+        } else {
+          container.classList.add('hidden');
+        }
+      }
+
       const btn = document.getElementById('mode-switcher-btn');
       const label = document.getElementById('mode-label');
       const iconWrapper = document.getElementById('mode-icon-wrapper');
@@ -3261,9 +3369,6 @@ export function renderAppHtml(
       const optEditing = document.getElementById('mode-opt-editing');
       const optSuggesting = document.getElementById('mode-opt-suggesting');
       const optViewing = document.getElementById('mode-opt-viewing');
-
-      const isOwner = (activeDocRole === 'owner');
-      const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
 
       // Direct editing option is strictly restricted to the document owner
       if (optEditing) {
@@ -3277,8 +3382,6 @@ export function renderAppHtml(
 
       if (isViewer) {
         activeEditorMode = 'viewing';
-      } else if (!isOwner && activeEditorMode === 'editing') {
-        activeEditorMode = 'suggesting';
       }
 
       if (optSuggesting) {
@@ -3328,25 +3431,42 @@ export function renderAppHtml(
         event.preventDefault();
         event.stopPropagation();
       }
+      if (activeDocRole !== 'owner') return;
       const dropdown = document.getElementById('mode-dropdown');
       if (dropdown) dropdown.classList.toggle('hidden');
     };
 
+    function syncEditorModeFromDoc() {
+      const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
+      if (isViewer) {
+        activeEditorMode = 'viewing';
+      } else {
+        const ysettings = currentYDoc ? currentYDoc.getMap('settings') : null;
+        const docMode = ysettings ? ysettings.get('editorMode') : null;
+        if (docMode && ['editing', 'suggesting', 'viewing'].includes(docMode)) {
+          activeEditorMode = docMode;
+        } else {
+          activeEditorMode = 'editing';
+          if (activeDocRole === 'owner' && ysettings && !ysettings.has('editorMode')) {
+            ysettings.set('editorMode', 'editing');
+          }
+        }
+      }
+      updateModeSwitcherUI();
+    }
+
     window.setEditorMode = function(mode) {
-      if (mode === 'editing' && activeDocRole !== 'owner') {
+      if (activeDocRole !== 'owner') {
         showToast('Direct editing is only available to the document owner');
         const dropdown = document.getElementById('mode-dropdown');
         if (dropdown) dropdown.classList.add('hidden');
         return;
       }
-      const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
-      if (isViewer && mode !== 'viewing') {
-        showToast('You only have view access to this document');
-        const dropdown = document.getElementById('mode-dropdown');
-        if (dropdown) dropdown.classList.add('hidden');
-        return;
-      }
+      if (!['editing', 'suggesting', 'viewing'].includes(mode)) return;
       activeEditorMode = mode;
+      if (currentYDoc) {
+        currentYDoc.getMap('settings').set('editorMode', mode);
+      }
       const dropdown = document.getElementById('mode-dropdown');
       if (dropdown) dropdown.classList.add('hidden');
       updateModeSwitcherUI();
@@ -3427,7 +3547,7 @@ export function renderAppHtml(
           '<div>' +
             '<label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Original Text</label>' +
             '<div class="p-2 rounded-lg bg-rose-500/10 border-l-2 border-rose-500 text-rose-300 font-mono text-[11px] max-h-24 overflow-y-auto">' +
-              '<del class="line-through block whitespace-pre-wrap break-all">' + escapeHtml(originalText) + '</del>' +
+              (originalText ? ('<del class="line-through block whitespace-pre-wrap break-all">' + escapeHtml(originalText) + '</del>') : '<span class="italic text-slate-400 font-sans text-xs">(insertion at cursor)</span>') +
             '</div>' +
           '</div>' +
           '<div>' +
@@ -4095,11 +4215,19 @@ export function renderAppHtml(
         if (isSynced) {
           hideDocLoadingState();
           setSyncStatus('Live');
+          syncEditorModeFromDoc();
           schedulePreviewUpdate();
           syncCommentDecorations(ydoc);
           syncSuggestionDecorations(ydoc);
           renderSuggestionsDrawerList();
         }
+      });
+
+      // Realtime ysettings observer for editor mode synchronization
+      const ysettings = ydoc.getMap('settings');
+      ysettings.observe(() => {
+        if (activeDocId !== docId) return;
+        syncEditorModeFromDoc();
       });
 
       // Realtime ytext observer for live markdown preview & word count
@@ -4518,7 +4646,7 @@ export function renderAppHtml(
 
         activeEditorMode = (isPublicVisitor || activeDocRole === 'viewer')
           ? 'viewing'
-          : (activeDocRole === 'owner' ? 'editing' : 'suggesting');
+          : 'editing';
         setupCollabEditor(id, activeDocRole === 'viewer');
         updateModeSwitcherUI();
         renderDocList();
@@ -5059,8 +5187,10 @@ export function renderAppHtml(
             }
 
             // CodeMirror read-only & Mode switcher update
-            if (activeDocRole !== 'owner' && activeEditorMode === 'editing') {
-              activeEditorMode = (activeDocRole === 'viewer' ? 'viewing' : 'suggesting');
+            if (activeDocRole === 'viewer' || isPublicVisitor) {
+              activeEditorMode = 'viewing';
+            } else {
+              syncEditorModeFromDoc();
             }
             updateModeSwitcherUI();
 

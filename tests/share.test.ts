@@ -1137,6 +1137,41 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain("optEditing.classList.add('hidden')");
     expect(html).toContain('Direct editing is only available to the document owner');
   });
+
+  it('Phase 4 Part 3: Mode switcher is owner-only, mode syncs via Yjs settings, suggesting intercepts direct edits, and viewing enables comments', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const appRes = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(appRes.status).toBe(200);
+    const html = await appRes.text();
+
+    // 1. Mode switcher container is hidden by default in markup and strictly visible only for owner
+    expect(html).toContain('id="mode-switcher-container" class="hidden relative shrink-0"');
+    expect(html).toContain('container.classList.remove(\'hidden\');');
+    expect(html).toContain('container.classList.add(\'hidden\');');
+    expect(html).toContain('if (activeDocRole !== \'owner\') return;');
+
+    // 2. Mode changes synchronize across room peers via Yjs settings map
+    expect(html).toContain("currentYDoc.getMap('settings').set('editorMode', mode)");
+    expect(html).toContain("const ysettings = ydoc.getMap('settings')");
+    expect(html).toContain('syncEditorModeFromDoc()');
+
+    // 3. Suggesting mode intercepts empty selection typing, deletions, cut, paste, and drop
+    expect(html).toContain('// Empty selection (cursor position only)');
+    expect(html).toContain('openSuggestionFormWithInitial(sel.from, sel.from, \'\', insertChar, coords)');
+    expect(html).toContain('openSuggestionFormWithInitial(from, to, charToDelete, \'\', coords)');
+    expect(html).toContain('paste(event, cmView)');
+    expect(html).toContain('drop(event, cmView)');
+    expect(html).toContain('Direct formatting is disabled in Suggesting mode');
+    expect(html).toContain('Document is read-only in Viewing mode');
+
+    // 4. Viewing mode displays comment button on selection
+    expect(html).toContain('// Both editing and viewing modes allow commenting on selected text');
+    expect(html).toContain('positionFloatingCommentBtn(coords.left, coords.top - 36)');
+    expect(html).toContain('positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36)');
+  });
 });
+
 
 
