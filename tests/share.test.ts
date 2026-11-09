@@ -1380,6 +1380,31 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('.version-line-del');
     expect(html).toContain('body.theme-light #version-preview-modal .version-modal-card');
   });
+
+  it('Phase 5 Part 2: Workspace HTML renders export menu and version export actions', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', { headers: { Cookie: ownerCookie } }, env);
+    const html = await res.text();
+
+    expect(html).toContain('id="export-btn"');
+    expect(html).toContain('id="export-menu"');
+    expect(html).toContain('Markdown (.md)');
+    expect(html).toContain('HTML (.html)');
+    expect(html).toContain('Print / Save as PDF');
+    expect(html).toContain('Export a version...');
+    expect(html).toContain('id="version-export-md"');
+    expect(html).toContain('id="version-export-html"');
+    expect(html).toContain('exportCurrentDocument');
+    expect(html).toContain('printCurrentDocument');
+    expect(html).toContain('openHistoryForExport');
+    expect(html).toContain('exportSelectedVersion');
+    expect(html).toContain('buildExportHtml');
+    expect(html).toContain('sanitizeExportHtml');
+    expect(html).toContain('sanitizeExportHtml(parsed)');
+    expect(html).toContain('safeExportFileName');
+    expect(html).toContain('body.theme-light #export-menu');
+    expect(html).toContain('body.theme-light #export-btn');
+  });
 });
 
 

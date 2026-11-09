@@ -296,6 +296,40 @@ export function renderAppHtml(
       color: #0f172a;
       border-color: #cbd5e1;
     }
+    body.theme-light #export-btn {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+    }
+    body.theme-light #export-btn:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #export-menu {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      box-shadow: 0 20px 35px -8px rgba(15, 23, 42, 0.15) !important;
+    }
+    body.theme-light #export-menu button {
+      color: #334155 !important;
+    }
+    body.theme-light #export-menu button:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #export-menu .bg-slate-800 {
+      background-color: #e2e8f0 !important;
+    }
+    body.theme-light #version-export-md,
+    body.theme-light #version-export-html {
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+    }
+    body.theme-light #version-export-md:hover,
+    body.theme-light #version-export-html:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
     body.theme-light .active-view-btn {
       background-color: #ffffff !important;
       color: #0f172a !important;
@@ -1387,7 +1421,7 @@ export function renderAppHtml(
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
 
   <!-- TOP NAV -->
-  <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-30 select-none">
+  <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-40 select-none">
     <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
       <button onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
         <i data-lucide="panel-left" class="size-4"></i>
@@ -1503,6 +1537,31 @@ export function renderAppHtml(
         <i data-lucide="share-2" class="size-3.5"></i>
         <span class="hidden sm:inline">Share</span>
       </button>
+      <!-- Export Dropdown -->
+      <div class="relative shrink-0">
+        <button id="export-btn" onclick="toggleExportMenu(event)" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Export document">
+          <i data-lucide="download" class="size-3.5"></i>
+        </button>
+        <div id="export-menu" class="hidden absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-1.5 z-50 text-xs">
+          <button onclick="exportCurrentDocument('md')" class="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+            <i data-lucide="file-text" class="size-3.5 text-sky-400"></i>
+            <span>Markdown (.md)</span>
+          </button>
+          <button onclick="exportCurrentDocument('html')" class="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+            <i data-lucide="file-code-2" class="size-3.5 text-indigo-400"></i>
+            <span>HTML (.html)</span>
+          </button>
+          <button onclick="printCurrentDocument()" class="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+            <i data-lucide="printer" class="size-3.5 text-amber-400"></i>
+            <span>Print / Save as PDF</span>
+          </button>
+          <div class="h-px bg-slate-800 my-1"></div>
+          <button onclick="openHistoryForExport()" class="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+            <i data-lucide="history" class="size-3.5 text-slate-400"></i>
+            <span>Export a version...</span>
+          </button>
+        </div>
+      </div>
       <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Toggle theme">
         <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
       </button>
@@ -1942,6 +2001,8 @@ export function renderAppHtml(
       <div class="px-4 py-3 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <p class="text-[10px] text-slate-500">Preview is read-only. Restoring saves the current state as a backup first.</p>
         <div class="flex items-center gap-2 shrink-0">
+          <button id="version-export-md" onclick="exportSelectedVersion('md')" class="px-2 py-1.5 rounded-lg border border-slate-700 text-[10px] font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors" title="Export this version as Markdown">MD</button>
+          <button id="version-export-html" onclick="exportSelectedVersion('html')" class="px-2 py-1.5 rounded-lg border border-slate-700 text-[10px] font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors" title="Export this version as HTML">HTML</button>
           <button onclick="closeVersionPreview()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">Close</button>
           <button id="version-restore-btn" onclick="restoreSelectedVersion()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors flex items-center gap-1">
             <i data-lucide="rotate-ccw" class="size-3.5"></i>
@@ -2504,7 +2565,9 @@ export function renderAppHtml(
       const el = document.getElementById('md-preview-content');
       if (!el) return;
       if (window.marked && typeof window.marked.parse === 'function') {
-        el.innerHTML = window.marked.parse(md || '');
+        const parsed = window.marked.parse(md || '');
+        // Strip scripts, inline handlers and javascript: URLs from raw HTML in Markdown.
+        el.innerHTML = typeof parsed === 'string' ? sanitizeExportHtml(parsed) : '';
       } else {
         el.textContent = md || '';
       }
@@ -4152,6 +4215,158 @@ export function renderAppHtml(
       }
     };
 
+    function getActiveDocTitle() {
+      const el = document.getElementById('header-doc-title');
+      const title = el && el.textContent ? el.textContent.trim() : '';
+      return title || 'Untitled';
+    }
+
+    function safeExportFileName(name) {
+      const raw = String(name || 'document').trim() || 'document';
+      const invalid = '/\\\\?%*:|"<>';
+      let out = '';
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        out += (invalid.indexOf(ch) >= 0 || ch.charCodeAt(0) < 32) ? '-' : ch;
+      }
+      while (out.endsWith('.')) out = out.slice(0, -1);
+      out = out.trim();
+      return (out || 'document').slice(0, 80);
+    }
+
+    function sanitizeExportHtml(html) {
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString('<div id="markdown-export-root">' + html + '</div>', 'text/html');
+        const root = doc.getElementById('markdown-export-root');
+        if (!root) return '';
+        root.querySelectorAll('script, iframe, object, embed, link, meta, style').forEach(el => el.remove());
+        root.querySelectorAll('*').forEach(el => {
+          Array.from(el.attributes).forEach(attr => {
+            const name = attr.name.toLowerCase();
+            if (name.indexOf('on') === 0) {
+              el.removeAttribute(attr.name);
+              return;
+            }
+            if (name === 'href' || name === 'src' || name === 'xlink:href') {
+              const value = String(attr.value || '').trim().toLowerCase();
+              if (value.indexOf('javascript:') === 0 || value.indexOf('data:text/html') === 0) {
+                el.removeAttribute(attr.name);
+              }
+            }
+          });
+        });
+        return root.innerHTML;
+      } catch (e) {
+        return '<pre>' + escapeHtml(html) + '</pre>';
+      }
+    }
+
+    function renderMarkdownToExportHtml(markdown) {
+      const source = String(markdown || '');
+      let html = '';
+      try {
+        if (window.marked && typeof window.marked.parse === 'function') {
+          const parsed = window.marked.parse(source);
+          html = typeof parsed === 'string' ? parsed : '';
+        }
+      } catch (e) {}
+      if (!html) html = '<pre>' + escapeHtml(source) + '</pre>';
+      return sanitizeExportHtml(html);
+    }
+
+    function buildExportHtml(title, markdown) {
+      const safeTitle = escapeHtml(title || 'Untitled');
+      const body = renderMarkdownToExportHtml(markdown);
+      const exportedAt = new Date().toLocaleString();
+      const css = '*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.7;color:#1f2937;max-width:820px;margin:0 auto;padding:48px 24px;}h1,h2,h3,h4{line-height:1.25;color:#0f172a;margin:1.4em 0 .6em}h1{font-size:2em}h2{font-size:1.5em}h3{font-size:1.25em}p{margin:.8em 0}code{background:#f1f5f9;padding:2px 5px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow:auto}pre code{background:transparent;padding:0;color:inherit}blockquote{border-left:4px solid #10b981;margin:16px 0;padding:4px 16px;color:#475569;background:#f8fafc}table{border-collapse:collapse;width:100%;margin:1em 0}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}th{background:#f1f5f9}img{max-width:100%;height:auto}a{color:#059669}hr{border:0;border-top:1px solid #e2e8f0;margin:2em 0}.export-footer{margin-top:48px;padding-top:16px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:12px}@media print{body{padding:0;max-width:none}a{color:inherit}.export-footer{display:none}}';
+      return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' + safeTitle + '</title><style>' + css + '</style></head><body><article class="markdown-body">' + body + '</article><div class="export-footer">Exported from MarkSync · ' + escapeHtml(exportedAt) + '</div></body></html>';
+    }
+
+    function downloadExportFile(content, mimeType, filename) {
+      const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    window.closeExportMenu = function() {
+      const menu = document.getElementById('export-menu');
+      if (menu) menu.classList.add('hidden');
+    };
+
+    window.toggleExportMenu = function(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const menu = document.getElementById('export-menu');
+      if (!menu) return;
+      const willOpen = menu.classList.contains('hidden');
+      window.closeExportMenu();
+      if (willOpen) menu.classList.remove('hidden');
+    };
+
+    window.exportCurrentDocument = function(format) {
+      window.closeExportMenu();
+      const title = getActiveDocTitle();
+      const content = getCurrentDocumentText();
+      if (format === 'html') {
+        downloadExportFile(buildExportHtml(title, content), 'text/html', safeExportFileName(title) + '.html');
+        showToast('HTML exported');
+      } else {
+        downloadExportFile(content, 'text/markdown', safeExportFileName(title) + '.md');
+        showToast('Markdown exported');
+      }
+    };
+
+    window.printCurrentDocument = function() {
+      window.closeExportMenu();
+      const title = getActiveDocTitle();
+      const html = buildExportHtml(title, getCurrentDocumentText());
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        showToast('Allow pop-ups to print this document');
+        return;
+      }
+      printWindow.document.open();
+      printWindow.document.write(html);
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => {
+        try { printWindow.print(); } catch (e) {}
+      }, 300);
+    };
+
+    window.openHistoryForExport = function() {
+      window.closeExportMenu();
+      if (activeDocRole !== 'owner' && activeDocRole !== 'editor') {
+        showToast('Version history is available to collaborators');
+        return;
+      }
+      window.toggleInspector(true, 'history');
+    };
+
+    window.exportSelectedVersion = function(format) {
+      const v = versionModalVersion;
+      if (!v) return;
+      const label = v.label || (versionSourceMeta(v.source).label + ' version');
+      const when = v.createdAt ? new Date(v.createdAt * 1000).toLocaleDateString() : '';
+      const base = safeExportFileName(getActiveDocTitle() + ' - ' + label + (when ? ' - ' + when : ''));
+      if (format === 'html') {
+        downloadExportFile(buildExportHtml(getActiveDocTitle() + ' - ' + label, v.content || ''), 'text/html', base + '.html');
+        showToast('Version exported as HTML');
+      } else {
+        downloadExportFile(v.content || '', 'text/markdown', base + '.md');
+        showToast('Version exported as Markdown');
+      }
+    };
+
     window.jumpToComment = function(commentId) {
       if (!view || !currentYDoc) return;
       const ycomments = currentYDoc.getMap('comments');
@@ -4868,11 +5083,19 @@ export function renderAppHtml(
       const sugPopover = document.getElementById('suggestion-popover');
       const modeDropdown = document.getElementById('mode-dropdown');
       const modeBtn = document.getElementById('mode-switcher-btn');
+      const exportMenu = document.getElementById('export-menu');
+      const exportBtn = document.getElementById('export-btn');
 
       if (modeDropdown && !modeDropdown.classList.contains('hidden')) {
         if (!modeDropdown.contains(e.target) && !modeBtn.contains(e.target)) {
           modeDropdown.classList.add('hidden');
         }
+      }
+
+      if (exportMenu && !exportMenu.classList.contains('hidden') &&
+          !exportMenu.contains(e.target) &&
+          !(exportBtn && exportBtn.contains(e.target))) {
+        exportMenu.classList.add('hidden');
       }
 
       if (floatingBar && !floatingBar.classList.contains('hidden') &&
@@ -6563,6 +6786,7 @@ export function renderAppHtml(
         closeLoginModal();
         closeNotifMenu();
         closeGoogleMenu();
+        closeExportMenu();
         closeVersionPreview();
         const inspector = document.getElementById('suggestions-drawer');
         if (inspector && !inspector.classList.contains('hidden')) {
