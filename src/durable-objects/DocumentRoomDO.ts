@@ -201,6 +201,45 @@ export class DocumentRoomDO {
           console.error('Error loading comments from D1 in DocumentRoomDO:', e);
         }
 
+        // Load suggestions from D1 if any exist
+        try {
+          const ysuggestions = this.ydoc.getMap('suggestions');
+          if (ysuggestions.size === 0) {
+            const sugStmt = this.env.DB.prepare(
+              'SELECT id, user_id, user_name, user_avatar, original_text, suggested_text, rel_from, rel_to, description, status, reviewed_by, reviewed_at, created_at, updated_at FROM document_suggestions WHERE doc_id = ?'
+            ).bind(docId);
+            const sugRows = typeof (sugStmt as any)?.all === 'function' ? await (sugStmt as any).all() : null;
+
+            if (sugRows && sugRows.results && sugRows.results.length > 0) {
+              for (const s of sugRows.results) {
+                let parsedRelFrom: any = null;
+                let parsedRelTo: any = null;
+                try { parsedRelFrom = JSON.parse(s.rel_from); } catch {}
+                try { parsedRelTo = JSON.parse(s.rel_to); } catch {}
+
+                ysuggestions.set(s.id, {
+                  id: s.id,
+                  userId: s.user_id,
+                  userName: s.user_name || 'Anonymous',
+                  userAvatar: s.user_avatar || '',
+                  originalText: s.original_text || '',
+                  suggestedText: s.suggested_text || '',
+                  relFrom: parsedRelFrom,
+                  relTo: parsedRelTo,
+                  description: s.description || '',
+                  status: s.status || 'pending',
+                  reviewedBy: s.reviewed_by || null,
+                  reviewedAt: s.reviewed_at || null,
+                  createdAt: s.created_at,
+                  updatedAt: s.updated_at,
+                });
+              }
+            }
+          }
+        } catch (e) {
+          console.error('Error loading suggestions from D1 in DocumentRoomDO:', e);
+        }
+
         await this.state.storage.put('yjs_state', Y.encodeStateAsUpdate(this.ydoc));
       }
     } catch (err) {
@@ -337,6 +376,74 @@ export class DocumentRoomDO {
           }
         } catch (commentErr) {
           console.error('Error syncing comments to D1 in DocumentRoomDO:', commentErr);
+        }
+
+        // 4. Sync suggestions from Yjs ysuggestions map to D1
+        try {
+          const ysuggestions = this.ydoc.getMap('suggestions');
+          const suggestionEntries = Array.from(ysuggestions.entries());
+          const activeSuggestionIds = new Set<string>();
+
+          for (const [id, rawS] of suggestionEntries) {
+            if (!rawS || typeof rawS !== 'object') continue;
+            const s = rawS as any;
+            if (!s.userId || s.userId === 'usr_anonymous' || s.userId.startsWith('usr_guest_')) {
+              continue;
+            }
+            activeSuggestionIds.add(id);
+            const relFromStr = JSON.stringify(s.relFrom || null);
+            const relToStr = JSON.stringify(s.relTo || null);
+
+            await this.env.DB.prepare(`
+              INSERT INTO document_suggestions (
+                id, doc_id, user_id, user_name, user_avatar,
+                original_text, suggested_text, rel_from, rel_to,
+                description, status, reviewed_by, reviewed_at,
+                created_at, updated_at
+              )
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(id) DO UPDATE SET
+                status = excluded.status,
+                reviewed_by = excluded.reviewed_by,
+                reviewed_at = excluded.reviewed_at,
+                updated_at = excluded.updated_at,
+                rel_from = excluded.rel_from,
+                rel_to = excluded.rel_to,
+                suggested_text = excluded.suggested_text,
+                description = excluded.description
+            `).bind(
+              id,
+              this.docId,
+              s.userId,
+              s.userName || 'Anonymous',
+              s.userAvatar || '',
+              s.originalText || '',
+              s.suggestedText || '',
+              relFromStr,
+              relToStr,
+              s.description || '',
+              s.status || 'pending',
+              s.reviewedBy || null,
+              s.reviewedAt || null,
+              s.createdAt || Math.floor(Date.now() / 1000),
+              s.updatedAt || Math.floor(Date.now() / 1000)
+            ).run();
+          }
+
+          // Delete suggestions in D1 that were deleted from Y.Map
+          if (activeSuggestionIds.size > 0) {
+            const idList = Array.from(activeSuggestionIds);
+            const placeholders = idList.map(() => '?').join(',');
+            await this.env.DB.prepare(
+              `DELETE FROM document_suggestions WHERE doc_id = ? AND id NOT IN (${placeholders})`
+            ).bind(this.docId, ...idList).run();
+          } else {
+            await this.env.DB.prepare(
+              'DELETE FROM document_suggestions WHERE doc_id = ?'
+            ).bind(this.docId).run();
+          }
+        } catch (sugErr) {
+          console.error('Error syncing suggestions to D1 in DocumentRoomDO:', sugErr);
         }
       }
     } catch (e) {

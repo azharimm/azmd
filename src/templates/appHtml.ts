@@ -846,6 +846,115 @@ export function renderAppHtml(
       border-color: #fecdd3 !important;
       color: #9f1239 !important;
     }
+
+    /* ── Suggesting Mode & PR-Style Diffs ──────────────────────────────────── */
+    .suggestion-del {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      text-decoration: line-through;
+      border-bottom: 2px solid #f43f5e;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .suggestion-del:hover {
+      background: rgba(244, 63, 94, 0.4);
+    }
+    .suggestion-add {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      text-decoration: underline;
+      border-bottom: 2px solid #10b981;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .suggestion-add:hover {
+      background: rgba(16, 185, 129, 0.4);
+    }
+    .preview-suggestion-del {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      text-decoration: line-through;
+      border-bottom: 2px solid #f43f5e;
+      border-radius: 2px;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .preview-suggestion-add {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      text-decoration: none;
+      border-bottom: 2px solid #10b981;
+      border-radius: 2px;
+      cursor: pointer;
+      padding: 0 2px;
+      font-weight: 500;
+    }
+    .cm-suggestion-gutter-marker {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      color: #10b981;
+      font-size: 11px;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+    .cm-suggestion-gutter-marker:hover {
+      transform: scale(1.2);
+    }
+
+    /* Light mode suggestions overrides */
+    body.theme-light .suggestion-del,
+    body.theme-light .preview-suggestion-del {
+      background-color: #ffe4e6 !important;
+      color: #be123c !important;
+      border-bottom: 2px solid #f43f5e !important;
+    }
+    body.theme-light .suggestion-add,
+    body.theme-light .preview-suggestion-add {
+      background-color: #d1fae5 !important;
+      color: #065f46 !important;
+      border-bottom: 2px solid #10b981 !important;
+    }
+    body.theme-light #suggestions-drawer,
+    body.theme-light #suggestion-popover,
+    body.theme-light .suggestion-card {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+      box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.12) !important;
+    }
+    body.theme-light #suggestions-drawer .border-b,
+    body.theme-light #suggestions-drawer .border-t,
+    body.theme-light .suggestion-card .border-slate-800,
+    body.theme-light .suggestion-card [class*="border-slate-700"] {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light .suggestion-card .text-slate-100,
+    body.theme-light .suggestion-card .text-slate-200 {
+      color: #0f172a !important;
+    }
+    body.theme-light .suggestion-card .text-slate-300 {
+      color: #334155 !important;
+    }
+    body.theme-light .suggestion-card .text-slate-400,
+    body.theme-light .suggestion-card .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light .suggestion-diff-del {
+      background-color: #ffe4e6 !important;
+      color: #9f1239 !important;
+      border-left-color: #f43f5e !important;
+    }
+    body.theme-light .suggestion-diff-add {
+      background-color: #ecfdf5 !important;
+      color: #065f46 !important;
+      border-left-color: #10b981 !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
@@ -866,6 +975,50 @@ export function renderAppHtml(
         <button id="view-raw"     onclick="setLayout('raw')"     class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Raw</button>
         <button id="view-split"   onclick="setLayout('split')"   class="hidden sm:inline-block px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn">Split</button>
         <button id="view-preview" onclick="setLayout('preview')" class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Preview</button>
+      </div>
+      <!-- Mode Switcher (Editing, Suggesting, Viewing) -->
+      <div id="mode-switcher-container" class="relative shrink-0">
+        <button id="mode-switcher-btn" onclick="toggleModeDropdown(event)"
+          class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition-all"
+          title="Switch Editor Mode">
+          <span id="mode-icon-wrapper" class="flex items-center text-brand-400">
+            <i data-lucide="edit-3" class="size-3.5" id="mode-icon"></i>
+          </span>
+          <span id="mode-label" class="hidden xs:inline">Editing</span>
+          <i data-lucide="chevron-down" class="size-3 text-slate-500"></i>
+        </button>
+        <div id="mode-dropdown" class="hidden absolute left-0 top-full mt-1.5 w-48 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-1.5 z-50 text-xs space-y-1">
+          <button type="button" onclick="setEditorMode('editing')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors text-left" id="mode-opt-editing">
+            <div class="flex items-center gap-2">
+              <i data-lucide="edit-3" class="size-3.5 text-brand-400"></i>
+              <div>
+                <p class="font-semibold text-xs leading-none">Editing</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Edit document directly</p>
+              </div>
+            </div>
+            <i data-lucide="check" class="size-3.5 text-brand-400 mode-check" id="mode-check-editing"></i>
+          </button>
+          <button type="button" onclick="setEditorMode('suggesting')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors text-left" id="mode-opt-suggesting">
+            <div class="flex items-center gap-2">
+              <i data-lucide="git-pull-request" class="size-3.5 text-emerald-400"></i>
+              <div>
+                <p class="font-semibold text-xs leading-none">Suggesting</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Edits become suggestions</p>
+              </div>
+            </div>
+            <i data-lucide="check" class="size-3.5 text-emerald-400 mode-check hidden" id="mode-check-suggesting"></i>
+          </button>
+          <button type="button" onclick="setEditorMode('viewing')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors text-left" id="mode-opt-viewing">
+            <div class="flex items-center gap-2">
+              <i data-lucide="eye" class="size-3.5 text-sky-400"></i>
+              <div>
+                <p class="font-semibold text-xs leading-none">Viewing</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Read-only document</p>
+              </div>
+            </div>
+            <i data-lucide="check" class="size-3.5 text-sky-400 mode-check hidden" id="mode-check-viewing"></i>
+          </button>
+        </div>
       </div>
       <div class="h-4 w-px bg-slate-800 hidden md:block shrink-0"></div>
       <!-- Active doc title -->
@@ -893,6 +1046,14 @@ export function renderAppHtml(
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- Live Collaborators Presence -->
       <div id="collab-presence" class="flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
+      <!-- Suggestions Drawer Toggle Button -->
+      <button id="suggestions-toggle-btn" onclick="toggleSuggestionsDrawer()"
+        class="relative px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0"
+        title="Review Suggestions">
+        <i data-lucide="git-pull-request" class="size-3.5 text-emerald-400"></i>
+        <span class="hidden sm:inline">Suggestions</span>
+        <span id="suggestions-count-badge" class="hidden min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-bold flex items-center justify-center leading-none">0</span>
+      </button>
       <!-- Access request notifications (owner inbox) -->
       ${isGuest ? '' : `
       <div class="relative shrink-0">
@@ -1229,6 +1390,29 @@ export function renderAppHtml(
         </div>
       </div>
 
+      <!-- RIGHT SIDEBAR: Suggestions Drawer -->
+      <aside id="suggestions-drawer" class="hidden w-80 max-w-[90vw] border-l border-slate-800 bg-slate-900/95 flex flex-col shrink-0 text-xs select-none transition-all duration-200 z-30 shadow-2xl">
+        <div class="h-12 px-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <i data-lucide="git-pull-request" class="size-4 text-emerald-400"></i>
+            <span class="font-bold text-slate-100 text-xs">Review Suggestions</span>
+            <span id="drawer-suggestions-count" class="px-1.5 py-0.2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold">0</span>
+          </div>
+          <button onclick="toggleSuggestionsDrawer(false)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close drawer">
+            <i data-lucide="x" class="size-3.5"></i>
+          </button>
+        </div>
+        <!-- Filter Tabs (Pending / All) -->
+        <div class="px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/40 shrink-0">
+          <button id="sug-tab-pending" onclick="setSuggestionsFilter('pending')" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Pending</button>
+          <button id="sug-tab-all" onclick="setSuggestionsFilter('all')" class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">All</button>
+        </div>
+        <!-- Suggestions list container -->
+        <div id="drawer-suggestions-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+          <!-- Rendered dynamically -->
+        </div>
+      </aside>
+
     </main>
   </div>
 
@@ -1240,9 +1424,22 @@ export function renderAppHtml(
     <span>Comment</span>
   </button>
 
+  <!-- Floating Suggestion Action Button (Triggered on text selection in Suggesting mode) -->
+  <button id="floating-suggest-btn" onclick="openSuggestionFormForCurrentSelection(event)"
+    class="hidden fixed z-40 items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900 border border-emerald-500/60 text-emerald-400 hover:text-emerald-300 shadow-xl text-xs font-semibold hover:border-emerald-400 transition-all select-none group"
+    title="Suggest edit / change">
+    <i data-lucide="git-pull-request" class="size-3.5"></i>
+    <span>Suggest Edit</span>
+  </button>
+
   <!-- Comment Thread Popover / Card (For creating or interacting with a thread) -->
   <div id="comment-popover" class="hidden fixed z-40 w-80 max-w-[92vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-3 text-xs space-y-2.5 comment-card select-none">
     <div id="comment-popover-content"></div>
+  </div>
+
+  <!-- Suggestion Popover / Card (For creating or reviewing a suggestion) -->
+  <div id="suggestion-popover" class="hidden fixed z-40 w-84 max-w-[92vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-3 text-xs space-y-2.5 suggestion-card select-none">
+    <div id="suggestion-popover-content"></div>
   </div>
 
   <!-- TOAST -->
@@ -1601,8 +1798,11 @@ export function renderAppHtml(
     const readOnlyCompartment = new Compartment();
     let activeDocRole = 'owner';
     let activeDocIsPublic = false;
-    let noAccessInfo = null;
     const savedTheme = localStorage.getItem('marksync_theme') || 'dark';
+    let activeEditorMode = 'editing'; // 'editing' | 'suggesting' | 'viewing'
+    let suggestionsFilter = 'pending'; // 'pending' | 'all'
+    let currentSuggestionSelection = null;
+    let currentOpenSuggestionId = null;
 
     // ── Markdown Formatting Toolbar (GitLab Style) ─────────────────────────────
     window.formatDoc = function(type) {
@@ -1909,11 +2109,13 @@ export function renderAppHtml(
       const sel = cmView.state.selection.main;
       if (sel.empty) {
         if (!popoverIsOpen) hideFloatingCommentBtn();
+        hideFloatingSuggestBtn();
         return;
       }
       const text = cmView.state.sliceDoc(sel.from, sel.to).trim();
       if (!text) {
         hideFloatingCommentBtn();
+        hideFloatingSuggestBtn();
         return;
       }
       const coords = cmView.coordsAtPos(sel.to);
@@ -1927,13 +2129,32 @@ export function renderAppHtml(
         top: coords.top,
         left: coords.left,
       };
-      positionFloatingCommentBtn(coords.left, coords.top - 36);
+
+      currentSuggestionSelection = {
+        source: 'editor',
+        from: sel.from,
+        to: sel.to,
+        text,
+        coords: { left: coords.left, top: coords.top }
+      };
+
+      if (activeEditorMode === 'suggesting') {
+        hideFloatingCommentBtn();
+        positionFloatingSuggestBtn(coords.left, coords.top - 36);
+      } else if (activeEditorMode === 'editing') {
+        hideFloatingSuggestBtn();
+        positionFloatingCommentBtn(coords.left, coords.top - 36);
+      } else {
+        hideFloatingSuggestBtn();
+        hideFloatingCommentBtn();
+      }
     }
 
     function handlePreviewSelection() {
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || !sel.rangeCount) {
         if (!popoverIsOpen) hideFloatingCommentBtn();
+        hideFloatingSuggestBtn();
         return;
       }
       const previewEl = document.getElementById('md-preview-content');
@@ -1943,6 +2164,7 @@ export function renderAppHtml(
       const text = sel.toString().trim();
       if (!text) {
         hideFloatingCommentBtn();
+        hideFloatingSuggestBtn();
         return;
       }
       const range = sel.getRangeAt(0);
@@ -1967,7 +2189,25 @@ export function renderAppHtml(
         top: rect.top,
         left: rect.left + rect.width / 2,
       };
-      positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36);
+
+      currentSuggestionSelection = {
+        source: 'preview',
+        from: from,
+        to: to,
+        text,
+        coords: { left: rect.left + rect.width / 2, top: rect.top }
+      };
+
+      if (activeEditorMode === 'suggesting') {
+        hideFloatingCommentBtn();
+        positionFloatingSuggestBtn(rect.left + rect.width / 2, rect.top - 36);
+      } else if (activeEditorMode === 'editing') {
+        hideFloatingSuggestBtn();
+        positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36);
+      } else {
+        hideFloatingSuggestBtn();
+        hideFloatingCommentBtn();
+      }
     }
 
     function positionFloatingCommentBtn(x, y) {
@@ -1984,6 +2224,26 @@ export function renderAppHtml(
 
     function hideFloatingCommentBtn() {
       const btn = document.getElementById('floating-comment-btn');
+      if (btn) {
+        btn.classList.add('hidden');
+        btn.classList.remove('flex');
+      }
+    }
+
+    function positionFloatingSuggestBtn(x, y) {
+      const btn = document.getElementById('floating-suggest-btn');
+      if (!btn) return;
+      const btnWidth = 115;
+      const posX = Math.max(12, Math.min(window.innerWidth - btnWidth - 12, x - btnWidth / 2));
+      const posY = Math.max(60, Math.min(window.innerHeight - 50, y));
+      btn.style.left = posX + 'px';
+      btn.style.top = posY + 'px';
+      btn.classList.remove('hidden');
+      btn.classList.add('flex');
+    }
+
+    function hideFloatingSuggestBtn() {
+      const btn = document.getElementById('floating-suggest-btn');
       if (btn) {
         btn.classList.add('hidden');
         btn.classList.remove('flex');
@@ -2515,6 +2775,859 @@ export function renderAppHtml(
       openCommentThread(commentId);
     };
 
+    // ── Suggesting Mode & PR-Style Diffs ───────────────────────────────────────
+    const setSuggestionsEffect = StateEffect.define();
+    const setSuggestionGutterEffect = StateEffect.define();
+
+    class SuggestionGutterMarker extends GutterMarker {
+      constructor(suggestionIds) {
+        super();
+        this.suggestionIds = suggestionIds;
+      }
+      toDOM() {
+        const el = document.createElement('span');
+        el.className = 'cm-suggestion-gutter-marker';
+        el.textContent = '⇄';
+        el.title = (this.suggestionIds ? this.suggestionIds.length : 1) + ' suggestion(s) on this line';
+        el.dataset.suggestionIds = JSON.stringify(this.suggestionIds || []);
+        return el;
+      }
+    }
+
+    const suggestionField = StateField.define({
+      create() {
+        return Decoration.none;
+      },
+      update(decorations, tr) {
+        decorations = decorations.map(tr.changes);
+        for (const e of tr.effects) {
+          if (e.is(setSuggestionsEffect)) {
+            decorations = e.value;
+          }
+        }
+        return decorations;
+      },
+      provide: (f) => EditorView.decorations.from(f)
+    });
+
+    const suggestionGutterField = StateField.define({
+      create() {
+        return RangeSet.empty;
+      },
+      update(markers, tr) {
+        markers = markers.map(tr.changes);
+        for (const e of tr.effects) {
+          if (e.is(setSuggestionGutterEffect)) {
+            markers = e.value;
+          }
+        }
+        return markers;
+      }
+    });
+
+    const suggestionClickExtension = EditorView.domEventHandlers({
+      click(event, cmView) {
+        const delEl = event.target.closest('.suggestion-del');
+        if (delEl && delEl.dataset.suggestionId) {
+          event.preventDefault();
+          event.stopPropagation();
+          openSuggestionPopover(delEl.dataset.suggestionId, event.clientX, event.clientY);
+          return true;
+        }
+        return false;
+      }
+    });
+
+    const suggestionGutterExtension = gutter({
+      class: 'cm-suggestion-gutter',
+      markers: (cmView) => cmView.state.field(suggestionGutterField),
+      domEventHandlers: {
+        click(cmView, line, event) {
+          const marker = event.target.closest('.cm-suggestion-gutter-marker');
+          if (marker && marker.dataset.suggestionIds) {
+            event.preventDefault();
+            event.stopPropagation();
+            try {
+              const ids = JSON.parse(marker.dataset.suggestionIds);
+              if (ids.length > 0) {
+                openSuggestionPopover(ids[0], event.clientX, event.clientY);
+                return true;
+              }
+            } catch (e) {}
+          }
+          return false;
+        }
+      }
+    });
+
+    const suggestionKeydownExtension = EditorView.domEventHandlers({
+      keydown(event, cmView) {
+        if (activeEditorMode !== 'suggesting') return false;
+        if (event.ctrlKey || event.metaKey || event.altKey) return false;
+        const sel = cmView.state.selection.main;
+        if (sel.empty) return false;
+
+        const isDelete = event.key === 'Backspace' || event.key === 'Delete';
+        const isPrintable = event.key.length === 1;
+
+        if (isDelete || isPrintable) {
+          event.preventDefault();
+          event.stopPropagation();
+          const selText = cmView.state.sliceDoc(sel.from, sel.to);
+          const initialReplacement = isDelete ? '' : event.key;
+          const coords = cmView.coordsAtPos(sel.to);
+          openSuggestionFormWithInitial(sel.from, sel.to, selText, initialReplacement, coords);
+          return true;
+        }
+        return false;
+      }
+    });
+
+    let suggestionSyncAnimFrame = null;
+    function syncSuggestionDecorations(ydoc) {
+      const docToSync = ydoc || currentYDoc;
+      if (!view || !docToSync) return;
+      if (suggestionSyncAnimFrame) cancelAnimationFrame(suggestionSyncAnimFrame);
+      suggestionSyncAnimFrame = requestAnimationFrame(() => {
+        applySuggestionDecorations(docToSync);
+      });
+    }
+
+    function applySuggestionDecorations(ydoc) {
+      if (!view || !ydoc) return;
+      if (activeDocId && currentYDoc && currentYDoc !== ydoc) return;
+      const ysuggestions = ydoc.getMap('suggestions');
+      const decoList = [];
+      const lineToSugIds = new Map();
+
+      for (const [id, rawS] of ysuggestions.entries()) {
+        const s = rawS;
+        if (!s || s.status !== 'pending') continue;
+
+        let absFrom = null;
+        let absTo = null;
+
+        if (s.relFrom && s.relTo) {
+          try {
+            const f = Y.createAbsolutePositionFromRelativePosition(s.relFrom, ydoc);
+            const t = Y.createAbsolutePositionFromRelativePosition(s.relTo, ydoc);
+            if (f && t && f.index !== undefined && t.index !== undefined) {
+              absFrom = Math.min(f.index, t.index);
+              absTo = Math.max(f.index, t.index);
+            }
+          } catch (err) {}
+        }
+
+        const docLen = view.state.doc.length;
+        if (absFrom !== null && absTo !== null && absFrom <= docLen) {
+          const from = Math.max(0, absFrom);
+          const to = Math.min(docLen, Math.max(from, absTo));
+
+          if (from < to) {
+            decoList.push({
+              from,
+              to,
+              deco: Decoration.mark({
+                class: 'suggestion-del',
+                attributes: {
+                  'data-suggestion-id': id,
+                  'title': 'Suggested replacement: ' + (s.suggestedText || '(deletion)')
+                }
+              })
+            });
+          }
+
+          try {
+            const line = view.state.doc.lineAt(from < docLen ? from : Math.max(0, docLen - 1));
+            if (!lineToSugIds.has(line.from)) {
+              lineToSugIds.set(line.from, []);
+            }
+            lineToSugIds.get(line.from).push(id);
+          } catch (e) {}
+        }
+      }
+
+      decoList.sort((a, b) => a.from - b.from || a.to - b.to);
+      const ranges = decoList.map(item => item.deco.range(item.from, item.to));
+      const decoSet = Decoration.set(ranges, true);
+
+      const sortedLinePositions = Array.from(lineToSugIds.keys()).sort((a, b) => a - b);
+      const gutterRanges = sortedLinePositions.map(pos => {
+        const ids = lineToSugIds.get(pos);
+        return new SuggestionGutterMarker(ids).range(pos);
+      });
+      const gutterSet = RangeSet.of(gutterRanges, true);
+
+      try {
+        view.dispatch({
+          effects: [
+            setSuggestionsEffect.of(decoSet),
+            setSuggestionGutterEffect.of(gutterSet)
+          ]
+        });
+      } catch (err) {
+        console.warn('Suggestion decoration dispatch deferred/skipped:', err);
+      }
+
+      highlightSuggestionsInPreview();
+      renderSuggestionsDrawerList();
+    }
+
+    function highlightSuggestionsInPreview() {
+      const el = document.getElementById('md-preview-content');
+      if (!el || !currentYDoc) return;
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      if (!ysuggestions || ysuggestions.size === 0) return;
+
+      for (const [id, rawS] of ysuggestions.entries()) {
+        const s = rawS;
+        if (!s || s.status !== 'pending' || !s.originalText) continue;
+        const textToFind = s.originalText.trim();
+        if (!textToFind || textToFind.length < 2) continue;
+
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+        let node;
+        const nodesToReplace = [];
+        while ((node = walker.nextNode())) {
+          if (node.parentElement && (
+            node.parentElement.tagName === 'SCRIPT' ||
+            node.parentElement.tagName === 'STYLE' ||
+            node.parentElement.classList.contains('preview-suggestion-del') ||
+            node.parentElement.classList.contains('preview-suggestion-add')
+          )) {
+            continue;
+          }
+          const idx = node.nodeValue.indexOf(textToFind);
+          if (idx !== -1) {
+            nodesToReplace.push({ node, idx, textToFind, sugId: id, sugText: s.suggestedText });
+            break;
+          }
+        }
+
+        for (const item of nodesToReplace) {
+          try {
+            const full = item.node.nodeValue;
+            const before = full.slice(0, item.idx);
+            const match = full.slice(item.idx, item.idx + item.textToFind.length);
+            const after = full.slice(item.idx + item.textToFind.length);
+
+            const parent = item.node.parentNode;
+            if (!parent) continue;
+
+            const delSpan = document.createElement('del');
+            delSpan.className = 'preview-suggestion-del';
+            delSpan.dataset.suggestionId = item.sugId;
+            delSpan.textContent = match;
+
+            const addSpan = document.createElement('ins');
+            addSpan.className = 'preview-suggestion-add';
+            addSpan.dataset.suggestionId = item.sugId;
+            addSpan.textContent = item.sugText ? (' ' + item.sugText) : ' (deleted)';
+
+            const frag = document.createDocumentFragment();
+            if (before) frag.appendChild(document.createTextNode(before));
+            frag.appendChild(delSpan);
+            frag.appendChild(addSpan);
+            if (after) frag.appendChild(document.createTextNode(after));
+
+            parent.replaceChild(frag, item.node);
+          } catch (err) {}
+        }
+      }
+    }
+
+    function positionSuggestionPopover(x, y) {
+      const popover = document.getElementById('suggestion-popover');
+      if (!popover) return;
+      const width = Math.min(340, window.innerWidth - 30);
+      const posX = Math.max(15, Math.min(window.innerWidth - width - 15, x));
+      const posY = Math.max(65, Math.min(window.innerHeight - 340, y));
+      popover.style.left = posX + 'px';
+      popover.style.top = posY + 'px';
+    }
+
+    window.closeSuggestionPopover = function() {
+      const popover = document.getElementById('suggestion-popover');
+      if (popover) {
+        popover.classList.add('hidden');
+      }
+      currentOpenSuggestionId = null;
+    };
+
+    window.updateModeSwitcherUI = function() {
+      const btn = document.getElementById('mode-switcher-btn');
+      const label = document.getElementById('mode-label');
+      const iconWrapper = document.getElementById('mode-icon-wrapper');
+      const dropdown = document.getElementById('mode-dropdown');
+      const optEditing = document.getElementById('mode-opt-editing');
+      const optSuggesting = document.getElementById('mode-opt-suggesting');
+      const optViewing = document.getElementById('mode-opt-viewing');
+
+      const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
+      if (isViewer) {
+        activeEditorMode = 'viewing';
+      }
+
+      if (optEditing) optEditing.classList.toggle('opacity-40', isViewer);
+      if (optSuggesting) optSuggesting.classList.toggle('opacity-40', isViewer);
+      if (optEditing) optEditing.classList.toggle('cursor-not-allowed', isViewer);
+      if (optSuggesting) optSuggesting.classList.toggle('cursor-not-allowed', isViewer);
+
+      document.querySelectorAll('.mode-check').forEach(el => el.classList.add('hidden'));
+
+      if (activeEditorMode === 'editing') {
+        if (label) label.textContent = 'Editing';
+        if (iconWrapper) iconWrapper.innerHTML = '<i data-lucide="edit-3" class="size-3.5 text-brand-400"></i>';
+        const chk = document.getElementById('mode-check-editing');
+        if (chk) chk.classList.remove('hidden');
+      } else if (activeEditorMode === 'suggesting') {
+        if (label) label.textContent = 'Suggesting';
+        if (iconWrapper) iconWrapper.innerHTML = '<i data-lucide="git-pull-request" class="size-3.5 text-emerald-400"></i>';
+        const chk = document.getElementById('mode-check-suggesting');
+        if (chk) chk.classList.remove('hidden');
+      } else if (activeEditorMode === 'viewing') {
+        if (label) label.textContent = 'Viewing';
+        if (iconWrapper) iconWrapper.innerHTML = '<i data-lucide="eye" class="size-3.5 text-sky-400"></i>';
+        const chk = document.getElementById('mode-check-viewing');
+        if (chk) chk.classList.remove('hidden');
+      }
+
+      // Reconfigure CodeMirror editable / readOnly state
+      const isReadOnly = (activeEditorMode === 'viewing' || isViewer);
+      if (view && readOnlyCompartment) {
+        try {
+          view.dispatch({
+            effects: readOnlyCompartment.reconfigure([
+              EditorState.readOnly.of(isReadOnly),
+              EditorView.editable.of(!isReadOnly),
+            ])
+          });
+        } catch (e) {}
+      }
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
+
+    window.toggleModeDropdown = function(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const dropdown = document.getElementById('mode-dropdown');
+      if (dropdown) dropdown.classList.toggle('hidden');
+    };
+
+    window.setEditorMode = function(mode) {
+      const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
+      if (isViewer && mode !== 'viewing') {
+        showToast('You only have view access to this document');
+        const dropdown = document.getElementById('mode-dropdown');
+        if (dropdown) dropdown.classList.add('hidden');
+        return;
+      }
+      activeEditorMode = mode;
+      const dropdown = document.getElementById('mode-dropdown');
+      if (dropdown) dropdown.classList.add('hidden');
+      updateModeSwitcherUI();
+      showToast('Switched to ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode');
+    };
+
+    window.toggleSuggestionsDrawer = function(forceOpen) {
+      const drawer = document.getElementById('suggestions-drawer');
+      if (!drawer) return;
+      if (typeof forceOpen === 'boolean') {
+        drawer.classList.toggle('hidden', !forceOpen);
+      } else {
+        drawer.classList.toggle('hidden');
+      }
+      if (!drawer.classList.contains('hidden')) {
+        renderSuggestionsDrawerList();
+      }
+    };
+
+    window.setSuggestionsFilter = function(filter) {
+      suggestionsFilter = filter;
+      const tabPending = document.getElementById('sug-tab-pending');
+      const tabAll = document.getElementById('sug-tab-all');
+      if (tabPending && tabAll) {
+        if (filter === 'pending') {
+          tabPending.className = 'px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          tabAll.className = 'px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200';
+        } else {
+          tabAll.className = 'px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          tabPending.className = 'px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200';
+        }
+      }
+      renderSuggestionsDrawerList();
+    };
+
+    window.openSuggestionFormForCurrentSelection = function(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (isGuest || isPublicVisitor || !currentUser || !currentUser.userId || currentUser.userId.startsWith('usr_guest_')) {
+        hideFloatingSuggestBtn();
+        openLoginModal('suggest');
+        return;
+      }
+      if (!currentSuggestionSelection) return;
+      openSuggestionFormWithInitial(
+        currentSuggestionSelection.from,
+        currentSuggestionSelection.to,
+        currentSuggestionSelection.text,
+        currentSuggestionSelection.text,
+        currentSuggestionSelection.coords
+      );
+    };
+
+    window.openSuggestionFormWithInitial = function(from, to, originalText, initialReplacement, coords) {
+      hideFloatingSuggestBtn();
+      hideFloatingCommentBtn();
+      const popover = document.getElementById('suggestion-popover');
+      const content = document.getElementById('suggestion-popover-content');
+      if (!popover || !content) return;
+
+      const posX = coords ? coords.left : (window.innerWidth / 2 - 160);
+      const posY = coords ? (coords.top - 20) : (window.innerHeight / 2 - 100);
+      positionSuggestionPopover(posX, posY);
+
+      content.innerHTML =
+        '<div class="flex items-center justify-between pb-2 border-b border-slate-800">' +
+          '<div class="flex items-center gap-1.5 text-emerald-400 font-semibold text-xs">' +
+            '<i data-lucide="git-pull-request" class="size-3.5"></i>' +
+            '<span>Suggest a Change</span>' +
+          '</div>' +
+          '<button onclick="closeSuggestionPopover()" class="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">' +
+            '<i data-lucide="x" class="size-3.5"></i>' +
+          '</button>' +
+        '</div>' +
+        '<div class="space-y-2 pt-1">' +
+          '<div>' +
+            '<label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Original Text</label>' +
+            '<div class="p-2 rounded-lg bg-rose-500/10 border-l-2 border-rose-500 text-rose-300 font-mono text-[11px] max-h-24 overflow-y-auto">' +
+              '<del class="line-through block whitespace-pre-wrap break-all">' + escapeHtml(originalText) + '</del>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Proposed Replacement</label>' +
+            '<textarea id="sug-input-replacement" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none resize-none" placeholder="Type suggested replacement or leave blank to delete...">' + escapeHtml(initialReplacement) + '</textarea>' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Reason / Note (optional)</label>' +
+            '<input id="sug-input-desc" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none" placeholder="e.g. Typo fix, better phrasing" />' +
+          '</div>' +
+          '<div class="flex items-center justify-end gap-2 pt-1">' +
+            '<button onclick="closeSuggestionPopover()" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors text-xs font-semibold">Cancel</button>' +
+            '<button id="sug-submit-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-sm">' +
+              '<i data-lucide="check" class="size-3.5"></i>' +
+              '<span>Propose</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+
+      popover.classList.remove('hidden');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      const repArea = document.getElementById('sug-input-replacement');
+      if (repArea) {
+        repArea.focus();
+        repArea.setSelectionRange(repArea.value.length, repArea.value.length);
+      }
+
+      const submitBtn = document.getElementById('sug-submit-btn');
+      if (submitBtn) {
+        submitBtn.onclick = () => {
+          const suggestedText = document.getElementById('sug-input-replacement')?.value || '';
+          const description = document.getElementById('sug-input-desc')?.value?.trim() || '';
+          submitSuggestionProposal(from, to, originalText, suggestedText, description);
+        };
+      }
+    };
+
+    window.submitSuggestionProposal = function(from, to, originalText, suggestedText, description) {
+      if (!currentYDoc) return;
+      const ytext = currentYDoc.getText('codemirror');
+      const relFrom = Y.createRelativePositionFromTypeIndex(ytext, from);
+      const relTo = Y.createRelativePositionFromTypeIndex(ytext, to);
+
+      const sugId = 'sug_' + crypto.randomUUID().slice(0, 8);
+      const now = Math.floor(Date.now() / 1000);
+
+      const sugObj = {
+        id: sugId,
+        userId: currentUser.userId,
+        userName: currentUser.name || 'Anonymous',
+        userAvatar: currentUser.avatar || '',
+        originalText,
+        suggestedText,
+        relFrom,
+        relTo,
+        description: description || '',
+        status: 'pending',
+        reviewedBy: null,
+        reviewedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      ysuggestions.set(sugId, sugObj);
+
+      closeSuggestionPopover();
+      showToast('Suggestion proposed!');
+      syncSuggestionDecorations(currentYDoc);
+      renderSuggestionsDrawerList();
+    };
+
+    window.openSuggestionPopover = function(sugId, x, y) {
+      if (!currentYDoc) return;
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      const sug = ysuggestions.get(sugId);
+      if (!sug) return;
+
+      const popover = document.getElementById('suggestion-popover');
+      const content = document.getElementById('suggestion-popover-content');
+      if (!popover || !content) return;
+
+      currentOpenSuggestionId = sugId;
+
+      if (x !== undefined && y !== undefined) {
+        positionSuggestionPopover(x, y);
+      }
+
+      const initial = escapeHtml((sug.userName || 'U')[0].toUpperCase());
+      const avatar = sug.userAvatar
+        ? '<img src="' + escapeHtml(sug.userAvatar) + '" referrerpolicy="no-referrer" class="size-5 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(sug.userName) + '" onerror="this.style.display=\\\'none\\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\\'flex\\\';" />' +
+           '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white items-center justify-center hidden">' + initial + '</div>'
+        : '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
+
+      const timeStr = timeAgo(sug.createdAt ? sug.createdAt * 1000 : Date.now());
+      const canReview = (activeDocRole === 'owner' || activeDocRole === 'editor');
+      const isAuthor = Boolean(currentUser && currentUser.userId === sug.userId);
+
+      const reviewButtons = (sug.status === 'pending' && canReview)
+        ? '<button onclick="acceptSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1 transition-all shadow-xs">' +
+            '<i data-lucide="check" class="size-3.5"></i>' +
+            '<span>Accept</span>' +
+          '</button>' +
+          '<button onclick="rejectSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-xs flex items-center gap-1 transition-all">' +
+            '<i data-lucide="x" class="size-3.5"></i>' +
+            '<span>Reject</span>' +
+          '</button>'
+        : ((sug.status === 'pending' && !canReview && isAuthor)
+          ? '<button onclick="rejectSuggestion(\\'' + sug.id + '\\')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-xs flex items-center gap-1 transition-all">' +
+              '<i data-lucide="trash-2" class="size-3.5"></i>' +
+              '<span>Cancel</span>' +
+            '</button>'
+          : (sug.status !== 'pending'
+            ? '<span class="text-xs font-semibold px-2 py-0.5 rounded ' + (sug.status === 'accepted' ? 'text-emerald-400 bg-emerald-500/10' : 'text-rose-400 bg-rose-500/10') + '">' + sug.status.toUpperCase() + '</span>'
+            : ''));
+
+      content.innerHTML =
+        '<div class="flex items-center justify-between pb-2 border-b border-slate-800">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            avatar +
+            '<div class="min-w-0">' +
+              '<p class="font-bold text-slate-200 text-xs truncate leading-none">' + escapeHtml(sug.userName || 'Anonymous') + '</p>' +
+              '<p class="text-[10px] text-slate-500 mt-0.5">' + timeStr + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<button onclick="closeSuggestionPopover()" class="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">' +
+            '<i data-lucide="x" class="size-3.5"></i>' +
+          '</button>' +
+        '</div>' +
+
+        (sug.description ? '<p class="text-xs text-slate-300 italic bg-slate-950/40 p-1.5 rounded border border-slate-800/80">"' + escapeHtml(sug.description) + '"</p>' : '') +
+
+        '<div class="space-y-1 font-mono text-[11px] rounded-lg overflow-hidden border border-slate-800">' +
+          '<div class="suggestion-diff-del p-2 bg-rose-500/10 border-l-3 border-rose-500 text-rose-300">' +
+            '<del class="line-through block whitespace-pre-wrap break-all">- ' + escapeHtml(sug.originalText) + '</del>' +
+          '</div>' +
+          '<div class="suggestion-diff-add p-2 bg-emerald-500/10 border-l-3 border-emerald-500 text-emerald-300">' +
+            '<ins class="no-underline block whitespace-pre-wrap break-all">+ ' + escapeHtml(sug.suggestedText || '(deletion)') + '</ins>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="flex items-center justify-between pt-1">' +
+          '<button onclick="toggleSuggestionsDrawer(true)" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 transition-colors">' +
+            '<i data-lucide="list" class="size-3"></i>' +
+            '<span>View all</span>' +
+          '</button>' +
+          '<div class="flex items-center gap-1.5">' +
+            reviewButtons +
+          '</div>' +
+        '</div>';
+
+      popover.classList.remove('hidden');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
+
+    window.acceptSuggestion = function(sugId) {
+      if (!currentYDoc) return;
+      if (activeDocRole !== 'owner' && activeDocRole !== 'editor') {
+        showToast('Only document editors or owners can accept suggestions');
+        return;
+      }
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      const sug = ysuggestions.get(sugId);
+      if (!sug) return;
+
+      currentYDoc.transact(() => {
+        let absFrom = null;
+        let absTo = null;
+        if (sug.relFrom && sug.relTo) {
+          try {
+            const f = Y.createAbsolutePositionFromRelativePosition(sug.relFrom, currentYDoc);
+            const t = Y.createAbsolutePositionFromRelativePosition(sug.relTo, currentYDoc);
+            if (f && t && f.index !== undefined && t.index !== undefined) {
+              absFrom = Math.min(f.index, t.index);
+              absTo = Math.max(f.index, t.index);
+            }
+          } catch (e) {}
+        }
+
+        const ytext = currentYDoc.getText('codemirror');
+        const docLen = ytext.length;
+
+        if (absFrom !== null && absTo !== null && absFrom <= docLen) {
+          const from = Math.max(0, absFrom);
+          const to = Math.min(docLen, Math.max(from, absTo));
+          const deleteCount = to - from;
+
+          if (deleteCount > 0) {
+            ytext.delete(from, deleteCount);
+          }
+          if (sug.suggestedText && sug.suggestedText.length > 0) {
+            ytext.insert(from, sug.suggestedText);
+          }
+        }
+
+        const now = Math.floor(Date.now() / 1000);
+        ysuggestions.set(sugId, {
+          ...sug,
+          status: 'accepted',
+          reviewedBy: currentUser.userId,
+          reviewedAt: now,
+          updatedAt: now,
+        });
+      });
+
+      closeSuggestionPopover();
+      showToast('Suggestion accepted and applied!');
+      syncSuggestionDecorations(currentYDoc);
+      renderSuggestionsDrawerList();
+    };
+
+    window.rejectSuggestion = function(sugId) {
+      if (!currentYDoc) return;
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      const sug = ysuggestions.get(sugId);
+      if (!sug) return;
+
+      const isAuthor = (currentUser && currentUser.userId === sug.userId);
+      const isReviewer = (activeDocRole === 'owner' || activeDocRole === 'editor');
+      if (!isAuthor && !isReviewer) {
+        showToast('You do not have permission to reject this suggestion');
+        return;
+      }
+
+      const now = Math.floor(Date.now() / 1000);
+      ysuggestions.set(sugId, {
+        ...sug,
+        status: 'rejected',
+        reviewedBy: currentUser.userId,
+        reviewedAt: now,
+        updatedAt: now,
+      });
+
+      closeSuggestionPopover();
+      showToast('Suggestion rejected');
+      syncSuggestionDecorations(currentYDoc);
+      renderSuggestionsDrawerList();
+    };
+
+    window.deleteSuggestion = function(sugId) {
+      if (!currentYDoc) return;
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      const sug = ysuggestions.get(sugId);
+      if (!sug) return;
+
+      const isAuthor = (currentUser && currentUser.userId === sug.userId);
+      const isOwner = (activeDocRole === 'owner');
+      if (!isAuthor && !isOwner) {
+        showToast('Only the author or document owner can remove this suggestion');
+        return;
+      }
+
+      ysuggestions.delete(sugId);
+      closeSuggestionPopover();
+      showToast('Suggestion removed');
+      syncSuggestionDecorations(currentYDoc);
+      renderSuggestionsDrawerList();
+    };
+
+    window.jumpToSuggestion = function(sugId) {
+      if (!view || !currentYDoc) return;
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      const sug = ysuggestions.get(sugId);
+      if (!sug) return;
+
+      let absFrom = null;
+      if (sug.relFrom) {
+        try {
+          const f = Y.createAbsolutePositionFromRelativePosition(sug.relFrom, currentYDoc);
+          if (f && f.index !== undefined) absFrom = f.index;
+        } catch (e) {}
+      }
+
+      if (absFrom !== null && absFrom <= view.state.doc.length) {
+        view.dispatch({
+          selection: { anchor: absFrom },
+          scrollIntoView: true
+        });
+        view.focus();
+        showToast('Jumped to suggestion');
+      }
+    };
+
+    window.renderSuggestionsDrawerList = function() {
+      const listEl = document.getElementById('drawer-suggestions-list');
+      const badgeEl = document.getElementById('suggestions-count-badge');
+      const countEl = document.getElementById('drawer-suggestions-count');
+      if (!listEl || !currentYDoc) return;
+
+      const ysuggestions = currentYDoc.getMap('suggestions');
+      const allSug = Array.from(ysuggestions.values());
+      const pendingSug = allSug.filter(s => s && s.status === 'pending');
+
+      if (badgeEl) {
+        if (pendingSug.length > 0) {
+          badgeEl.textContent = String(pendingSug.length);
+          badgeEl.classList.remove('hidden');
+          badgeEl.classList.add('flex');
+        } else {
+          badgeEl.classList.add('hidden');
+          badgeEl.classList.remove('flex');
+        }
+      }
+
+      if (countEl) {
+        countEl.textContent = String(pendingSug.length);
+      }
+
+      const filtered = suggestionsFilter === 'pending'
+        ? pendingSug
+        : allSug.filter(s => s && s.status !== 'deleted');
+
+      filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (filtered.length === 0) {
+        listEl.innerHTML =
+          '<div class="p-6 text-center text-slate-400 space-y-2 my-auto">' +
+            '<div class="size-10 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mx-auto text-emerald-400">' +
+              '<i data-lucide="git-pull-request" class="size-5"></i>' +
+            '</div>' +
+            '<p class="font-semibold text-slate-300 text-xs">' + (suggestionsFilter === 'pending' ? 'No pending suggestions' : 'No suggestions yet') + '</p>' +
+            '<p class="text-[11px] text-slate-500 leading-relaxed">' +
+              'Switch to Suggesting mode in topbar, then select text or edit to propose changes.' +
+            '</p>' +
+          '</div>';
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+        return;
+      }
+
+      const canReview = (activeDocRole === 'owner' || activeDocRole === 'editor');
+
+      listEl.innerHTML = filtered.map(s => {
+        const initial = escapeHtml((s.userName || 'U')[0].toUpperCase());
+        const avatar = s.userAvatar
+          ? '<img src="' + escapeHtml(s.userAvatar) + '" referrerpolicy="no-referrer" class="size-5 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(s.userName) + '" onerror="this.style.display=\\\'none\\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\\'flex\\\';" />' +
+             '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white items-center justify-center hidden">' + initial + '</div>'
+          : '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
+
+        const timeStr = timeAgo(s.createdAt ? s.createdAt * 1000 : Date.now());
+        const isAuthor = Boolean(currentUser && currentUser.userId === s.userId);
+
+        let statusBadge = '';
+        if (s.status === 'accepted') {
+          statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Accepted</span>';
+        } else if (s.status === 'rejected') {
+          statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Rejected</span>';
+        } else {
+          statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Pending</span>';
+        }
+
+        const actionButtons = (s.status === 'pending' && canReview)
+          ? '<button onclick="acceptSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] flex items-center gap-1 transition-all shadow-xs" title="Accept change">' +
+              '<i data-lucide="check" class="size-3"></i>' +
+              '<span>Accept</span>' +
+            '</button>' +
+            '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Reject change">' +
+              '<i data-lucide="x" class="size-3"></i>' +
+              '<span>Reject</span>' +
+            '</button>'
+          : ((s.status === 'pending' && !canReview && isAuthor)
+            ? '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Cancel suggestion">' +
+                '<i data-lucide="trash-2" class="size-3"></i>' +
+                '<span>Cancel</span>' +
+              '</button>'
+            : ((s.status !== 'pending' && (canReview || isAuthor))
+              ? '<button onclick="deleteSuggestion(\\'' + s.id + '\\')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors" title="Remove from list">' +
+                  '<i data-lucide="trash-2" class="size-3"></i>' +
+                '</button>'
+              : ''));
+
+        return (
+          '<div class="suggestion-card p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-2.5 transition-all hover:border-slate-700">' +
+            '<div class="flex items-center justify-between">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                avatar +
+                '<div class="min-w-0">' +
+                  '<p class="font-bold text-slate-200 text-xs truncate leading-none">' + escapeHtml(s.userName || 'Anonymous') + '</p>' +
+                  '<p class="text-[10px] text-slate-500 mt-0.5">' + timeStr + '</p>' +
+                '</div>' +
+              '</div>' +
+              '<div>' + statusBadge + '</div>' +
+            '</div>' +
+
+            (s.description ? '<p class="text-xs text-slate-300 italic bg-slate-950/40 p-1.5 rounded border border-slate-800/80">"' + escapeHtml(s.description) + '"</p>' : '') +
+
+            '<div class="space-y-1 font-mono text-[11px] rounded-lg overflow-hidden border border-slate-800">' +
+              '<div class="suggestion-diff-del p-2 bg-rose-500/10 border-l-3 border-rose-500 text-rose-300">' +
+                '<del class="line-through block whitespace-pre-wrap break-all">- ' + escapeHtml(s.originalText) + '</del>' +
+              '</div>' +
+              '<div class="suggestion-diff-add p-2 bg-emerald-500/10 border-l-3 border-emerald-500 text-emerald-300">' +
+                '<ins class="no-underline block whitespace-pre-wrap break-all">+ ' + escapeHtml(s.suggestedText || '(deletion)') + '</ins>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex items-center justify-between pt-1">' +
+              '<button onclick="jumpToSuggestion(\\'' + s.id + '\\')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 transition-colors" title="Locate in editor">' +
+                '<i data-lucide="crosshair" class="size-3"></i>' +
+                '<span>Jump</span>' +
+              '</button>' +
+              '<div class="flex items-center gap-1.5">' +
+                actionButtons +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
+
     // ── Document Event Listeners for Comments & Selection ─────────────────────
     document.addEventListener('selectionchange', () => {
       handlePreviewSelection();
@@ -2523,9 +3636,23 @@ export function renderAppHtml(
     document.addEventListener('mousedown', (e) => {
       const popover = document.getElementById('comment-popover');
       const btn = document.getElementById('floating-comment-btn');
+      const sugPopover = document.getElementById('suggestion-popover');
+      const sugBtn = document.getElementById('floating-suggest-btn');
+      const modeDropdown = document.getElementById('mode-dropdown');
+      const modeBtn = document.getElementById('mode-switcher-btn');
+
+      if (modeDropdown && !modeDropdown.classList.contains('hidden')) {
+        if (!modeDropdown.contains(e.target) && !modeBtn.contains(e.target)) {
+          modeDropdown.classList.add('hidden');
+        }
+      }
 
       if (btn && !btn.contains(e.target) && !e.target.closest('.cm-content') && !e.target.closest('#md-preview-content')) {
         hideFloatingCommentBtn();
+      }
+
+      if (sugBtn && !sugBtn.contains(e.target) && !e.target.closest('.cm-content') && !e.target.closest('#md-preview-content')) {
+        hideFloatingSuggestBtn();
       }
 
       if (popover && !popover.classList.contains('hidden')) {
@@ -2537,15 +3664,34 @@ export function renderAppHtml(
           closeCommentPopover();
         }
       }
+
+      if (sugPopover && !sugPopover.classList.contains('hidden')) {
+        if (!sugPopover.contains(e.target) &&
+            !e.target.closest('.suggestion-del') &&
+            !e.target.closest('.cm-suggestion-gutter-marker') &&
+            !e.target.closest('.preview-suggestion-del') &&
+            !e.target.closest('#floating-suggest-btn') &&
+            !e.target.closest('#suggestions-drawer')) {
+          closeSuggestionPopover();
+        }
+      }
     });
 
     const previewContainer = document.getElementById('md-preview-content');
     if (previewContainer) {
       previewContainer.addEventListener('click', (e) => {
-        const hl = e.target.closest('.preview-comment-highlight');
-        if (hl && hl.dataset.commentId) {
+        const comHl = e.target.closest('.preview-comment-highlight');
+        if (comHl && comHl.dataset.commentId) {
           e.stopPropagation();
-          openCommentThread(hl.dataset.commentId, e.clientX, e.clientY);
+          openCommentThread(comHl.dataset.commentId, e.clientX, e.clientY);
+          return;
+        }
+
+        const sugHl = e.target.closest('.preview-suggestion-del') || e.target.closest('.preview-suggestion-add');
+        if (sugHl && sugHl.dataset.suggestionId) {
+          e.stopPropagation();
+          openSuggestionPopover(sugHl.dataset.suggestionId, e.clientX, e.clientY);
+          return;
         }
       });
     }
@@ -2732,6 +3878,8 @@ export function renderAppHtml(
           setSyncStatus('Live');
           schedulePreviewUpdate();
           syncCommentDecorations(ydoc);
+          syncSuggestionDecorations(ydoc);
+          renderSuggestionsDrawerList();
         }
       });
 
@@ -2740,6 +3888,7 @@ export function renderAppHtml(
         if (activeDocId !== docId) return;
         schedulePreviewUpdate();
         syncCommentDecorations(ydoc);
+        syncSuggestionDecorations(ydoc);
       });
 
       // Realtime ycomments observer for comments synchronization
@@ -2752,6 +3901,21 @@ export function renderAppHtml(
             openCommentThread(currentOpenCommentId);
           } else {
             closeCommentPopover();
+          }
+        }
+      });
+
+      // Realtime ysuggestions observer for suggestions synchronization
+      const ysuggestions = ydoc.getMap('suggestions');
+      ysuggestions.observeDeep(() => {
+        if (activeDocId !== docId) return;
+        syncSuggestionDecorations(ydoc);
+        renderSuggestionsDrawerList();
+        if (currentOpenSuggestionId) {
+          if (ysuggestions.has(currentOpenSuggestionId)) {
+            openSuggestionPopover(currentOpenSuggestionId);
+          } else {
+            closeSuggestionPopover();
           }
         }
       });
@@ -2777,6 +3941,11 @@ export function renderAppHtml(
             commentGutterExtension,
             commentClickExtension,
             commentSelectionListener,
+            suggestionField,
+            suggestionGutterField,
+            suggestionGutterExtension,
+            suggestionClickExtension,
+            suggestionKeydownExtension,
             EditorView.lineWrapping,
           ],
         }),
@@ -2785,6 +3954,9 @@ export function renderAppHtml(
 
       schedulePreviewUpdate();
       syncCommentDecorations(ydoc);
+      syncSuggestionDecorations(ydoc);
+      renderSuggestionsDrawerList();
+      updateModeSwitcherUI();
     }
 
     // ── Document List & Selection ──────────────────────────────────────────────
@@ -3118,7 +4290,9 @@ export function renderAppHtml(
           if (pencil) pencil.style.display = (isPublicVisitor || activeDocRole === 'viewer') ? 'none' : '';
         }
 
+        activeEditorMode = (isPublicVisitor || activeDocRole === 'viewer') ? 'viewing' : 'editing';
         setupCollabEditor(id, activeDocRole === 'viewer');
+        updateModeSwitcherUI();
         renderDocList();
 
         if (isPublicVisitor) {

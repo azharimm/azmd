@@ -17,6 +17,10 @@ function createMockD1() {
   if (fs.existsSync(commentsMigration)) {
     sqlite.exec(fs.readFileSync(commentsMigration, 'utf8'));
   }
+  const suggestionsMigration = 'migrations/0004_suggestions.sql';
+  if (fs.existsSync(suggestionsMigration)) {
+    sqlite.exec(fs.readFileSync(suggestionsMigration, 'utf8'));
+  }
 
   return {
     prepare(sql: string) {
@@ -1015,6 +1019,110 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('body.theme-light #doc-loading-skeleton .skeleton-pane-editor');
     expect(html).toContain('body.theme-light #doc-loading-pill');
     expect(html).toContain('body.theme-light #doc-loading-skeleton > div:first-child');
+  });
+
+  it('Phase 4 Part 3: GET /api/documents/:id/suggestions returns suggestions list with user details', async () => {
+    // 1. Create document
+    const ownerCookie = await makeCookie(owner);
+    const createRes = await app.request('/api/documents', {
+      method: 'POST',
+      headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Suggestions API Test Doc' }),
+    }, env);
+    expect(createRes.status).toBe(201);
+    const doc = (await createRes.json()) as any;
+    const docId = doc.id;
+
+    // 2. Insert dummy suggestion into D1
+    const sugId = 'sug_test_abc123';
+    await mockD1.prepare(`
+      INSERT INTO document_suggestions (
+        id, doc_id, user_id, original_text, suggested_text, description,
+        rel_from, rel_to, status, reviewed_by, reviewed_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      sugId,
+      docId,
+      owner.userId,
+      'Old draft text',
+      'New proposed text',
+      'Fix terminology',
+      JSON.stringify({ type: 'rel', tindex: 0 }),
+      JSON.stringify({ type: 'rel', tindex: 14 }),
+      'pending',
+      null,
+      null,
+      1700000000,
+      1700000000
+    ).run();
+
+    // 3. Fetch suggestions unauthenticated -> 401
+    const unauthRes = await app.request(`/api/documents/${docId}/suggestions`, {}, env);
+    expect(unauthRes.status).toBe(401);
+
+    // 4. Fetch suggestions as owner -> 200 with list
+    const res = await app.request(`/api/documents/${docId}/suggestions`, {
+      headers: { Cookie: ownerCookie },
+    }, env);
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as any;
+    expect(data.suggestions).toBeInstanceOf(Array);
+    expect(data.suggestions.length).toBe(1);
+
+    const first = data.suggestions[0];
+    expect(first.id).toBe(sugId);
+    expect(first.originalText).toBe('Old draft text');
+    expect(first.suggestedText).toBe('New proposed text');
+    expect(first.description).toBe('Fix terminology');
+    expect(first.status).toBe('pending');
+    expect(first.userName).toBe(owner.name);
+    expect(first.userEmail).toBe(owner.email);
+  });
+
+  it('Phase 4 Part 3: Workspace HTML renders Suggesting Mode switcher, Suggestions Drawer, and CodeMirror suggesting extensions', async () => {
+    const ownerCookie = await makeCookie(owner);
+    const res = await app.request('/app', {
+      headers: { Cookie: ownerCookie },
+    }, env);
+
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    // 1. Mode Switcher in topbar
+    expect(html).toContain('id="mode-switcher-btn"');
+    expect(html).toContain('id="mode-dropdown"');
+    expect(html).toContain('id="mode-label"');
+    expect(html).toContain('setEditorMode(\'editing\')');
+    expect(html).toContain('setEditorMode(\'suggesting\')');
+    expect(html).toContain('setEditorMode(\'viewing\')');
+
+    // 2. Suggestions Drawer & header button
+    expect(html).toContain('id="suggestions-toggle-btn"');
+    expect(html).toContain('id="suggestions-count-badge"');
+    expect(html).toContain('id="suggestions-drawer"');
+    expect(html).toContain('id="drawer-suggestions-list"');
+    expect(html).toContain('setSuggestionsFilter(\'pending\')');
+    expect(html).toContain('setSuggestionsFilter(\'all\')');
+
+    // 3. Floating suggest trigger & popover
+    expect(html).toContain('id="floating-suggest-btn"');
+    expect(html).toContain('id="suggestion-popover"');
+    expect(html).toContain('id="suggestion-popover-content"');
+    expect(html).toContain('openSuggestionFormForCurrentSelection');
+    expect(html).toContain('submitSuggestionProposal');
+    expect(html).toContain('acceptSuggestion');
+    expect(html).toContain('rejectSuggestion');
+    expect(html).toContain('jumpToSuggestion');
+
+    // 4. CodeMirror & Preview styles and decorations
+    expect(html).toContain('.suggestion-del');
+    expect(html).toContain('.suggestion-add');
+    expect(html).toContain('.cm-suggestion-gutter-marker');
+    expect(html).toContain('.preview-suggestion-del');
+    expect(html).toContain('.preview-suggestion-add');
+    expect(html).toContain('SuggestionGutterMarker');
+    expect(html).toContain('syncSuggestionDecorations');
+    expect(html).toContain('applySuggestionDecorations');
   });
 });
 

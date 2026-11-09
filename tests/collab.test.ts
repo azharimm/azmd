@@ -262,4 +262,90 @@ describe('MarkSync Phase 3 — Real-time Engine (Durable Objects, Yjs & Presence
     expect(updatedCommentOnDoc1.messages.length).toBe(2);
     expect(updatedCommentOnDoc1.messages[1].content).toBe('Yes, full suite added!');
   });
+
+  it('Phase 4 Part 3: Suggestions synchronize across peers via Y.Map and maintain relative positions across edits', () => {
+    const doc1 = new Y.Doc();
+    const doc2 = new Y.Doc();
+
+    const ytext1 = doc1.getText('codemirror');
+    const ytext2 = doc2.getText('codemirror');
+    const ysuggestions1 = doc1.getMap('suggestions');
+    const ysuggestions2 = doc2.getMap('suggestions');
+
+    // 1. Initial document text
+    ytext1.insert(0, 'The quick brown fox jumps over the lazy dog.');
+    Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
+    expect(ytext2.toString()).toBe(ytext1.toString());
+
+    // 2. Peer 2 proposes replacing 'brown fox' with 'emerald falcon'
+    const target = 'brown fox';
+    const startIdx = ytext2.toString().indexOf(target);
+    const endIdx = startIdx + target.length;
+    const relFrom = Y.createRelativePositionFromTypeIndex(ytext2, startIdx);
+    const relTo = Y.createRelativePositionFromTypeIndex(ytext2, endIdx);
+
+    const sugId = 'sug_test_falcon';
+    ysuggestions2.set(sugId, {
+      id: sugId,
+      userId: 'usr_peer2',
+      userName: 'Reviewer Bob',
+      userAvatar: null,
+      originalText: target,
+      suggestedText: 'emerald falcon',
+      description: 'More poetic language',
+      relFrom: JSON.parse(JSON.stringify(relFrom)),
+      relTo: JSON.parse(JSON.stringify(relTo)),
+      status: 'pending',
+      createdAt: Math.floor(Date.now() / 1000),
+    });
+
+    // 3. Sync from doc2 to doc1
+    Y.applyUpdate(doc1, Y.encodeStateAsUpdate(doc2));
+
+    expect(ysuggestions1.has(sugId)).toBe(true);
+    const receivedSug = ysuggestions1.get(sugId) as any;
+    expect(receivedSug.originalText).toBe('brown fox');
+    expect(receivedSug.suggestedText).toBe('emerald falcon');
+    expect(receivedSug.status).toBe('pending');
+
+    // Verify relative positions resolve correctly on doc1
+    const absFrom = Y.createAbsolutePositionFromRelativePosition(receivedSug.relFrom, doc1);
+    const absTo = Y.createAbsolutePositionFromRelativePosition(receivedSug.relTo, doc1);
+    expect(absFrom?.index).toBe(startIdx);
+    expect(absTo?.index).toBe(endIdx);
+
+    // 4. Peer 1 prepends text before the suggestion
+    const prefix = 'Once upon a time, ';
+    ytext1.insert(0, prefix);
+
+    // Verify relative positions automatically track forward
+    const shiftedFrom = Y.createAbsolutePositionFromRelativePosition(receivedSug.relFrom, doc1);
+    const shiftedTo = Y.createAbsolutePositionFromRelativePosition(receivedSug.relTo, doc1);
+    expect(shiftedFrom?.index).toBe(startIdx + prefix.length);
+    expect(shiftedTo?.index).toBe(endIdx + prefix.length);
+    expect(ytext1.toString().slice(shiftedFrom!.index, shiftedTo!.index)).toBe('brown fox');
+
+    // 5. Peer 1 accepts suggestion atomically
+    doc1.transact(() => {
+      const curFrom = shiftedFrom!.index;
+      const curTo = shiftedTo!.index;
+      ytext1.delete(curFrom, curTo - curFrom);
+      ytext1.insert(curFrom, receivedSug.suggestedText);
+
+      ysuggestions1.set(sugId, {
+        ...receivedSug,
+        status: 'accepted',
+        reviewedBy: 'usr_peer1',
+        reviewedAt: Math.floor(Date.now() / 1000),
+      });
+    });
+
+    // 6. Sync back to doc2
+    Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
+
+    expect(ytext2.toString()).toBe('Once upon a time, The quick emerald falcon jumps over the lazy dog.');
+    const finalSugDoc2 = ysuggestions2.get(sugId) as any;
+    expect(finalSugDoc2.status).toBe('accepted');
+    expect(finalSugDoc2.reviewedBy).toBe('usr_peer1');
+  });
 });

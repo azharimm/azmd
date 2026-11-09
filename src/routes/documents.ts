@@ -781,6 +781,62 @@ docs.get('/:id/comments', async (c) => {
   return c.json({ comments: result });
 });
 
+// ─── GET /api/documents/:id/suggestions  — List suggestions for a document ─────
+docs.get('/:id/suggestions', async (c) => {
+  const user = getUser(c);
+  const db: D1Database = (c.env as any).DB;
+  const docId = c.req.param('id');
+  if (!db) return c.json({ error: 'Database not configured' }, 503);
+
+  const doc = await db
+    .prepare('SELECT id, owner_id, is_public FROM documents WHERE id = ?')
+    .bind(docId)
+    .first<any>();
+  if (!doc) return c.json({ error: 'Document not found' }, 404);
+
+  const role = await resolveRole(db, doc as DocRow, user.userId);
+  if (!role) return c.json({ error: 'Forbidden' }, 403);
+
+  const rows = await db
+    .prepare(`
+      SELECT s.id, s.doc_id, s.user_id, s.user_name, s.user_avatar,
+             s.original_text, s.suggested_text, s.rel_from, s.rel_to,
+             s.description, s.status, s.reviewed_by, s.reviewed_at,
+             s.created_at, s.updated_at,
+             u.name as creator_name, u.email as creator_email, u.avatar as creator_avatar,
+             reviewer.name as reviewer_name
+      FROM document_suggestions s
+      LEFT JOIN users u ON s.user_id = u.id
+      LEFT JOIN users reviewer ON s.reviewed_by = reviewer.id
+      WHERE s.doc_id = ?
+      ORDER BY s.created_at ASC
+    `)
+    .bind(docId)
+    .all<any>();
+
+  const suggestions = (rows.results || []).map((s: any) => ({
+    id: s.id,
+    docId: s.doc_id,
+    userId: s.user_id,
+    userName: s.creator_name || s.user_name || 'Anonymous',
+    userEmail: s.creator_email || null,
+    userAvatar: s.creator_avatar || s.user_avatar || '',
+    originalText: s.original_text,
+    suggestedText: s.suggested_text,
+    relFrom: s.rel_from,
+    relTo: s.rel_to,
+    description: s.description,
+    status: s.status,
+    reviewedBy: s.reviewed_by,
+    reviewerName: s.reviewer_name || null,
+    reviewedAt: s.reviewed_at,
+    createdAt: s.created_at,
+    updatedAt: s.updated_at,
+  }));
+
+  return c.json({ suggestions });
+});
+
 // ─── GET /api/documents/:id/ws  — Real-time collaboration WebSocket ───────────
 docs.get('/:id/ws', async (c) => {
   const user = getUser(c);
