@@ -1130,6 +1130,8 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('body.theme-light #notif-btn');
     expect(html).toContain('body.theme-light #floating-suggest-btn');
     expect(html).toContain('body.theme-light #suggestion-popover textarea');
+    expect(html).toContain('body.theme-light #no-access-state');
+    expect(html).toContain('body.theme-light #google-menu a[href="/auth/logout"]:hover');
 
     // 6. Direct editing mode restriction to document owner
     expect(html).toContain("optEditing.classList.add('hidden')");

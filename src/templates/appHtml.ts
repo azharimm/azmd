@@ -513,6 +513,13 @@ export function renderAppHtml(
       background-color: #f1f5f9;
       color: #0f172a;
     }
+    body.theme-light #doc-context-menu #ctx-delete-btn {
+      color: #e11d48 !important;
+    }
+    body.theme-light #doc-context-menu #ctx-delete-btn:hover {
+      background-color: #ffe4e6 !important;
+      color: #be123c !important;
+    }
     body.theme-light #google-menu {
       background-color: #ffffff;
       border-color: #e2e8f0;
@@ -523,6 +530,18 @@ export function renderAppHtml(
     }
     body.theme-light #google-menu .text-slate-100 {
       color: #0f172a;
+    }
+    body.theme-light #google-menu .text-slate-400 {
+      color: #64748b;
+    }
+    body.theme-light #google-menu a[href="/auth/logout"],
+    body.theme-light #google-menu a.text-rose-400 {
+      color: #e11d48 !important;
+    }
+    body.theme-light #google-menu a[href="/auth/logout"]:hover,
+    body.theme-light #google-menu a.text-rose-400:hover {
+      background-color: #ffe4e6 !important;
+      color: #be123c !important;
     }
     body.theme-light #delete-modal > div {
       background-color: #ffffff;
@@ -608,11 +627,14 @@ export function renderAppHtml(
     }
 
     /* Login / No-Access / Notifications in Light Mode */
+    body.theme-light #no-access-state {
+      background-color: #f8fafc !important;
+    }
     body.theme-light #login-modal > div,
     body.theme-light #no-access-card {
       background-color: #ffffff !important;
       border-color: #e2e8f0 !important;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1) !important;
     }
     body.theme-light #login-modal h3,
     body.theme-light #no-access-state h2 {
@@ -622,11 +644,40 @@ export function renderAppHtml(
     body.theme-light #no-access-state p {
       color: #475569 !important;
     }
+    body.theme-light #no-access-state #no-access-doc-title,
+    body.theme-light #no-access-state .text-slate-200 {
+      color: #0f172a !important;
+      font-weight: 700 !important;
+    }
+    body.theme-light #no-access-state label,
+    body.theme-light #no-access-state .text-slate-400 {
+      color: #475569 !important;
+    }
+    body.theme-light #no-access-state #no-access-owner,
+    body.theme-light #no-access-state .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light #no-access-card div[class*="bg-amber-500"] {
+      background-color: #fef3c7 !important;
+      border-color: #fde68a !important;
+      color: #d97706 !important;
+    }
     body.theme-light #no-access-state select,
     body.theme-light #login-modal .bg-slate-950 {
       background-color: #f8fafc !important;
       border-color: #cbd5e1 !important;
       color: #0f172a !important;
+    }
+    body.theme-light #access-request-pending {
+      background-color: #fef3c7 !important;
+      border-color: #fde68a !important;
+    }
+    body.theme-light #access-request-pending p,
+    body.theme-light #access-request-pending span {
+      color: #92400e !important;
+    }
+    body.theme-light #access-request-pending button {
+      color: #b45309 !important;
     }
     body.theme-light #notif-menu {
       background-color: #ffffff !important;
