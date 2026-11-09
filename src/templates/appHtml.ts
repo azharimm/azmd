@@ -301,13 +301,49 @@ export function renderAppHtml(
       color: #0f172a !important;
       box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     }
-    body.theme-light #theme-toggle-btn {
-      background-color: #ffffff;
-      border-color: #cbd5e1;
-      color: #475569;
+    body.theme-light #theme-toggle-btn,
+    body.theme-light #notif-btn,
+    body.theme-light #suggestions-toggle-btn {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
     }
-    body.theme-light #theme-toggle-btn:hover {
-      background-color: #f1f5f9;
+    body.theme-light #theme-toggle-btn:hover,
+    body.theme-light #notif-btn:hover,
+    body.theme-light #suggestions-toggle-btn:hover {
+      background-color: #f1f5f9 !important;
+      border-color: #94a3b8 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #mode-switcher-btn {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+    }
+    body.theme-light #mode-switcher-btn:hover {
+      background-color: #f1f5f9 !important;
+      border-color: #94a3b8 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #mode-dropdown {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #1e293b !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+    }
+    body.theme-light #mode-dropdown button {
+      color: #334155 !important;
+    }
+    body.theme-light #mode-dropdown button:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #mode-dropdown p.font-semibold {
+      color: #0f172a !important;
+    }
+    body.theme-light #mode-dropdown p.text-\[10px\],
+    body.theme-light #mode-dropdown .text-slate-400 {
+      color: #64748b !important;
     }
 
     /* Sidebar in Light Mode */
@@ -605,8 +641,21 @@ export function renderAppHtml(
     body.theme-light #notif-menu .text-slate-200 {
       color: #0f172a !important;
     }
-    body.theme-light #notif-menu .text-slate-400 {
+    body.theme-light #notif-menu .text-slate-300 {
+      color: #334155 !important;
+    }
+    body.theme-light #notif-menu .text-slate-400,
+    body.theme-light #notif-menu .text-slate-500 {
       color: #64748b !important;
+    }
+    body.theme-light #notif-menu button.bg-slate-800 {
+      background-color: #f1f5f9 !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #334155 !important;
+    }
+    body.theme-light #notif-menu button.bg-slate-800:hover {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
     }
 
     /* Editor Toolbar in Light Mode */
@@ -693,6 +742,17 @@ export function renderAppHtml(
     body.theme-light #floating-comment-btn:hover {
       background-color: #f8fafc !important;
       color: #d97706 !important;
+    }
+    body.theme-light #floating-suggest-btn {
+      background-color: #ffffff !important;
+      border-color: #10b981 !important;
+      color: #059669 !important;
+      box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.2), 0 4px 6px -4px rgba(16, 185, 129, 0.1) !important;
+    }
+    body.theme-light #floating-suggest-btn:hover {
+      background-color: #ecfdf5 !important;
+      color: #047857 !important;
+      border-color: #059669 !important;
     }
 
     body.theme-light #comment-popover,
@@ -928,11 +988,98 @@ export function renderAppHtml(
       color: #0f172a !important;
       box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.12) !important;
     }
+    body.theme-light #suggestion-popover textarea,
+    body.theme-light #suggestion-popover input,
+    body.theme-light .suggestion-card textarea,
+    body.theme-light .suggestion-card input {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestion-popover textarea:focus,
+    body.theme-light #suggestion-popover input:focus,
+    body.theme-light .suggestion-card textarea:focus,
+    body.theme-light .suggestion-card input:focus {
+      background-color: #ffffff !important;
+      border-color: #10b981 !important;
+    }
+    body.theme-light #suggestion-popover textarea::placeholder,
+    body.theme-light #suggestion-popover input::placeholder,
+    body.theme-light .suggestion-card textarea::placeholder,
+    body.theme-light .suggestion-card input::placeholder {
+      color: #94a3b8 !important;
+    }
+    body.theme-light #suggestion-popover label {
+      color: #64748b !important;
+    }
+    body.theme-light #suggestion-popover .border-slate-800 {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #suggestion-popover button.text-slate-400 {
+      color: #64748b !important;
+    }
+    body.theme-light #suggestion-popover button.text-slate-400:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestion-popover del {
+      color: #be123c !important;
+    }
+    body.theme-light #suggestion-popover div[class*="bg-rose-500"] {
+      background-color: #fff1f2 !important;
+      border-left-color: #f43f5e !important;
+      color: #be123c !important;
+    }
+    body.theme-light #suggestions-drawer {
+      border-left-color: #e2e8f0 !important;
+    }
+    body.theme-light #suggestions-drawer > div:first-child {
+      border-bottom-color: #e2e8f0 !important;
+    }
+    body.theme-light #suggestions-drawer div[class*="bg-slate-950"] {
+      background-color: #f8fafc !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    body.theme-light #suggestions-drawer .text-slate-100 {
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestions-drawer button:has([data-lucide="x"]):hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #suggestions-drawer div[class*="bg-slate-800"] {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+    }
     body.theme-light #suggestions-drawer .border-b,
     body.theme-light #suggestions-drawer .border-t,
     body.theme-light .suggestion-card .border-slate-800,
     body.theme-light .suggestion-card [class*="border-slate-700"] {
       border-color: #e2e8f0 !important;
+    }
+    body.theme-light .suggestion-card {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05) !important;
+    }
+    body.theme-light .suggestion-card:hover {
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light .suggestion-card div[class*="bg-slate-950"],
+    body.theme-light .suggestion-card p[class*="bg-slate-950"] {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+      color: #334155 !important;
+    }
+    body.theme-light .suggestion-card button.bg-slate-800 {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+    }
+    body.theme-light .suggestion-card button.bg-slate-800:hover {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
     }
     body.theme-light .suggestion-card .text-slate-100,
     body.theme-light .suggestion-card .text-slate-200 {
@@ -3064,15 +3211,29 @@ export function renderAppHtml(
       const optSuggesting = document.getElementById('mode-opt-suggesting');
       const optViewing = document.getElementById('mode-opt-viewing');
 
+      const isOwner = (activeDocRole === 'owner');
       const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
-      if (isViewer) {
-        activeEditorMode = 'viewing';
+
+      // Direct editing option is strictly restricted to the document owner
+      if (optEditing) {
+        if (isOwner) {
+          optEditing.classList.remove('hidden');
+          optEditing.classList.remove('opacity-40', 'cursor-not-allowed');
+        } else {
+          optEditing.classList.add('hidden');
+        }
       }
 
-      if (optEditing) optEditing.classList.toggle('opacity-40', isViewer);
-      if (optSuggesting) optSuggesting.classList.toggle('opacity-40', isViewer);
-      if (optEditing) optEditing.classList.toggle('cursor-not-allowed', isViewer);
-      if (optSuggesting) optSuggesting.classList.toggle('cursor-not-allowed', isViewer);
+      if (isViewer) {
+        activeEditorMode = 'viewing';
+      } else if (!isOwner && activeEditorMode === 'editing') {
+        activeEditorMode = 'suggesting';
+      }
+
+      if (optSuggesting) {
+        optSuggesting.classList.toggle('opacity-40', isViewer);
+        optSuggesting.classList.toggle('cursor-not-allowed', isViewer);
+      }
 
       document.querySelectorAll('.mode-check').forEach(el => el.classList.add('hidden'));
 
@@ -3121,6 +3282,12 @@ export function renderAppHtml(
     };
 
     window.setEditorMode = function(mode) {
+      if (mode === 'editing' && activeDocRole !== 'owner') {
+        showToast('Direct editing is only available to the document owner');
+        const dropdown = document.getElementById('mode-dropdown');
+        if (dropdown) dropdown.classList.add('hidden');
+        return;
+      }
       const isViewer = (activeDocRole === 'viewer' || isPublicVisitor);
       if (isViewer && mode !== 'viewing') {
         showToast('You only have view access to this document');
@@ -4298,7 +4465,9 @@ export function renderAppHtml(
           if (pencil) pencil.style.display = (isPublicVisitor || activeDocRole === 'viewer') ? 'none' : '';
         }
 
-        activeEditorMode = (isPublicVisitor || activeDocRole === 'viewer') ? 'viewing' : 'editing';
+        activeEditorMode = (isPublicVisitor || activeDocRole === 'viewer')
+          ? 'viewing'
+          : (activeDocRole === 'owner' ? 'editing' : 'suggesting');
         setupCollabEditor(id, activeDocRole === 'viewer');
         updateModeSwitcherUI();
         renderDocList();
@@ -4838,16 +5007,11 @@ export function renderAppHtml(
               if (pencil) pencil.style.display = (isPublicVisitor || activeDocRole === 'viewer') ? 'none' : '';
             }
 
-            // CodeMirror read-only update
-            const isReadOnly = (activeDocRole === 'viewer');
-            if (view) {
-              view.dispatch({
-                effects: readOnlyCompartment.reconfigure([
-                  EditorState.readOnly.of(isReadOnly),
-                  EditorView.editable.of(!isReadOnly),
-                ])
-              });
+            // CodeMirror read-only & Mode switcher update
+            if (activeDocRole !== 'owner' && activeEditorMode === 'editing') {
+              activeEditorMode = (activeDocRole === 'viewer' ? 'viewing' : 'suggesting');
             }
+            updateModeSwitcherUI();
 
             // Sidebar update
             const inOwn = (allDocs.own || []).some(d => d.id === docId);

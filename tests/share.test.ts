@@ -1123,6 +1123,17 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('SuggestionGutterMarker');
     expect(html).toContain('syncSuggestionDecorations');
     expect(html).toContain('applySuggestionDecorations');
+
+    // 5. Light mode styles for dropdowns, triggers, and suggestion inputs
+    expect(html).toContain('body.theme-light #mode-dropdown');
+    expect(html).toContain('body.theme-light #suggestions-toggle-btn');
+    expect(html).toContain('body.theme-light #notif-btn');
+    expect(html).toContain('body.theme-light #floating-suggest-btn');
+    expect(html).toContain('body.theme-light #suggestion-popover textarea');
+
+    // 6. Direct editing mode restriction to document owner
+    expect(html).toContain("optEditing.classList.add('hidden')");
+    expect(html).toContain('Direct editing is only available to the document owner');
   });
 });
 
