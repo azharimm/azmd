@@ -1170,6 +1170,11 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('// Both editing and viewing modes allow commenting on selected text');
     expect(html).toContain('positionFloatingCommentBtn(coords.left, coords.top - 36)');
     expect(html).toContain('positionFloatingCommentBtn(rect.left + rect.width / 2, rect.top - 36)');
+
+    // 5. Suggestions Drawer rendering and timeAgo timestamp helper
+    expect(html).toContain('function timeAgo(ts)');
+    expect(html).toContain('renderSuggestionsDrawerList');
+    expect(html).toContain('drawer-suggestions-list');
   });
 });
 

@@ -2736,6 +2736,28 @@ export function renderAppHtml(
       } catch { return ''; }
     }
 
+    function timeAgo(ts) {
+      if (!ts) return 'Just now';
+      try {
+        let ms = 0;
+        if (typeof ts === 'number') {
+          ms = ts < 1e11 ? ts * 1000 : ts;
+        } else {
+          ms = new Date(ts).getTime();
+        }
+        if (isNaN(ms) || ms <= 0) return 'Just now';
+        const diff = Math.floor((Date.now() - ms) / 1000);
+        if (diff < 10) return 'Just now';
+        if (diff < 60) return diff + 's ago';
+        if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+        if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+        if (diff < 2592000) return Math.floor(diff / 86400) + 'd ago';
+        return new Date(ms).toLocaleDateString();
+      } catch {
+        return 'Just now';
+      }
+    }
+
     window.openCommentThread = function(commentId, anchorX, anchorY) {
       if (!currentYDoc) return;
       const ycomments = currentYDoc.getMap('comments');
@@ -3684,9 +3706,9 @@ export function renderAppHtml(
         (sug.description ? '<p class="text-xs text-slate-300 italic bg-slate-950/40 p-1.5 rounded border border-slate-800/80">"' + escapeHtml(sug.description) + '"</p>' : '') +
 
         '<div class="space-y-1 font-mono text-[11px] rounded-lg overflow-hidden border border-slate-800">' +
-          '<div class="suggestion-diff-del p-2 bg-rose-500/10 border-l-3 border-rose-500 text-rose-300">' +
-            '<del class="line-through block whitespace-pre-wrap break-all">- ' + escapeHtml(sug.originalText) + '</del>' +
-          '</div>' +
+          (sug.originalText
+            ? ('<div class="suggestion-diff-del p-2 bg-rose-500/10 border-l-3 border-rose-500 text-rose-300"><del class="line-through block whitespace-pre-wrap break-all">- ' + escapeHtml(sug.originalText) + '</del></div>')
+            : '<div class="p-2 bg-slate-950/40 border-l-3 border-slate-600 text-slate-400 italic text-[10px] font-sans">(insertion at cursor)</div>') +
           '<div class="suggestion-diff-add p-2 bg-emerald-500/10 border-l-3 border-emerald-500 text-emerald-300">' +
             '<ins class="no-underline block whitespace-pre-wrap break-all">+ ' + escapeHtml(sug.suggestedText || '(deletion)') + '</ins>' +
           '</div>' +
@@ -3837,133 +3859,137 @@ export function renderAppHtml(
     };
 
     window.renderSuggestionsDrawerList = function() {
-      const listEl = document.getElementById('drawer-suggestions-list');
-      const badgeEl = document.getElementById('suggestions-count-badge');
-      const countEl = document.getElementById('drawer-suggestions-count');
-      if (!listEl || !currentYDoc) return;
+      try {
+        const listEl = document.getElementById('drawer-suggestions-list');
+        const badgeEl = document.getElementById('suggestions-count-badge');
+        const countEl = document.getElementById('drawer-suggestions-count');
+        if (!listEl || !currentYDoc) return;
 
-      const ysuggestions = currentYDoc.getMap('suggestions');
-      const allSug = Array.from(ysuggestions.values());
-      const pendingSug = allSug.filter(s => s && s.status === 'pending');
+        const ysuggestions = currentYDoc.getMap('suggestions');
+        const allSug = Array.from(ysuggestions.values());
+        const pendingSug = allSug.filter(s => s && s.status === 'pending');
 
-      if (badgeEl) {
-        if (pendingSug.length > 0) {
-          badgeEl.textContent = String(pendingSug.length);
-          badgeEl.classList.remove('hidden');
-          badgeEl.classList.add('flex');
-        } else {
-          badgeEl.classList.add('hidden');
-          badgeEl.classList.remove('flex');
+        if (badgeEl) {
+          if (pendingSug.length > 0) {
+            badgeEl.textContent = String(pendingSug.length);
+            badgeEl.classList.remove('hidden');
+            badgeEl.classList.add('flex');
+          } else {
+            badgeEl.classList.add('hidden');
+            badgeEl.classList.remove('flex');
+          }
         }
-      }
 
-      if (countEl) {
-        countEl.textContent = String(pendingSug.length);
-      }
+        if (countEl) {
+          countEl.textContent = String(pendingSug.length);
+        }
 
-      const filtered = suggestionsFilter === 'pending'
-        ? pendingSug
-        : allSug.filter(s => s && s.status !== 'deleted');
+        const filtered = suggestionsFilter === 'pending'
+          ? pendingSug
+          : allSug.filter(s => s && s.status !== 'deleted');
 
-      filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-      if (filtered.length === 0) {
-        listEl.innerHTML =
-          '<div class="p-6 text-center text-slate-400 space-y-2 my-auto">' +
-            '<div class="size-10 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mx-auto text-emerald-400">' +
-              '<i data-lucide="git-pull-request" class="size-5"></i>' +
-            '</div>' +
-            '<p class="font-semibold text-slate-300 text-xs">' + (suggestionsFilter === 'pending' ? 'No pending suggestions' : 'No suggestions yet') + '</p>' +
-            '<p class="text-[11px] text-slate-500 leading-relaxed">' +
-              'Switch to Suggesting mode in topbar, then select text or edit to propose changes.' +
-            '</p>' +
-          '</div>';
+        if (filtered.length === 0) {
+          listEl.innerHTML =
+            '<div class="p-6 text-center text-slate-400 space-y-2 my-auto">' +
+              '<div class="size-10 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mx-auto text-emerald-400">' +
+                '<i data-lucide="git-pull-request" class="size-5"></i>' +
+              '</div>' +
+              '<p class="font-semibold text-slate-300 text-xs">' + (suggestionsFilter === 'pending' ? 'No pending suggestions' : 'No suggestions yet') + '</p>' +
+              '<p class="text-[11px] text-slate-500 leading-relaxed">' +
+                'Switch to Suggesting mode in topbar, then select text or edit to propose changes.' +
+              '</p>' +
+            '</div>';
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+          return;
+        }
+
+        const canReview = (activeDocRole === 'owner' || activeDocRole === 'editor');
+
+        listEl.innerHTML = filtered.map(s => {
+          const initial = escapeHtml((s.userName || 'U')[0].toUpperCase());
+          const avatar = s.userAvatar
+            ? '<img src="' + escapeHtml(s.userAvatar) + '" referrerpolicy="no-referrer" class="size-5 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(s.userName) + '" onerror="this.style.display=\\\'none\\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\\'flex\\\';" />' +
+               '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white items-center justify-center hidden">' + initial + '</div>'
+            : '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
+
+          const timeStr = timeAgo(s.createdAt ? s.createdAt * 1000 : Date.now());
+          const isAuthor = Boolean(currentUser && currentUser.userId === s.userId);
+
+          let statusBadge = '';
+          if (s.status === 'accepted') {
+            statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Accepted</span>';
+          } else if (s.status === 'rejected') {
+            statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Rejected</span>';
+          } else {
+            statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Pending</span>';
+          }
+
+          const actionButtons = (s.status === 'pending' && canReview)
+            ? '<button onclick="acceptSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] flex items-center gap-1 transition-all shadow-xs" title="Accept change">' +
+                '<i data-lucide="check" class="size-3"></i>' +
+                '<span>Accept</span>' +
+              '</button>' +
+              '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Reject change">' +
+                '<i data-lucide="x" class="size-3"></i>' +
+                '<span>Reject</span>' +
+              '</button>'
+            : ((s.status === 'pending' && !canReview && isAuthor)
+              ? '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Cancel suggestion">' +
+                  '<i data-lucide="trash-2" class="size-3"></i>' +
+                  '<span>Cancel</span>' +
+                '</button>'
+              : ((s.status !== 'pending' && (canReview || isAuthor))
+                ? '<button onclick="deleteSuggestion(\\'' + s.id + '\\')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors" title="Remove from list">' +
+                    '<i data-lucide="trash-2" class="size-3"></i>' +
+                  '</button>'
+                : ''));
+
+          return (
+            '<div class="suggestion-card p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-2.5 transition-all hover:border-slate-700">' +
+              '<div class="flex items-center justify-between">' +
+                '<div class="flex items-center gap-2 min-w-0">' +
+                  avatar +
+                  '<div class="min-w-0">' +
+                    '<p class="font-bold text-slate-200 text-xs truncate leading-none">' + escapeHtml(s.userName || 'Anonymous') + '</p>' +
+                    '<p class="text-[10px] text-slate-500 mt-0.5">' + timeStr + '</p>' +
+                  '</div>' +
+                '</div>' +
+                '<div>' + statusBadge + '</div>' +
+              '</div>' +
+
+              (s.description ? '<p class="text-xs text-slate-300 italic bg-slate-950/40 p-1.5 rounded border border-slate-800/80">"' + escapeHtml(s.description) + '"</p>' : '') +
+
+              '<div class="space-y-1 font-mono text-[11px] rounded-lg overflow-hidden border border-slate-800">' +
+                (s.originalText
+                  ? ('<div class="suggestion-diff-del p-2 bg-rose-500/10 border-l-3 border-rose-500 text-rose-300"><del class="line-through block whitespace-pre-wrap break-all">- ' + escapeHtml(s.originalText) + '</del></div>')
+                  : '<div class="p-2 bg-slate-950/40 border-l-3 border-slate-600 text-slate-400 italic text-[10px] font-sans">(insertion at cursor)</div>') +
+                '<div class="suggestion-diff-add p-2 bg-emerald-500/10 border-l-3 border-emerald-500 text-emerald-300">' +
+                  '<ins class="no-underline block whitespace-pre-wrap break-all">+ ' + escapeHtml(s.suggestedText || '(deletion)') + '</ins>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="flex items-center justify-between pt-1">' +
+                '<button onclick="jumpToSuggestion(\\'' + s.id + '\\')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 transition-colors" title="Locate in editor">' +
+                  '<i data-lucide="crosshair" class="size-3"></i>' +
+                  '<span>Jump</span>' +
+                '</button>' +
+                '<div class="flex items-center gap-1.5">' +
+                  actionButtons +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
           window.lucide.createIcons();
         }
-        return;
-      }
-
-      const canReview = (activeDocRole === 'owner' || activeDocRole === 'editor');
-
-      listEl.innerHTML = filtered.map(s => {
-        const initial = escapeHtml((s.userName || 'U')[0].toUpperCase());
-        const avatar = s.userAvatar
-          ? '<img src="' + escapeHtml(s.userAvatar) + '" referrerpolicy="no-referrer" class="size-5 rounded-full object-cover border border-slate-700" alt="' + escapeHtml(s.userName) + '" onerror="this.style.display=\\\'none\\\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\\\'flex\\\';" />' +
-             '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white items-center justify-center hidden">' + initial + '</div>'
-          : '<div class="size-5 rounded-full bg-emerald-600 text-[10px] font-bold text-white flex items-center justify-center">' + initial + '</div>';
-
-        const timeStr = timeAgo(s.createdAt ? s.createdAt * 1000 : Date.now());
-        const isAuthor = Boolean(currentUser && currentUser.userId === s.userId);
-
-        let statusBadge = '';
-        if (s.status === 'accepted') {
-          statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Accepted</span>';
-        } else if (s.status === 'rejected') {
-          statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Rejected</span>';
-        } else {
-          statusBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Pending</span>';
-        }
-
-        const actionButtons = (s.status === 'pending' && canReview)
-          ? '<button onclick="acceptSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] flex items-center gap-1 transition-all shadow-xs" title="Accept change">' +
-              '<i data-lucide="check" class="size-3"></i>' +
-              '<span>Accept</span>' +
-            '</button>' +
-            '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Reject change">' +
-              '<i data-lucide="x" class="size-3"></i>' +
-              '<span>Reject</span>' +
-            '</button>'
-          : ((s.status === 'pending' && !canReview && isAuthor)
-            ? '<button onclick="rejectSuggestion(\\'' + s.id + '\\')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 text-[11px] flex items-center gap-1 transition-all" title="Cancel suggestion">' +
-                '<i data-lucide="trash-2" class="size-3"></i>' +
-                '<span>Cancel</span>' +
-              '</button>'
-            : ((s.status !== 'pending' && (canReview || isAuthor))
-              ? '<button onclick="deleteSuggestion(\\'' + s.id + '\\')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors" title="Remove from list">' +
-                  '<i data-lucide="trash-2" class="size-3"></i>' +
-                '</button>'
-              : ''));
-
-        return (
-          '<div class="suggestion-card p-3 rounded-xl border border-slate-800 bg-slate-900/90 shadow-md space-y-2.5 transition-all hover:border-slate-700">' +
-            '<div class="flex items-center justify-between">' +
-              '<div class="flex items-center gap-2 min-w-0">' +
-                avatar +
-                '<div class="min-w-0">' +
-                  '<p class="font-bold text-slate-200 text-xs truncate leading-none">' + escapeHtml(s.userName || 'Anonymous') + '</p>' +
-                  '<p class="text-[10px] text-slate-500 mt-0.5">' + timeStr + '</p>' +
-                '</div>' +
-              '</div>' +
-              '<div>' + statusBadge + '</div>' +
-            '</div>' +
-
-            (s.description ? '<p class="text-xs text-slate-300 italic bg-slate-950/40 p-1.5 rounded border border-slate-800/80">"' + escapeHtml(s.description) + '"</p>' : '') +
-
-            '<div class="space-y-1 font-mono text-[11px] rounded-lg overflow-hidden border border-slate-800">' +
-              '<div class="suggestion-diff-del p-2 bg-rose-500/10 border-l-3 border-rose-500 text-rose-300">' +
-                '<del class="line-through block whitespace-pre-wrap break-all">- ' + escapeHtml(s.originalText) + '</del>' +
-              '</div>' +
-              '<div class="suggestion-diff-add p-2 bg-emerald-500/10 border-l-3 border-emerald-500 text-emerald-300">' +
-                '<ins class="no-underline block whitespace-pre-wrap break-all">+ ' + escapeHtml(s.suggestedText || '(deletion)') + '</ins>' +
-              '</div>' +
-            '</div>' +
-
-            '<div class="flex items-center justify-between pt-1">' +
-              '<button onclick="jumpToSuggestion(\\'' + s.id + '\\')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 transition-colors" title="Locate in editor">' +
-                '<i data-lucide="crosshair" class="size-3"></i>' +
-                '<span>Jump</span>' +
-              '</button>' +
-              '<div class="flex items-center gap-1.5">' +
-                actionButtons +
-              '</div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
-
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+      } catch (err) {
+        console.error('Error rendering suggestions drawer list:', err);
       }
     };
 
