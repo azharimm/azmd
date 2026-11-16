@@ -10,6 +10,8 @@ describe('UI Polish & Responsive Issues', () => {
       userId: 'usr_owner',
       email: 'owner@example.com',
       name: 'Owner User',
+      avatar: 'https://example.com/avatar.png',
+      provider: 'dev',
     }, env.SESSION_SECRET);
 
     const res = await app.request('/app', {
@@ -28,6 +30,8 @@ describe('UI Polish & Responsive Issues', () => {
       userId: 'usr_owner',
       email: 'owner@example.com',
       name: 'Owner User',
+      avatar: 'https://example.com/avatar.png',
+      provider: 'dev',
     }, env.SESSION_SECRET);
 
     const res = await app.request('/app', {
@@ -35,8 +39,9 @@ describe('UI Polish & Responsive Issues', () => {
     }, env);
     const html = await res.text();
 
-    // Left container is protected from visual overflow
-    expect(html).toContain('class="flex items-center gap-1 sm:gap-2 min-w-0 overflow-hidden"');
+    // Left container is responsive and doc title is protected from visual overflow
+    expect(html).toContain('class="flex items-center gap-1 sm:gap-2 min-w-0"');
+    expect(html).toContain('class="flex items-center gap-1 sm:gap-1.5 min-w-0 overflow-hidden"');
     // Collaborator avatars are hidden on small mobile viewports
     expect(html).toContain('id="collab-presence" class="hidden md:flex');
     // Export dropdown and theme toggle are hidden on small viewports in the topbar
@@ -48,11 +53,44 @@ describe('UI Polish & Responsive Issues', () => {
     expect(html).toContain('exportCurrentDocument(\'md\')');
   });
 
+  it('mode switcher dropdown is accessible and not clipped by overflow-hidden on outer container', async () => {
+    const session = await signSession({
+      userId: 'usr_owner',
+      email: 'owner@example.com',
+      name: 'Owner User',
+      avatar: 'https://example.com/avatar.png',
+      provider: 'dev',
+    }, env.SESSION_SECRET);
+
+    const res = await app.request('/app', {
+      headers: { Cookie: 'marksync_session=' + session }
+    }, env);
+    const html = await res.text();
+
+    // Mode switcher button and dropdown exist
+    expect(html).toContain('id="mode-switcher-container"');
+    expect(html).toContain('id="mode-switcher-btn"');
+    expect(html).toContain('onclick="toggleModeDropdown(event)"');
+    expect(html).toContain('id="mode-dropdown"');
+    expect(html).toContain('onclick="setEditorMode(\'editing\')"');
+    expect(html).toContain('onclick="setEditorMode(\'suggesting\')"');
+    expect(html).toContain('onclick="setEditorMode(\'viewing\')"');
+
+    // Ensure the parent container of mode-switcher-container does not have overflow-hidden
+    const headerLeftMatch = html.match(/<div class="([^"]*?)">\s*<button id="sidebar-toggle-btn"[\s\S]*?<div id="mode-switcher-container"/);
+    expect(headerLeftMatch).not.toBeNull();
+    if (headerLeftMatch) {
+      expect(headerLeftMatch[1]).not.toContain('overflow-hidden');
+    }
+  });
+
   it('Issue 3: landing page logout button has dedicated light mode hover styling', async () => {
     const session = await signSession({
       userId: 'usr_test',
       email: 'test@example.com',
       name: 'Test User',
+      avatar: 'https://example.com/avatar.png',
+      provider: 'dev',
     }, env.SESSION_SECRET);
 
     const res = await app.request('/', {

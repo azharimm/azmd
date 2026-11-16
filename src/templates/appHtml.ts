@@ -1458,7 +1458,7 @@ export function renderAppHtml(
 
   <!-- TOP NAV -->
   <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2 sm:px-4 flex items-center justify-between gap-1 sm:gap-2 shrink-0 z-40 select-none">
-    <div class="flex items-center gap-1 sm:gap-2 min-w-0 overflow-hidden">
+    <div class="flex items-center gap-1 sm:gap-2 min-w-0">
       <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
         <i data-lucide="panel-left" class="size-4"></i>
       </button>
