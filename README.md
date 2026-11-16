@@ -94,7 +94,7 @@ marksync-id/
 │   │   └── notifications.ts      # User inbox WebSocket connection route
 │   ├── templates/                # Server-rendered HTML templates
 │   │   ├── appHtml.ts            # MarkSync collaborative workspace & dashboard
-│   │   └── landingHtml.ts        # Landing page with interactive demo
+│   │   └── landingHtml.ts        # Landing page with editor preview mockup
 │   ├── utils/                    # Shared utilities
 │   │   ├── auth.ts               # Session verification & HMAC crypto
 │   │   ├── notify.ts             # Cross-DO notification dispatch helper
