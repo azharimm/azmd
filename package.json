@@ -3,15 +3,18 @@
   "module": "index.ts",
   "type": "module",
   "scripts": {
-    "dev": "bun run src/index.ts",
+    "dev": "bun run build:assets && bun run src/index.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
+    "build:assets": "bun run scripts/build-assets.ts",
+    "build:og": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless --disable-gpu --hide-scrollbars --screenshot=public/og-image.png --window-size=1200,630 \"file://$PWD/public/og-image.svg\"",
     "build:collab": "bun build src/client/collab.ts --outfile=public/collab.bundle.js --minify --target=browser",
-    "deploy": "bun run build:collab && wrangler deploy"
+    "deploy": "bun run build:collab && bun run build:assets && wrangler deploy"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261030.1",
     "@types/bun": "latest",
+    "tailwindcss": "3.4.17",
     "wrangler": "^4.156.0"
   },
   "peerDependencies": {

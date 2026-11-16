@@ -1,4 +1,7 @@
 import type { UserSession } from "../utils/auth.js";
+import { TAILWIND_CSS_VERSION } from "../generated/tailwindCss.js";
+
+const SITE_URL = "https://marksync.my.id";
 
 export function renderLandingHtml(user?: UserSession | null): string {
   const isLoggedIn = !!user;
@@ -62,50 +65,30 @@ export function renderLandingHtml(user?: UserSession | null): string {
   <meta name="author" content="MarkSync">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#10b981">
-  <link rel="canonical" href="https://marksync-id.azhari-marzan.workers.dev/">
+  <link rel="canonical" href="${SITE_URL}/">
   <link rel="icon" type="image/svg+xml" href="/marksync-logo.svg">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MarkSync">
   <meta property="og:title" content="MarkSync — Real-Time Markdown Collaboration">
   <meta property="og:description" content="Live multiplayer editing, Git-style suggestions, inline comments, version history, and export in one Markdown workspace.">
-  <meta property="og:url" content="https://marksync-id.azhari-marzan.workers.dev/">
-  <meta property="og:image" content="https://marksync-id.azhari-marzan.workers.dev/og-image.svg">
-  <meta property="og:image:type" content="image/svg+xml">
+  <meta property="og:url" content="${SITE_URL}/">
+  <meta property="og:image" content="${SITE_URL}/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MarkSync — real-time Markdown collaboration">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MarkSync — Real-Time Markdown Collaboration">
   <meta name="twitter:description" content="Live multiplayer editing, Git-style suggestions, inline comments, version history, and export in one Markdown workspace.">
-  <meta name="twitter:image" content="https://marksync-id.azhari-marzan.workers.dev/og-image.svg">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MarkSync","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://marksync-id.azhari-marzan.workers.dev/","description":"Real-time Markdown workspace with Git-style suggestions, inline comments, version history, and export.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="twitter:image" content="${SITE_URL}/og-image.png">
+  <meta name="twitter:image:alt" content="MarkSync — real-time Markdown collaboration">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MarkSync","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"${SITE_URL}/","description":"Real-time Markdown workspace with Git-style suggestions, inline comments, version history, and export.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <link rel="preload" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}" as="style">
+  <link rel="stylesheet" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            brand: {
-              50: '#f0fdf4',
-              100: '#dcfce7',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46',
-              900: '#064e3b',
-            }
-          }
-        }
-      }
-    }
-  </script>
   <style>
     .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
@@ -156,15 +139,55 @@ export function renderLandingHtml(user?: UserSession | null): string {
     }
     body.theme-light .bg-slate-900,
     body.theme-light .bg-slate-900\\/50,
+    body.theme-light .bg-slate-900\\/60,
     body.theme-light .bg-slate-900\\/80,
     body.theme-light .bg-slate-900\\/40 {
       background-color: #f8fafc !important;
     }
+    body.theme-light .bg-slate-950\\/70,
+    body.theme-light .bg-slate-950\\/50,
+    body.theme-light .bg-slate-950\\/40 {
+      background-color: #f1f5f9 !important;
+    }
     body.theme-light .border-slate-800,
     body.theme-light .border-slate-800\\/80,
+    body.theme-light .border-slate-800\\/70,
     body.theme-light .border-slate-800\\/60,
     body.theme-light .border-slate-900 {
       border-color: #e2e8f0 !important;
+    }
+    body.theme-light .bg-slate-950\\/70 .text-white,
+    body.theme-light .bg-slate-950\\/70 .text-slate-950 {
+      color: #0f172a !important;
+    }
+    body.theme-light .bg-rose-500\\/10 {
+      background-color: #fef2f2 !important;
+    }
+    body.theme-light .bg-emerald-500\\/10 {
+      background-color: #ecfdf5 !important;
+    }
+    body.theme-light .text-emerald-300 {
+      color: #047857 !important;
+    }
+    body.theme-light .text-rose-400 {
+      color: #be123c !important;
+    }
+    body.theme-light .text-indigo-300 {
+      color: #4338ca !important;
+    }
+    body.theme-light .text-amber-300 {
+      color: #b45309 !important;
+    }
+    body.theme-light .text-brand-400 {
+      color: #047857 !important;
+    }
+    /* Avatars and cursor tags sit on saturated backgrounds, so they keep light text in both themes. */
+    body.theme-light #editor-mockup .mockup-avatar,
+    body.theme-light #editor-mockup .mockup-cursor {
+      color: #ffffff !important;
+    }
+    body.theme-light #editor-mockup .mockup-avatar.is-dark-ink {
+      color: #052e16 !important;
     }
     body.theme-light .divide-slate-800\\/60 > :not([hidden]) ~ :not([hidden]) {
       border-color: #e2e8f0 !important;
@@ -312,9 +335,114 @@ export function renderLandingHtml(user?: UserSession | null): string {
   </section>
 
   <!-- ========================================================================= -->
+  <!-- EDITOR PREVIEW MOCKUP -->
+  <!-- ========================================================================= -->
+  <section id="editor-mockup" class="relative pb-16 sm:pb-24 -mt-4 sm:-mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 shadow-2xl shadow-brand-500/10 overflow-hidden backdrop-blur-sm">
+        <!-- Window chrome -->
+        <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-800 bg-slate-950/70">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="size-2.5 rounded-full bg-rose-500/70"></span>
+              <span class="size-2.5 rounded-full bg-amber-400/70"></span>
+              <span class="size-2.5 rounded-full bg-emerald-500/70"></span>
+            </div>
+            <span class="font-mono text-[11px] sm:text-xs text-slate-400 truncate">RFC-042-api-contract.md</span>
+            <span class="hidden sm:inline flex items-center gap-1 text-[10px] font-semibold text-brand-400 bg-brand-500/10 border border-brand-500/20 px-1.5 py-0.5 rounded">
+              <span class="size-1.5 rounded-full bg-brand-400 animate-pulse"></span>Live
+            </span>
+          </div>
+          <div class="flex items-center -space-x-2 shrink-0">
+            <span class="mockup-avatar is-dark-ink size-6 rounded-full bg-brand-500 text-slate-950 text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">AM</span>
+            <span class="mockup-avatar size-6 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">L</span>
+            <span class="mockup-avatar size-6 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">R</span>
+            <span class="ml-2 hidden sm:inline text-[10px] text-slate-500 font-medium">3 editing</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5">
+          <!-- Editor pane with multi-cursor + suggestion diff -->
+          <div class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-800 font-mono text-[11px] sm:text-xs leading-6">
+            <div class="flex">
+              <div class="select-none text-right pr-3 pl-3 py-3 text-slate-600 bg-slate-950/40 border-r border-slate-800/70 shrink-0">
+                <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div>
+                <div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div>12</div>
+              </div>
+              <div class="py-3 px-3 min-w-0 flex-1 space-y-0 overflow-x-auto custom-scrollbar">
+                <div><span class="text-slate-500">#</span> <span class="text-slate-100 font-bold">RFC-042 · API Contract</span></div>
+                <div class="text-slate-600"> </div>
+                <div><span class="text-slate-500">##</span> <span class="text-slate-200">Authentication</span></div>
+                <div><span class="text-slate-400">All requests carry a bearer token.</span></div>
+                <div class="text-slate-600"> </div>
+                <div class="bg-rose-500/10 border-l-2 border-rose-500/60 -ml-3 pl-3">
+                  <span class="text-slate-600 mr-2">-</span><span class="text-rose-400 line-through">Tokens expire after 60 minutes.</span>
+                  <span class="ml-2 text-[9px] uppercase tracking-wide text-rose-400/80 font-sans font-bold">removed</span>
+                </div>
+                <div class="bg-emerald-500/10 border-l-2 border-emerald-500/60 -ml-3 pl-3">
+                  <span class="text-slate-600 mr-2">+</span><span class="text-emerald-300">Tokens expire after 15 minutes &amp; refresh silently.</span>
+                  <span class="ml-2 text-[9px] uppercase tracking-wide text-emerald-400/80 font-sans font-bold">added</span>
+                </div>
+                <div class="text-slate-600"> </div>
+                <div><span class="text-slate-500">##</span> <span class="text-slate-200">Rate limits</span></div>
+                <div class="relative">
+                  <span class="text-slate-400">120 req/min per workspace</span><span class="inline-block w-[2px] h-4 align-middle bg-indigo-400 animate-pulse ml-0.5"></span>
+                  <span class="mockup-cursor absolute -top-4 left-[70%] text-[9px] font-sans font-bold text-white bg-indigo-500 px-1.5 py-0.5 rounded-t rounded-br-none">Leon</span>
+                </div>
+                <div><span class="text-slate-500">\`\`\`</span><span class="text-brand-400">ts</span></div>
+                <div class="pl-3 text-slate-400"><span class="text-indigo-300">const</span> limit = <span class="text-amber-300">await</span> bucket.<span class="text-brand-400">check</span>(ws);</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comment + suggestion thread -->
+          <div class="lg:col-span-2 p-4 sm:p-5 space-y-3 font-sans">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Review thread</h3>
+              <span class="text-[10px] font-mono text-slate-500">2 open</span>
+            </div>
+
+            <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="mockup-avatar size-5 rounded-full bg-indigo-500 text-white text-[9px] font-bold flex items-center justify-center">L</span>
+                <span class="text-[11px] font-semibold text-slate-200">Leon</span>
+                <span class="text-[10px] text-slate-500">suggested an edit</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">Can we cut the token lifetime to 15 minutes and refresh in the background?</p>
+              <div class="flex items-center gap-2 pt-0.5">
+                <span class="px-2 py-1 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-bold">Accept</span>
+                <span class="px-2 py-1 rounded-md border border-slate-700 text-slate-300 text-[10px] font-semibold">Reject</span>
+                <span class="text-[10px] text-slate-500">1 of 1 owner</span>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="mockup-avatar is-dark-ink size-5 rounded-full bg-brand-500 text-slate-950 text-[9px] font-bold flex items-center justify-center">AM</span>
+                <span class="text-[11px] font-semibold text-slate-200">Azhari</span>
+                <span class="text-[10px] text-brand-400 font-semibold ml-auto flex items-center gap-1">
+                  <span class="size-1.5 rounded-full bg-brand-400"></span>replying
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">Good catch — 15 min with silent refresh ships in this RFC.</p>
+            </div>
+
+            <div class="flex items-center gap-2 text-[10px] text-slate-500 pt-1">
+              <i data-lucide="git-pull-request" class="size-3 text-indigo-400"></i>
+              <span>Changes tracked as suggestions, never overwritten</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-slate-500 mt-3">Multi-cursor presence, inline suggestions, and threaded comments in one Markdown surface.</p>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
   <!-- FEATURES SECTION -->
   <!-- ========================================================================= -->
-  <section id="features" class="py-16 sm:py-20 border-t border-slate-900 bg-slate-950 relative">
+  <section id="features" class="scroll-mt-20 py-16 sm:py-20 border-t border-slate-900 bg-slate-950 relative">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
@@ -327,7 +455,7 @@ export function renderLandingHtml(user?: UserSession | null): string {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         
         <!-- Feature 1: Real-Time Multiplayer -->
-        <div id="collaboration" class="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/50 hover:border-brand-500/40 transition-all group">
+        <div id="collaboration" class="scroll-mt-24 p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/50 hover:border-brand-500/40 transition-all group">
           <div class="size-10 sm:size-11 rounded-xl bg-brand-500/10 text-brand-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
             <i data-lucide="users-round" class="size-5"></i>
           </div>
@@ -338,7 +466,7 @@ export function renderLandingHtml(user?: UserSession | null): string {
         </div>
 
         <!-- Feature 2: Suggestion & Diff Mode -->
-        <div id="git-suggestions" class="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/50 hover:border-brand-500/40 transition-all group">
+        <div id="git-suggestions" class="scroll-mt-24 p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/50 hover:border-brand-500/40 transition-all group">
           <div class="size-10 sm:size-11 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
             <i data-lucide="git-pull-request" class="size-5"></i>
           </div>
@@ -349,7 +477,7 @@ export function renderLandingHtml(user?: UserSession | null): string {
         </div>
 
         <!-- Feature 3: Granular Link Permissions -->
-        <div id="sharing" class="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/50 hover:border-brand-500/40 transition-all group">
+        <div id="sharing" class="scroll-mt-24 p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/50 hover:border-brand-500/40 transition-all group">
           <div class="size-10 sm:size-11 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
             <i data-lucide="shield-alert" class="size-5"></i>
           </div>
@@ -412,49 +540,56 @@ export function renderLandingHtml(user?: UserSession | null): string {
       </p>
 
       <div class="overflow-x-auto custom-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-        <table class="w-full min-w-[540px] text-xs text-left border-collapse">
+        <table class="w-full min-w-[680px] text-xs text-left border-collapse">
           <thead>
             <tr class="border-b border-slate-800 text-slate-400">
               <th class="py-3 px-4 font-semibold">Feature Capability</th>
               <th class="py-3 px-4 font-bold text-brand-400 bg-brand-500/10 rounded-t-lg">MarkSync.md</th>
               <th class="py-3 px-4 font-semibold">Google Docs</th>
               <th class="py-3 px-4 font-semibold">Notion</th>
+              <th class="py-3 px-4 font-semibold">HackMD</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-800/60 text-slate-300">
             <tr>
               <td class="py-3 px-4 font-medium">Pure .md files (No lock-in)</td>
-              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5">✓ Pure Markdown</td>
-              <td class="py-3 px-4 text-slate-500">— Proprietary</td>
-              <td class="py-3 px-4 text-slate-500">— Block DB</td>
+              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-500 text-center">—</td>
+              <td class="py-3 px-4 text-slate-500 text-center">—</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
             </tr>
             <tr>
               <td class="py-3 px-4 font-medium">Live multi-cursor editing</td>
-              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5">✓ Real-time CRDT</td>
-              <td class="py-3 px-4 text-slate-300">✓ Real-time</td>
-              <td class="py-3 px-4 text-slate-400">Limited/Delayed</td>
+              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-400 text-center">—</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
             </tr>
             <tr>
               <td class="py-3 px-4 font-medium">Suggestion Mode with Diff view</td>
-              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5">✓ Git-style Line Diff</td>
-              <td class="py-3 px-4 text-slate-300">✓ Suggesting</td>
-              <td class="py-3 px-4 text-slate-500">— No Diff Mode</td>
+              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-500 text-center">—</td>
+              <td class="py-3 px-4 text-slate-500 text-center">—</td>
             </tr>
             <tr>
               <td class="py-3 px-4 font-medium">Granular Link Visibility (No Access by default)</td>
-              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5">✓ 3-tier Link Control</td>
-              <td class="py-3 px-4 text-slate-300">✓ Yes</td>
-              <td class="py-3 px-4 text-slate-300">✓ Yes</td>
+              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
             </tr>
             <tr>
               <td class="py-3 px-4 font-medium">Code blocks & Syntax highlighting</td>
-              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5">✓ 80+ Languages</td>
-              <td class="py-3 px-4 text-slate-500">— Poor formatting</td>
-              <td class="py-3 px-4 text-slate-300">✓ Good</td>
+              <td class="py-3 px-4 font-bold text-brand-400 bg-brand-500/5 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-500 text-center">—</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
+              <td class="py-3 px-4 text-slate-300 text-center">✓</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p class="text-[10px] text-slate-500 mt-3 text-center">Competitor rows reflect publicly documented features; capabilities change, so verify with each vendor.</p>
     </div>
   </section>
 
@@ -531,10 +666,10 @@ export function renderLandingHtml(user?: UserSession | null): string {
       const btn = document.getElementById('mobile-menu-btn');
       if (isOpen) {
         menu.classList.add('hidden');
-        if (btn) btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4.5"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>';
+        if (btn) btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>';
       } else {
         menu.classList.remove('hidden');
-        if (btn) btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+        if (btn) btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
       }
     }
 

@@ -249,6 +249,33 @@ describe('MarkSync Phase 5 Part 3 — Launch readiness (multi-account E2E, harde
     expect(html).toContain('rel="canonical"');
     expect(html).toContain('application/ld+json');
 
+    // Canonical + social URLs must point at the production domain, not the workers.dev host.
+    expect(html).toContain('<link rel="canonical" href="https://marksync.my.id/">');
+    expect(html).toContain('<meta property="og:url" content="https://marksync.my.id/">');
+    expect(html).toContain('content="https://marksync.my.id/og-image.png"');
+    expect(html).toContain('"url":"https://marksync.my.id/"');
+    expect(html).not.toContain('workers.dev');
+
+    // Social platforms reject SVG previews, so og:image must be a 1200x630 PNG.
+    expect(html).toContain('<meta property="og:image:type" content="image/png">');
+    expect(html).not.toContain('og-image.svg');
+
+    // No Tailwind Play CDN on the landing page; the stylesheet is served statically.
+    expect(html).not.toContain('cdn.tailwindcss.com');
+    expect(html).toContain('href="/tailwind.css?v=');
+
+    const png = await app.request('/og-image.png', {}, env);
+    expect(png.status).toBe(200);
+    expect(png.headers.get('Content-Type')).toContain('image/png');
+    const pngBytes = new Uint8Array(await png.arrayBuffer());
+    expect(pngBytes.length).toBeGreaterThan(10_000);
+    expect([...pngBytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+    const css = await app.request('/tailwind.css', {}, env);
+    expect(css.status).toBe(200);
+    expect(css.headers.get('Content-Type')).toContain('text/css');
+    expect(await css.text()).toContain('.bg-brand-500');
+
     const og = await app.request('/og-image.svg', {}, env);
     expect(og.status).toBe(200);
     expect(og.headers.get('Content-Type')).toContain('image/svg+xml');

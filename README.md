@@ -128,7 +128,15 @@ cd marksync-id
 bun install
 ```
 
-### 2. Build Collab Bundle
+### 2. Build Assets
+
+Tailwind CSS is compiled ahead of time (no Play CDN at runtime), and the OG preview image is inlined into the Worker. Build both:
+
+```bash
+bun run build:assets
+```
+
+This writes `public/tailwind.css` plus the `src/generated/*` modules that the Worker imports. Re-run it after editing any template classes. `bun run build:og` re-renders `public/og-image.png` from `public/og-image.svg`.
 
 Build the browser CodeMirror 6 and Yjs collaboration client:
 

@@ -8,6 +8,8 @@ import { renderLandingHtml } from './templates/landingHtml.js';
 import { renderAppHtml } from './templates/appHtml.js';
 import { DocumentRoomDO } from './durable-objects/DocumentRoomDO.js';
 import { UserInboxDO } from './durable-objects/UserInboxDO.js';
+import { TAILWIND_CSS, TAILWIND_CSS_VERSION } from './generated/tailwindCss.js';
+import { OG_IMAGE_PNG_BASE64 } from './generated/ogImage.js';
 // @ts-ignore
 import collabBundle from '../public/collab.bundle.js' with { type: 'text' };
 
@@ -18,7 +20,7 @@ export const app = new Hono();
 // ─── Baseline security headers ───────────────────────────────────────────────
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -98,6 +100,15 @@ app.get('/assets/collab.bundle.js', (c) => {
   });
 });
 
+// Static, build-time compiled Tailwind stylesheet (replaces the Play CDN at runtime)
+app.get('/tailwind.css', (c) => {
+  return c.body(TAILWIND_CSS, 200, {
+    'Content-Type': 'text/css; charset=utf-8',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    ETag: `"tw-${TAILWIND_CSS_VERSION}"`,
+  });
+});
+
 // Static Logo SVG endpoint
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
   <defs>
@@ -144,8 +155,17 @@ const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" heigh
   <text x="80" y="382" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="66" font-weight="800" fill="#34d399">collaboration.</text>
   <text x="80" y="462" font-family="Inter, Arial, sans-serif" font-size="26" fill="#94a3b8">Live editing · Git-style suggestions · Comments · Version history · Export</text>
   <rect x="80" y="520" width="1040" height="1" fill="#1e293b"/>
-  <text x="80" y="566" font-family="Inter, Arial, sans-serif" font-size="22" fill="#64748b">marksync-id.azhari-marzan.workers.dev</text>
+  <text x="80" y="566" font-family="Inter, Arial, sans-serif" font-size="22" fill="#64748b">marksync.my.id</text>
 </svg>`;
+
+const OG_IMAGE_PNG = Uint8Array.from(atob(OG_IMAGE_PNG_BASE64), (ch) => ch.charCodeAt(0));
+
+app.get('/og-image.png', (c) => {
+  return c.body(OG_IMAGE_PNG, 200, {
+    'Content-Type': 'image/png',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
 
 app.get('/og-image.svg', (c) => {
   return c.body(OG_IMAGE_SVG, 200, {

@@ -1,4 +1,5 @@
 import type { UserSession } from "../utils/auth.js";
+import { TAILWIND_CSS_VERSION } from "../generated/tailwindCss.js";
 
 export function renderAppHtml(
   user: UserSession,
@@ -19,32 +20,13 @@ export function renderAppHtml(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MarkSync Workspace</title>
-  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="preload" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}" as="style">
+  <link rel="stylesheet" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}">
   <script src="https://unpkg.com/lucide@latest"><\/script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            brand: {
-              50: '#f0fdf4', 100: '#dcfce7', 500: '#10b981',
-              600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b',
-            }
-          }
-        }
-      }
-    }
-  <\/script>
 
   <style>
     .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }

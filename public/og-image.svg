@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="55%" stop-color="#052e2b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1050" cy="110" r="220" fill="#10b981" fill-opacity="0.12"/>
+  <circle cx="140" cy="560" r="180" fill="#38bdf8" fill-opacity="0.08"/>
+  <rect x="80" y="78" width="64" height="64" rx="16" fill="url(#brand)"/>
+  <path d="M104 92v36M94 100l10 8 10-8M94 120l10-8 10 8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="164" y="124" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="40" font-weight="800" fill="#f8fafc">MarkSync</text>
+  <text x="80" y="300" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="66" font-weight="800" fill="#f8fafc">Real-time Markdown</text>
+  <text x="80" y="382" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="66" font-weight="800" fill="#34d399">collaboration.</text>
+  <text x="80" y="462" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="26" fill="#94a3b8">Live editing · Git-style suggestions · Comments · Version history · Export</text>
+  <rect x="80" y="520" width="1040" height="1" fill="#1e293b"/>
+  <text x="80" y="566" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="22" fill="#64748b">marksync.my.id</text>
+</svg>
