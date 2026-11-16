@@ -114,6 +114,29 @@ export function renderLandingHtml(user?: UserSession | null): string {
     body.theme-light #mobile-nav-menu a:hover {
       color: #0f172a !important;
     }
+    body.theme-light header nav a {
+      color: #475569 !important;
+    }
+    body.theme-light header nav a:hover {
+      color: #0f172a !important;
+    }
+    body.theme-light a[href="/auth/logout"] {
+      color: #64748b !important;
+    }
+    body.theme-light a[href="/auth/logout"]:hover {
+      background-color: #fee2e2 !important;
+      color: #e11d48 !important;
+    }
+    body.theme-light header a[href="/auth/google"] {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    body.theme-light header a[href="/auth/google"]:hover {
+      background-color: #f1f5f9 !important;
+      border-color: #94a3b8 !important;
+      color: #0f172a !important;
+    }
     body.theme-light #mobile-menu-btn {
       background-color: #ffffff !important;
       border-color: #cbd5e1 !important;
@@ -185,6 +208,9 @@ export function renderLandingHtml(user?: UserSession | null): string {
     body.theme-light #editor-mockup .mockup-avatar,
     body.theme-light #editor-mockup .mockup-cursor {
       color: #ffffff !important;
+    }
+    body.theme-light #editor-mockup .mockup-avatar {
+      --tw-ring-color: #f1f5f9 !important;
     }
     body.theme-light #editor-mockup .mockup-avatar.is-dark-ink {
       color: #052e16 !important;
@@ -353,11 +379,13 @@ export function renderLandingHtml(user?: UserSession | null): string {
               <span class="size-1.5 rounded-full bg-brand-400 animate-pulse"></span>Live
             </span>
           </div>
-          <div class="flex items-center -space-x-2 shrink-0">
-            <span class="mockup-avatar is-dark-ink size-6 rounded-full bg-brand-500 text-slate-950 text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">AM</span>
-            <span class="mockup-avatar size-6 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">L</span>
-            <span class="mockup-avatar size-6 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">R</span>
-            <span class="ml-2 hidden sm:inline text-[10px] text-slate-500 font-medium">3 editing</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center -space-x-2">
+              <span class="mockup-avatar is-dark-ink size-6 rounded-full bg-brand-500 text-slate-950 text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">AM</span>
+              <span class="mockup-avatar size-6 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">L</span>
+              <span class="mockup-avatar size-6 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-900">R</span>
+            </div>
+            <span class="hidden sm:inline text-[10px] text-slate-500 font-medium">3 editing</span>
           </div>
         </div>
 

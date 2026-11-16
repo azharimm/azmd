@@ -317,6 +317,29 @@ export function renderAppHtml(
       color: #0f172a !important;
       box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     }
+    body.theme-light header #view-raw:hover,
+    body.theme-light header #view-preview:hover,
+    body.theme-light header #view-split:hover {
+      color: #0f172a !important;
+    }
+    body.theme-light #sidebar-toggle-btn {
+      color: #64748b !important;
+    }
+    body.theme-light #sidebar-toggle-btn:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #doc-sidebar button[title="Close sidebar"] {
+      color: #64748b !important;
+    }
+    body.theme-light #doc-sidebar button[title="Close sidebar"]:hover {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #doc-sidebar button[title="Toggle theme"]:hover {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
     body.theme-light #theme-toggle-btn,
     body.theme-light #notif-btn,
     body.theme-light #suggestions-toggle-btn {
@@ -558,6 +581,13 @@ export function renderAppHtml(
     body.theme-light #google-menu a.text-rose-400:hover {
       background-color: #ffe4e6 !important;
       color: #be123c !important;
+    }
+    body.theme-light #google-menu button {
+      color: #334155 !important;
+    }
+    body.theme-light #google-menu button:hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
     }
     body.theme-light #delete-modal > div {
       background-color: #ffffff;
@@ -1427,26 +1457,26 @@ export function renderAppHtml(
   </div>
 
   <!-- TOP NAV -->
-  <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-40 select-none">
-    <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
-      <button onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
+  <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2 sm:px-4 flex items-center justify-between gap-1 sm:gap-2 shrink-0 z-40 select-none">
+    <div class="flex items-center gap-1 sm:gap-2 min-w-0 overflow-hidden">
+      <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
         <i data-lucide="panel-left" class="size-4"></i>
       </button>
-      <a href="/" class="flex items-center gap-2 text-slate-200 hover:text-white group shrink-0">
+      <a href="/" class="flex items-center gap-1.5 sm:gap-2 text-slate-200 hover:text-white group shrink-0">
         <img src="/marksync-logo.svg" class="size-7 shrink-0" alt="MarkSync" />
         <span class="font-extrabold text-sm tracking-tight hidden md:inline">MarkSync</span>
       </a>
       <div class="h-4 w-px bg-slate-800 hidden sm:block shrink-0"></div>
       <!-- View layout toggle -->
-      <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-semibold shrink-0">
-        <button id="view-raw"     onclick="setLayout('raw')"     class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Raw</button>
+      <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[10px] sm:text-[11px] font-semibold shrink-0">
+        <button id="view-raw"     onclick="setLayout('raw')"     class="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-slate-400 hover:text-white transition-colors">Raw</button>
         <button id="view-split"   onclick="setLayout('split')"   class="hidden sm:inline-block px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn">Split</button>
-        <button id="view-preview" onclick="setLayout('preview')" class="px-2 py-1 rounded text-slate-400 hover:text-white transition-colors">Preview</button>
+        <button id="view-preview" onclick="setLayout('preview')" class="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-slate-400 hover:text-white transition-colors">Preview</button>
       </div>
       <!-- Mode Switcher (Editing, Suggesting, Viewing) -->
       <div id="mode-switcher-container" class="hidden relative shrink-0">
         <button id="mode-switcher-btn" onclick="toggleModeDropdown(event)"
-          class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition-all"
+          class="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1 rounded-lg border border-slate-800 bg-slate-950 text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition-all"
           title="Switch Editor Mode">
           <span id="mode-icon-wrapper" class="flex items-center text-brand-400">
             <i data-lucide="edit-3" class="size-3.5" id="mode-icon"></i>
@@ -1489,8 +1519,8 @@ export function renderAppHtml(
       </div>
       <div class="h-4 w-px bg-slate-800 hidden md:block shrink-0"></div>
       <!-- Active doc title -->
-      <div class="flex items-center gap-1.5 min-w-0">
-        <div id="header-title-display" class="group flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-800/80 px-1.5 sm:px-2 py-1 rounded-md cursor-pointer max-w-[100px] xs:max-w-[130px] sm:max-w-[200px] md:max-w-[240px] truncate transition-colors" onclick="startInlineRename()">
+      <div class="flex items-center gap-1 sm:gap-1.5 min-w-0 overflow-hidden">
+        <div id="header-title-display" class="group flex items-center gap-1 sm:gap-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-800/80 px-1 sm:px-2 py-1 rounded-md cursor-pointer max-w-[80px] xs:max-w-[120px] sm:max-w-[200px] md:max-w-[240px] truncate transition-colors" onclick="startInlineRename()">
           <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
           <span id="header-doc-title" class="truncate">—</span>
           <i data-lucide="pencil" class="size-3 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0"></i>
@@ -1498,10 +1528,10 @@ export function renderAppHtml(
         <div id="header-title-edit" class="hidden flex items-center gap-1.5">
           <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
           <input id="header-doc-input" type="text"
-            class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-mono font-semibold outline-none w-24 xs:w-32 sm:w-44 md:w-60 transition-all shadow-inner"
+            class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-mono font-semibold outline-none w-20 xs:w-32 sm:w-44 md:w-60 transition-all shadow-inner"
             placeholder="Document title..." />
         </div>
-        <span id="header-role-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0"></span>
+        <span id="header-role-badge" class="hidden text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0"></span>
         <div class="hidden sm:flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
           <span id="sync-icon-wrapper" class="flex items-center">
             <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
@@ -1510,12 +1540,12 @@ export function renderAppHtml(
         </div>
       </div>
     </div>
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+    <div class="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
       <!-- Live Collaborators Presence -->
-      <div id="collab-presence" class="flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
+      <div id="collab-presence" class="hidden md:flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
       <!-- Inspector Toggle Button (Comments + Suggestions) -->
       <button id="suggestions-toggle-btn" onclick="toggleInspector()"
-        class="relative px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0"
+        class="relative px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0"
         title="Open Inspector (comments & suggestions)">
         <i data-lucide="panel-right" class="size-3.5 text-brand-400"></i>
         <span class="hidden sm:inline">Inspector</span>
@@ -1539,12 +1569,12 @@ export function renderAppHtml(
       </div>
       `}
       <!-- Share Modal Button -->
-      <button id="share-btn" onclick="handleShareClick()" class="px-2.5 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 hover:text-brand-300 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0" title="Share document">
+      <button id="share-btn" onclick="handleShareClick()" class="px-2 sm:px-2.5 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 hover:text-brand-300 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0" title="Share document">
         <i data-lucide="share-2" class="size-3.5"></i>
         <span class="hidden sm:inline">Share</span>
       </button>
       <!-- Export Dropdown -->
-      <div class="relative shrink-0">
+      <div class="relative shrink-0 hidden sm:block">
         <button id="export-btn" onclick="toggleExportMenu(event)" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Export document">
           <i data-lucide="download" class="size-3.5"></i>
         </button>
@@ -1568,13 +1598,16 @@ export function renderAppHtml(
           </button>
         </div>
       </div>
-      <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Toggle theme">
+      <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0 hidden sm:inline-flex" title="Toggle theme">
         <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
       </button>
       ${isGuest ? `
-      <a href="/auth/google" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs transition-colors shrink-0" title="Sign in with Google">
+      <button onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0 sm:hidden" title="Toggle theme">
+        <i data-lucide="sun" class="size-3.5 text-amber-400"></i>
+      </button>
+      <a href="/auth/google" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs transition-colors shrink-0" title="Sign in with Google">
         <svg class="size-3.5" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-        <span>Sign in</span>
+        <span class="hidden xs:inline">Sign in</span>
       </a>
       ` : `
       <div class="relative shrink-0">
@@ -1586,6 +1619,28 @@ export function renderAppHtml(
             <p class="font-bold text-slate-100 truncate">${user.name}</p>
             <p class="text-[11px] text-slate-400 truncate">${user.email}</p>
           </div>
+          <button type="button" onclick="toggleTheme()" class="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-slate-100 transition-colors sm:hidden">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sun" class="size-3.5 text-amber-400"></i>
+              <span>Toggle Theme</span>
+            </div>
+          </button>
+          <div class="space-y-1 sm:hidden">
+            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-1.5 pt-1">Export</p>
+            <button onclick="exportCurrentDocument('md')" class="w-full flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+              <i data-lucide="file-text" class="size-3.5 text-sky-400"></i>
+              <span>Markdown (.md)</span>
+            </button>
+            <button onclick="exportCurrentDocument('html')" class="w-full flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+              <i data-lucide="file-code-2" class="size-3.5 text-indigo-400"></i>
+              <span>HTML (.html)</span>
+            </button>
+            <button onclick="printCurrentDocument()" class="w-full flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
+              <i data-lucide="printer" class="size-3.5 text-amber-400"></i>
+              <span>Print / PDF</span>
+            </button>
+          </div>
+          <div class="h-px bg-slate-800 my-1 sm:hidden"></div>
           <a href="/auth/logout" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 transition-colors">
             <i data-lucide="log-out" class="size-3.5"></i><span>Sign out</span>
           </a>
@@ -1657,9 +1712,14 @@ export function renderAppHtml(
           <button onclick="loadDocList()" class="w-full py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-[10px] font-bold">Retry</button>
         </div>
       </div>
-      <div class="p-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center gap-1.5">
-        <i data-lucide="hard-drive" class="size-3.5 text-slate-500"></i>
-        <span id="sidebar-doc-count">— docs</span>
+      <div class="p-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="hard-drive" class="size-3.5 text-slate-500"></i>
+          <span id="sidebar-doc-count">— docs</span>
+        </div>
+        <button onclick="toggleTheme()" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors sm:hidden" title="Toggle theme">
+          <i data-lucide="sun" class="size-3.5 text-amber-400"></i>
+        </button>
       </div>
       `}
     </aside>
