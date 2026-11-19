@@ -725,6 +725,12 @@ export function renderLandingHtml(user?: UserSession | null): string {
       }
     })();
   </script>
+  <!-- Tanggap AI Support Widget -->
+  <script
+    src="https://tanggapi.my.id/widget.js"
+    data-organization-id="org_ed23e8c8451b492f88c9"
+    defer
+  ></script>
 </body>
 </html>`;
 }

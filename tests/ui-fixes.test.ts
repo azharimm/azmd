@@ -129,4 +129,17 @@ describe('UI Polish & Responsive Issues', () => {
     expect(html).toContain('body.theme-light header nav a');
     expect(html).toContain('#0f172a !important');
   });
+
+  it('renders Tanggap AI support chat widget script and CSP permits it', async () => {
+    const res = await app.request('/');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    expect(html).toContain('src="https://tanggapi.my.id/widget.js"');
+    expect(html).toContain('data-organization-id="org_ed23e8c8451b492f88c9"');
+    expect(html).toContain('defer');
+
+    const csp = res.headers.get('Content-Security-Policy');
+    expect(csp).toContain('https://tanggapi.my.id');
+  });
 });
