@@ -36,7 +36,9 @@ app.use('*', async (c, next) => {
   c.header('X-Content-Type-Options', 'nosniff');
   c.header('X-Frame-Options', 'DENY');
   c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
-  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  // The embedded Tanggap voice widget uses the Web Speech API on this origin.
+  // microphone=() blocks it at the policy stage, before the browser can prompt.
+  c.header('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   c.header('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   if (c.req.url.startsWith('https://')) {
     c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
