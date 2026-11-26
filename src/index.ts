@@ -5,6 +5,7 @@ import { notificationRoutes } from './routes/notifications.js';
 import { getSession, type UserSession } from './utils/auth.js';
 import { ensureUser } from './utils/user.js';
 import { renderLandingHtml } from './templates/landingHtml.js';
+import { renderLegalHtml } from './templates/legalHtml.js';
 import { renderAppHtml } from './templates/appHtml.js';
 import { DocumentRoomDO } from './durable-objects/DocumentRoomDO.js';
 import { UserInboxDO } from './durable-objects/UserInboxDO.js';
@@ -57,8 +58,8 @@ function clientIp(c: any): string {
   );
 }
 
-function checkRateLimit(c: any, limit: number, windowMs: number): { allowed: boolean; retryAfter: number } {
-  const key = clientIp(c);
+function checkRateLimit(c: any, prefix: string, limit: number, windowMs: number): { allowed: boolean; retryAfter: number } {
+  const key = `${prefix}:${clientIp(c)}`;
   const now = Date.now();
   let bucket = rateBuckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
@@ -78,7 +79,7 @@ function checkRateLimit(c: any, limit: number, windowMs: number): { allowed: boo
 }
 
 app.use('/auth/*', async (c, next) => {
-  const limit = checkRateLimit(c, 60, 60_000);
+  const limit = checkRateLimit(c, 'auth', 60, 60_000);
   if (!limit.allowed) {
     c.header('Retry-After', String(limit.retryAfter));
     return c.json({ error: 'Too many requests. Please try again shortly.' }, 429);
@@ -87,7 +88,7 @@ app.use('/auth/*', async (c, next) => {
 });
 
 app.use('/api/*', async (c, next) => {
-  const limit = checkRateLimit(c, 300, 60_000);
+  const limit = checkRateLimit(c, 'api', 300, 60_000);
   if (!limit.allowed) {
     c.header('Retry-After', String(limit.retryAfter));
     return c.json({ error: 'Too many requests. Please slow down.' }, 429);
@@ -265,6 +266,19 @@ app.get('/', async (c) => {
 
   return c.html(renderLandingHtml(user));
 });
+
+// Legal Pages (Privacy Policy & Terms of Service)
+app.get('/privacy', async (c) => {
+  const user = await getSession(c);
+  return c.html(renderLegalHtml('privacy', user));
+});
+app.get('/privacy-policy', (c) => c.redirect('/privacy', 301));
+
+app.get('/terms', async (c) => {
+  const user = await getSession(c);
+  return c.html(renderLegalHtml('terms', user));
+});
+app.get('/terms-of-service', (c) => c.redirect('/terms', 301));
 
 // Workspace Studio
 app.get('/app', async (c) => {

@@ -1641,6 +1641,15 @@ export function renderAppHtml(
             </button>
           </div>
           <div class="h-px bg-slate-800 my-1 sm:hidden"></div>
+          <div class="space-y-0.5 border-t border-slate-800 pt-1">
+            <a href="/terms" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-slate-100 transition-colors">
+              <i data-lucide="scale" class="size-3.5 text-slate-400"></i><span>Terms of Service</span>
+            </a>
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-slate-100 transition-colors">
+              <i data-lucide="shield-check" class="size-3.5 text-slate-400"></i><span>Privacy Policy</span>
+            </a>
+          </div>
+          <div class="h-px bg-slate-800 my-1"></div>
           <a href="/auth/logout" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 transition-colors">
             <i data-lucide="log-out" class="size-3.5"></i><span>Sign out</span>
           </a>

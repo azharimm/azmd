@@ -222,6 +222,15 @@ export function renderLandingHtml(user?: UserSession | null): string {
       background-color: #f8fafc !important;
       border-color: #e2e8f0 !important;
     }
+    body.theme-light footer a {
+      color: #64748b !important;
+    }
+    body.theme-light footer a:hover {
+      color: #0f172a !important;
+    }
+    body.theme-light footer span.text-white {
+      color: #0f172a !important;
+    }
     body.theme-light #theme-btn {
       background-color: #ffffff !important;
       border-color: #cbd5e1 !important;
@@ -679,6 +688,8 @@ export function renderLandingHtml(user?: UserSession | null): string {
         <a href="${heroCtaUrl}" class="hover:text-slate-300 transition-colors">Workspace</a>
         <a href="#features" class="hover:text-slate-300 transition-colors">Features</a>
         <a href="#sharing" class="hover:text-slate-300 transition-colors">Security & Permissions</a>
+        <a href="/terms" class="hover:text-slate-300 transition-colors">Terms of Service</a>
+        <a href="/privacy" class="hover:text-slate-300 transition-colors">Privacy Policy</a>
       </div>
     </div>
   </footer>
