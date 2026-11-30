@@ -301,7 +301,7 @@ export function renderLegalHtml(page: LegalPageType, user?: UserSession | null):
             <li><strong class="text-slate-200">Real-Time Multiplayer Synchronization:</strong> Transmitting keystrokes, multi-cursor awareness, comments, and suggestions among authorized collaborators in the same document room.</li>
             <li><strong class="text-slate-200">Authentication & Access Governance:</strong> Verifying your identity and enforcing granular document permissions (Owner, Editor, Viewer, or Public access).</li>
             <li><strong class="text-slate-200">Security & Integrity:</strong> Detecting malicious requests, enforcing rate limits, mitigating automated brute-force attempts, and preventing service abuse.</li>
-            <li><strong class="text-slate-200">Customer Support:</strong> Responding to user inquiries and providing assistance through our integrated support chat widget.</li>
+            <li><strong class="text-slate-200">Customer Support:</strong> Responding to user inquiries and technical assistance requests submitted to our support channels.</li>
           </ul>
         </section>
 
@@ -327,7 +327,7 @@ export function renderLegalHtml(page: LegalPageType, user?: UserSession | null):
             <span>Third-Party Sub-Processors</span>
           </h2>
           <p>We engage trusted third-party cloud infrastructure providers strictly to support service delivery:</p>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div class="p-3 rounded-xl border border-slate-800 bg-slate-900/80 space-y-1">
               <p class="font-bold text-slate-100 text-xs">Cloudflare, Inc.</p>
               <p class="text-[11px] text-slate-400 leading-snug">Global edge network, Durable Objects, D1 database, DDoS protection and SSL.</p>
@@ -335,10 +335,6 @@ export function renderLegalHtml(page: LegalPageType, user?: UserSession | null):
             <div class="p-3 rounded-xl border border-slate-800 bg-slate-900/80 space-y-1">
               <p class="font-bold text-slate-100 text-xs">Google Identity (OAuth)</p>
               <p class="text-[11px] text-slate-400 leading-snug">Secure third-party single sign-on authentication and basic identity verification.</p>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-800 bg-slate-900/80 space-y-1">
-              <p class="font-bold text-slate-100 text-xs">Tanggap AI</p>
-              <p class="text-[11px] text-slate-400 leading-snug">Interactive support chat widget (tanggapi.my.id) for customer inquiries.</p>
             </div>
           </div>
           <p class="text-xs text-slate-400 pt-1">We do not sell, rent, or lease your personal information or document content to data brokers, marketing networks, or advertising exchanges.</p>
@@ -568,12 +564,6 @@ export function renderLegalHtml(page: LegalPageType, user?: UserSession | null):
       }
     })();
   </script>
-  <!-- Tanggap AI Support Widget -->
-  <script
-    src="https://tanggapi.my.id/widget.js"
-    data-organization-id="org_ed23e8c8451b492f88c9"
-    defer
-  ></script>
 </body>
 </html>`;
 }

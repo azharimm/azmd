@@ -28,8 +28,8 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     expect(html).toContain('Privacy Policy</a>');
     expect(html).toContain('bg-brand-500 text-slate-950 font-bold shadow-xs">Terms of Service');
 
-    // Tanggap AI chat support widget
-    expect(html).toContain('src="https://tanggapi.my.id/widget.js"');
+    // No Tanggap AI chat support widget
+    expect(html).not.toContain('tanggapi.my.id');
   });
 
   it('GET /terms-of-service permanently redirects (301) to /terms', async () => {
@@ -55,7 +55,6 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     expect(html).toContain('Real-Time Multiplayer Synchronization');
     expect(html).toContain('Third-Party Sub-Processors');
     expect(html).toContain('Cloudflare, Inc.');
-    expect(html).toContain('Tanggap AI');
     expect(html).toContain('Data Retention, Export & Deletion');
     expect(html).toContain('Your Privacy Rights');
     expect(html).toContain('privacy@marksync.my.id');
@@ -64,8 +63,8 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     // Tab highlight
     expect(html).toContain('bg-brand-500 text-slate-950 font-bold shadow-xs">Privacy Policy');
 
-    // Tanggap AI chat support widget
-    expect(html).toContain('src="https://tanggapi.my.id/widget.js"');
+    // No Tanggap AI chat support widget
+    expect(html).not.toContain('tanggapi.my.id');
   });
 
   it('GET /privacy-policy permanently redirects (301) to /privacy', async () => {
