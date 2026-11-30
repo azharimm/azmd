@@ -23,7 +23,8 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     expect(res.headers.get('Content-Type')).toContain('image/svg+xml');
     const svg = await res.text();
     expect(svg).toContain('<svg');
-    expect(svg).toContain('marksync-grad-primary');
+    expect(svg).toContain('viewBox="0 0 64 64"');
+    expect(svg).toContain('#10B981');
   });
 
   it('GET / should render Landing Page with refined UI for anonymous visitor', async () => {

@@ -20,6 +20,8 @@ export function renderAppHtml(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MarkSync Workspace</title>
+  <link rel="icon" type="image/svg+xml" href="/marksync-logo.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="preload" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}" as="style">
   <link rel="stylesheet" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}">
   <script src="https://unpkg.com/lucide@latest"><\/script>

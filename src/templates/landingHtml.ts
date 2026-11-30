@@ -67,6 +67,7 @@ export function renderLandingHtml(user?: UserSession | null): string {
   <meta name="theme-color" content="#10b981">
   <link rel="canonical" href="${SITE_URL}/">
   <link rel="icon" type="image/svg+xml" href="/marksync-logo.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MarkSync">
   <meta property="og:title" content="MarkSync — Real-Time Markdown Collaboration">
@@ -254,22 +255,15 @@ export function renderLandingHtml(user?: UserSession | null): string {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <!-- Logo -->
       <a href="/" class="flex items-center gap-2.5 group shrink-0">
-        <svg class="size-8 sm:size-9 shrink-0 shadow-lg shadow-brand-500/20 group-hover:scale-105 transition-transform" viewBox="0 0 48 48" fill="none">
-          <defs>
-            <linearGradient id="land-logo-g1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#10b981" />
-              <stop offset="100%" stop-color="#047857" />
-            </linearGradient>
-            <linearGradient id="land-logo-g2" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#34d399" />
-              <stop offset="100%" stop-color="#38bdf8" />
-            </linearGradient>
-          </defs>
-          <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#land-logo-g1)" />
-          <path d="M12 14C12 12.8954 12.8954 12 14 12H30L36 18V34C36 35.1046 35.1046 36 34 36H14C12.8954 36 12 35.1046 12 34V14Z" fill="#064e3b" fill-opacity="0.45" />
-          <path d="M15 32V20L20.5 25.5L24 22L27.5 25.5L33 20V32" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="24" cy="14" r="2.75" fill="url(#land-logo-g2)" stroke="#ffffff" stroke-width="1.5" />
-          <path d="M21 34H27M27 34L25 32M27 34L25 36" stroke="url(#land-logo-g2)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+        <svg class="size-8 sm:size-9 shrink-0 shadow-lg shadow-brand-500/20 group-hover:scale-105 transition-transform" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="14.08" fill="#10B981"/>
+          <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.9 14.1V49.9" stroke-width="6.2"/>
+            <path d="M37.3 14.1V49.9" stroke-width="6.2"/>
+            <path d="M11.3 24.9H47.35" stroke-width="5.95"/>
+            <path d="M11.3 38.8H50.5" stroke-width="5.95"/>
+            <path d="M47.35 24.9A5.35 5.35 0 1 0 42.5 17.29" stroke-width="5.5"/>
+          </g>
         </svg>
         <div class="flex flex-col">
           <span class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">

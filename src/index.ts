@@ -11,6 +11,7 @@ import { DocumentRoomDO } from './durable-objects/DocumentRoomDO.js';
 import { UserInboxDO } from './durable-objects/UserInboxDO.js';
 import { TAILWIND_CSS, TAILWIND_CSS_VERSION } from './generated/tailwindCss.js';
 import { OG_IMAGE_PNG_BASE64 } from './generated/ogImage.js';
+import { APPLE_TOUCH_ICON_PNG_BASE64 } from './generated/appleTouchIcon.js';
 // @ts-ignore
 import collabBundle from '../public/collab.bundle.js' with { type: 'text' };
 
@@ -111,27 +112,15 @@ app.get('/tailwind.css', (c) => {
 });
 
 // Static Logo SVG endpoint
-const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <defs>
-    <linearGradient id="marksync-grad-primary" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="50%" stop-color="#059669" />
-      <stop offset="100%" stop-color="#047857" />
-    </linearGradient>
-    <linearGradient id="marksync-grad-accent" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#34d399" />
-      <stop offset="100%" stop-color="#38bdf8" />
-    </linearGradient>
-    <filter id="marksync-shadow" x="-10%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#059669" flood-opacity="0.25" />
-    </filter>
-  </defs>
-  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#marksync-grad-primary)" filter="url(#marksync-shadow)" />
-  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" stroke="#34d399" stroke-width="1.5" stroke-opacity="0.3" fill="none" />
-  <path d="M12 14C12 12.8954 12.8954 12 14 12H30L36 18V34C36 35.1046 35.1046 36 34 36H14C12.8954 36 12 35.1046 12 34V14Z" fill="#064e3b" fill-opacity="0.45" />
-  <path d="M15 32V20L20.5 25.5L24 22L27.5 25.5L33 20V32" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="24" cy="14" r="2.75" fill="url(#marksync-grad-accent)" stroke="#ffffff" stroke-width="1.5" />
-  <path d="M21 34H27M27 34L25 32M27 34L25 36" stroke="url(#marksync-grad-accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <rect width="64" height="64" rx="14.08" fill="#10B981"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20.9 14.1V49.9" stroke-width="6.2"/>
+    <path d="M37.3 14.1V49.9" stroke-width="6.2"/>
+    <path d="M11.3 24.9H47.35" stroke-width="5.95"/>
+    <path d="M11.3 38.8H50.5" stroke-width="5.95"/>
+    <path d="M47.35 24.9A5.35 5.35 0 1 0 42.5 17.29" stroke-width="5.5"/>
+  </g>
 </svg>`;
 
 const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
@@ -149,8 +138,16 @@ const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" heigh
   <rect width="1200" height="630" fill="url(#bg)"/>
   <circle cx="1050" cy="110" r="220" fill="#10b981" fill-opacity="0.12"/>
   <circle cx="140" cy="560" r="180" fill="#38bdf8" fill-opacity="0.08"/>
-  <rect x="80" y="78" width="64" height="64" rx="16" fill="url(#brand)"/>
-  <path d="M104 92v36M94 100l10 8 10-8M94 120l10-8 10 8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g transform="translate(80, 78)">
+    <rect width="64" height="64" rx="14.08" fill="#10B981"/>
+    <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.9 14.1V49.9" stroke-width="6.2"/>
+      <path d="M37.3 14.1V49.9" stroke-width="6.2"/>
+      <path d="M11.3 24.9H47.35" stroke-width="5.95"/>
+      <path d="M11.3 38.8H50.5" stroke-width="5.95"/>
+      <path d="M47.35 24.9A5.35 5.35 0 1 0 42.5 17.29" stroke-width="5.5"/>
+    </g>
+  </g>
   <text x="164" y="124" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="40" font-weight="800" fill="#f8fafc">MarkSync</text>
   <text x="80" y="300" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="66" font-weight="800" fill="#f8fafc">Real-time Markdown</text>
   <text x="80" y="382" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="66" font-weight="800" fill="#34d399">collaboration.</text>
@@ -160,6 +157,7 @@ const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" heigh
 </svg>`;
 
 const OG_IMAGE_PNG = Uint8Array.from(atob(OG_IMAGE_PNG_BASE64), (ch) => ch.charCodeAt(0));
+const APPLE_TOUCH_ICON_PNG = Uint8Array.from(atob(APPLE_TOUCH_ICON_PNG_BASE64), (ch) => ch.charCodeAt(0));
 
 app.get('/og-image.png', (c) => {
   return c.body(OG_IMAGE_PNG, 200, {
@@ -192,6 +190,68 @@ app.get('/logo.svg', (c) => {
 app.get('/favicon.ico', (c) => {
   return c.body(LOGO_SVG, 200, {
     'Content-Type': 'image/svg+xml',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
+app.get('/apple-touch-icon.png', (c) => {
+  return c.body(APPLE_TOUCH_ICON_PNG, 200, {
+    'Content-Type': 'image/png',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
+app.get('/apple-touch-icon-precomposed.png', (c) => {
+  return c.body(APPLE_TOUCH_ICON_PNG, 200, {
+    'Content-Type': 'image/png',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
+// Search Engine Optimization & Crawling endpoints
+const ROBOTS_TXT = `User-agent: *
+Allow: /
+Allow: /terms
+Allow: /privacy
+Disallow: /app
+Disallow: /api/
+Disallow: /auth/
+
+Sitemap: https://marksync.my.id/sitemap.xml
+`;
+
+app.get('/robots.txt', (c) => {
+  return c.text(ROBOTS_TXT, 200, {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
+const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://marksync.my.id/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://marksync.my.id/terms</loc>
+    <lastmod>2026-11-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://marksync.my.id/privacy</loc>
+    <lastmod>2026-11-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>`;
+
+app.get('/sitemap.xml', (c) => {
+  return c.body(SITEMAP_XML, 200, {
+    'Content-Type': 'application/xml; charset=utf-8',
     'Cache-Control': 'public, max-age=86400',
   });
 });

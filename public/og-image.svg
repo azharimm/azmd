@@ -13,8 +13,16 @@
   <rect width="1200" height="630" fill="url(#bg)"/>
   <circle cx="1050" cy="110" r="220" fill="#10b981" fill-opacity="0.12"/>
   <circle cx="140" cy="560" r="180" fill="#38bdf8" fill-opacity="0.08"/>
-  <rect x="80" y="78" width="64" height="64" rx="16" fill="url(#brand)"/>
-  <path d="M104 92v36M94 100l10 8 10-8M94 120l10-8 10 8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g transform="translate(80, 78)">
+    <rect width="64" height="64" rx="14.08" fill="#10B981"/>
+    <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.9 14.1V49.9" stroke-width="6.2"/>
+      <path d="M37.3 14.1V49.9" stroke-width="6.2"/>
+      <path d="M11.3 24.9H47.35" stroke-width="5.95"/>
+      <path d="M11.3 38.8H50.5" stroke-width="5.95"/>
+      <path d="M47.35 24.9A5.35 5.35 0 1 0 42.5 17.29" stroke-width="5.5"/>
+    </g>
+  </g>
   <text x="164" y="124" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="40" font-weight="800" fill="#f8fafc">MarkSync</text>
   <text x="80" y="300" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="66" font-weight="800" fill="#f8fafc">Real-time Markdown</text>
   <text x="80" y="382" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="66" font-weight="800" fill="#34d399">collaboration.</text>
