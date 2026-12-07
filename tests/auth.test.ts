@@ -33,7 +33,7 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     const html = await res.text();
     expect(html).toContain('MarkSync');
     expect(html).toContain('Start Collaborating (Free)');
-    expect(html).toContain('Sub-15ms CRDT Multiplayer');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('Sub-15ms CRDT Multiplayer');
     expect(html).not.toContain('Interactive Demo');
     expect(html).not.toContain('Continue with Google');
   });

@@ -969,8 +969,9 @@ describe('MarkSync Phase 4 Part 1 — Sharing & Access Control Suite', () => {
     expect(html).toContain('CommentGutterMarker');
     expect(html).toContain('syncCommentDecorations');
     expect(html).toContain('applyCommentDecorations');
-    expect(html).toContain('id="editor-sync-badge"');
-    expect(html).toContain('id="editor-sync-text"');
+    expect(html).toContain('id="sync-pill"');
+    expect(html).toContain('id="sync-status-text"');
+    expect(html).not.toContain('id="editor-sync-badge"');
   });
 
   it('Phase 4 Part 2: Restricts guest commenting and displays login prompt', async () => {

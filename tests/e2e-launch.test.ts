@@ -254,15 +254,15 @@ describe('MarkSync Phase 5 Part 3 — Launch readiness (multi-account E2E, harde
     expect(html).toContain('<meta property="og:url" content="https://marksync.my.id/">');
     expect(html).toContain('content="https://marksync.my.id/og-image.png"');
     expect(html).toContain('"url":"https://marksync.my.id/"');
-    expect(html).not.toContain('workers.dev');
+    expect(html).not.toContain('marksync-id.azhari-marzan.workers.dev');
 
     // Social platforms reject SVG previews, so og:image must be a 1200x630 PNG.
     expect(html).toContain('<meta property="og:image:type" content="image/png">');
     expect(html).not.toContain('og-image.svg');
 
-    // No Tailwind Play CDN on the landing page; the stylesheet is served statically.
+    // No Tailwind Play CDN on the landing page; design system tokens/styles are bundled inline.
     expect(html).not.toContain('cdn.tailwindcss.com');
-    expect(html).toContain('href="/tailwind.css?v=');
+    expect(html).toContain('--brand-500:#10b981');
 
     const png = await app.request('/og-image.png', {}, env);
     expect(png.status).toBe(200);

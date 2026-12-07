@@ -1,5 +1,6 @@
 import type { UserSession } from "../utils/auth.js";
 import { TAILWIND_CSS_VERSION } from "../generated/tailwindCss.js";
+import { DESIGN_TOKENS_CSS, THEME_BOOT_SCRIPT } from "./designSystem.js";
 
 export function renderAppHtml(
   user: UserSession,
@@ -20,6 +21,7 @@ export function renderAppHtml(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MarkSync Workspace</title>
+  ${THEME_BOOT_SCRIPT}
   <link rel="icon" type="image/svg+xml" href="/marksync-logo.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="preload" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}" as="style">
@@ -66,18 +68,20 @@ export function renderAppHtml(
       box-sizing: border-box;
       box-shadow: 0 1px 3px rgba(0,0,0,0.4);
     }
+    .cm-editor .cm-ySelectionInfo,
     .cm-ySelectionInfo {
       position: absolute;
-      top: -1.4em;
+      top: -1.65em;
       left: -1px;
-      font-size: 10px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 600;
-      line-height: 1.2;
+      font-size: 10.5px !important;
+      font-family: var(--font-sans, 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif) !important;
+      font-weight: 700 !important;
+      letter-spacing: -0.01em;
+      line-height: 1.25 !important;
       user-select: none;
       color: #ffffff;
-      padding: 1px 5px;
-      border-radius: 4px;
+      padding: 2px 7px !important;
+      border-radius: 6px !important;
       z-index: 101;
       opacity: 0;
       pointer-events: none;
@@ -388,9 +392,34 @@ export function renderAppHtml(
     }
 
     /* Sidebar in Light Mode */
+    html[data-theme="light"] header a.text-slate-200,
+    body.theme-light header a.text-slate-200 {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #doc-sidebar,
     body.theme-light #doc-sidebar {
       background-color: #f8fafc;
       border-right-color: #e2e8f0;
+    }
+    html[data-theme="light"] #sidebar-docs-loading [class*="bg-slate-800"],
+    body.theme-light #sidebar-docs-loading [class*="bg-slate-800"] {
+      background-color: var(--skeleton-a, #f1f5f9) !important;
+    }
+    #sidebar-docs-loading > div {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--skeleton-a) !important;
+    }
+    #sidebar-docs-loading > div::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, var(--skeleton-b), transparent);
+      animation: app-shimmer 1.4s ease-in-out infinite;
+    }
+    @keyframes app-shimmer {
+      to { transform: translateX(100%); }
     }
     body.theme-light #doc-sidebar .border-b,
     body.theme-light #doc-sidebar .border-t {
@@ -1447,6 +1476,1000 @@ export function renderAppHtml(
       color: #065f46 !important;
       border-left-color: #10b981 !important;
     }
+
+    /* ── Fase 3 Redesign System Overlay (Tokens, Surfaces, Motion, Responsive) ── */
+${DESIGN_TOKENS_CSS}
+    html.theme-anim body, html.theme-anim body * {
+      transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, fill 200ms ease !important;
+    }
+    body {
+      background-color: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+    }
+    header.app-top {
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    html:not([data-theme="light"]) header.app-top {
+      background: color-mix(in srgb, var(--slate-900) 92%, var(--slate-800));
+    }
+    html[data-theme="light"] header.app-top {
+      background: rgba(255, 255, 255, 0.96);
+    }
+    .app-logo-mark {
+      border-radius: 8px;
+      box-shadow: 0 6px 16px -6px rgba(16, 185, 129, 0.45);
+      transition: transform var(--dur-3) var(--ease-spring);
+    }
+    a:hover .app-logo-mark {
+      transform: rotate(-6deg) scale(1.06);
+    }
+    /* Sliding segmented view control */
+    .view-seg {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .view-seg button {
+      position: relative;
+      z-index: 1;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      transition: color var(--dur-2);
+    }
+    .view-seg .seg-thumb {
+      position: absolute;
+      z-index: 0;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      width: 0;
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--border-2);
+      transition: transform var(--dur-3) var(--ease-spring), width var(--dur-3) var(--ease-spring);
+      pointer-events: none;
+    }
+    html[data-theme="light"] .view-seg .seg-thumb {
+      background: #ffffff;
+    }
+    .view-seg button.active-view-btn,
+    body.theme-light .view-seg button.active-view-btn {
+      background: transparent !important;
+      box-shadow: none !important;
+      color: var(--text) !important;
+    }
+    /* Mode button state tints */
+    #mode-switcher-btn {
+      height: 32px;
+      border-radius: var(--r-sm);
+      transition: all var(--dur-2) var(--ease-out);
+    }
+    #mode-switcher-btn[data-mode="suggesting"] {
+      border-color: rgba(245, 158, 11, 0.45) !important;
+      background: var(--amber-tint) !important;
+      color: var(--amber-text) !important;
+    }
+    #mode-switcher-btn[data-mode="viewing"] {
+      border-color: rgba(14, 165, 233, 0.45) !important;
+      background: var(--sky-tint) !important;
+      color: var(--sky-text) !important;
+    }
+    /* Primary Share CTA */
+    #share-btn {
+      position: relative;
+      overflow: hidden;
+      background: var(--brand) !important;
+      color: var(--brand-ink) !important;
+      border-color: transparent !important;
+      box-shadow: var(--shadow-brand), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform var(--dur-2) var(--ease-spring), background-color var(--dur-2), box-shadow var(--dur-2);
+    }
+    #share-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+      transform: translateX(-110%);
+      transition: transform 0.6s var(--ease-out);
+      pointer-events: none;
+    }
+    #share-btn:hover::after {
+      transform: translateX(110%);
+    }
+    #share-btn:hover {
+      background: var(--brand-hover) !important;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.55);
+    }
+    #share-btn:active {
+      transform: translateY(0) scale(0.97) !important;
+    }
+    html[data-theme="light"] #share-btn {
+      background: var(--brand-600) !important;
+      color: #ffffff !important;
+    }
+    html[data-theme="light"] #share-btn:hover {
+      background: var(--brand-500) !important;
+    }
+    #suggestions-toggle-btn[aria-pressed="true"] {
+      background: var(--brand-tint) !important;
+      border-color: var(--brand-line) !important;
+      color: var(--brand-text) !important;
+    }
+    #notif-btn:hover svg {
+      animation: app-bell-ring 0.6s ease;
+    }
+    @keyframes app-bell-ring {
+      20% { transform: rotate(14deg); }
+      40% { transform: rotate(-12deg); }
+      60% { transform: rotate(8deg); }
+      80% { transform: rotate(-4deg); }
+    }
+    /* Mobile sub-bar */
+    .app-subbar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex: none;
+      z-index: 35;
+    }
+    @media (max-width: 639px) {
+      .app-subbar { display: flex; }
+    }
+    /* Sidebar & doc items */
+    #doc-sidebar {
+      background: var(--surface);
+      border-right-color: var(--border);
+    }
+    #new-doc-btn {
+      background: var(--brand-tint);
+      color: var(--brand-text);
+      border-color: var(--brand-line);
+      border-radius: var(--r-md);
+      transition: background var(--dur-2), transform var(--dur-2) var(--ease-spring);
+    }
+    #new-doc-btn:hover {
+      background: var(--brand-tint-2);
+    }
+    #new-doc-btn svg {
+      transition: transform 0.35s var(--ease-spring);
+    }
+    #new-doc-btn:hover svg {
+      transform: rotate(90deg);
+    }
+    .doc-item-row {
+      position: relative;
+      border-radius: var(--r-sm);
+      transition: background var(--dur-2), color var(--dur-2), transform var(--dur-2) var(--ease-out);
+    }
+    .doc-item-row.is-active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--brand);
+    }
+    /* Interactive split handle */
+    .split-handle {
+      width: 5px;
+      margin: 0 -2px;
+      flex: none;
+      position: relative;
+      z-index: 15;
+      cursor: col-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--dur-2);
+    }
+    .split-handle::before {
+      content: "";
+      position: absolute;
+      inset: 0 2px;
+      background: var(--border);
+      transition: background var(--dur-2);
+    }
+    .split-handle i {
+      position: relative;
+      z-index: 1;
+      width: 4px;
+      height: 38px;
+      border-radius: 4px;
+      background: var(--border-2);
+      opacity: 0;
+      transition: opacity var(--dur-2), background var(--dur-2);
+    }
+    .split-handle:hover::before,
+    .split-handle.dragging::before {
+      background: var(--brand-line);
+    }
+    .split-handle:hover i,
+    .split-handle.dragging i {
+      opacity: 1;
+      background: var(--brand);
+    }
+    @media (max-width: 767px) {
+      .split-handle { display: none !important; }
+    }
+    /* Live dot indicator */
+    .live-dot {
+      position: relative;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand);
+      flex: none;
+      display: inline-block;
+    }
+    .live-dot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--brand);
+      animation: app-ping 1.8s var(--ease-out) infinite;
+    }
+    @keyframes app-ping {
+      0% { transform: scale(1); opacity: 0.75; }
+      80%, 100% { transform: scale(2.8); opacity: 0; }
+    }
+    /* Inspector drawer & cards polish + smooth slide/width transitions */
+    #suggestions-drawer {
+      background: var(--surface);
+      border-left-color: var(--border);
+    }
+    @media (max-width: 767px) {
+      #suggestions-drawer {
+        transform: translateX(100%);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out) !important;
+      }
+      #suggestions-drawer.insp-open {
+        transform: translateX(0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+    @media (min-width: 768px) {
+      #suggestions-drawer {
+        width: 0;
+        min-width: 0;
+        opacity: 0;
+        overflow: hidden;
+        border-left-width: 0;
+        pointer-events: none;
+        transition: width var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out), border-color var(--dur-2) !important;
+      }
+      #suggestions-drawer.insp-open {
+        width: 340px;
+        opacity: 1;
+        border-left-width: 1px;
+        pointer-events: auto;
+      }
+    }
+    #suggestions-drawer .inspector-card {
+      border-radius: 14px;
+      transition: border-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-out);
+    }
+    #suggestions-drawer .inspector-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    @keyframes app-th-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes app-enter-up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    #suggestions-drawer.insp-open .inspector-card {
+      animation: app-th-in 0.28s var(--ease-out) both;
+    }
+    #suggestions-drawer.insp-open .inspector-card:nth-child(1) { animation-delay: 30ms; }
+    #suggestions-drawer.insp-open .inspector-card:nth-child(2) { animation-delay: 75ms; }
+    #suggestions-drawer.insp-open .inspector-card:nth-child(3) { animation-delay: 120ms; }
+    #suggestions-drawer.insp-open .inspector-card:nth-child(4) { animation-delay: 165ms; }
+    #suggestions-drawer.insp-open .inspector-card:nth-child(5) { animation-delay: 210ms; }
+    .app-tab-enter {
+      animation: app-th-in 0.26s var(--ease-out) both;
+    }
+
+    /* Animated pop menus, backdrops, modals & toast */
+    .app-pop-menu {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+      transform-origin: top right;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-spring), visibility var(--dur-2);
+    }
+    #mode-dropdown.app-pop-menu {
+      transform-origin: top left;
+    }
+    .app-pop-menu.is-open {
+      opacity: 1;
+      transform: none;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .app-backdrop {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s var(--ease-out), visibility 0.22s;
+    }
+    .app-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .app-modal {
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s var(--ease-out), visibility 0.22s;
+    }
+    .app-modal.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .app-modal > div {
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(12px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.28s var(--ease-spring), opacity 0.2s var(--ease-out);
+    }
+    .app-modal.is-open > div {
+      transform: none;
+      opacity: 1;
+    }
+    .app-toast {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.96);
+      transition: opacity 0.22s var(--ease-out), transform 0.28s var(--ease-spring), visibility 0.22s;
+    }
+    .app-toast.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+    }
+    .app-toast-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--brand);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+    .app-toast.is-open .app-toast-bar {
+      animation: app-toast-bar 3s linear forwards;
+    }
+    @keyframes app-toast-bar {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+    #share-copy-link-btn.is-copied {
+      border-color: var(--brand-line) !important;
+      background: var(--brand-tint) !important;
+      color: var(--brand-text) !important;
+    }
+
+    /* ── 1:1 Redesign Visual Parity Rules (dash-1440, inspector-1440, share-1440, dash-390) ── */
+    header.app-top {
+      padding: 0 12px !important;
+      gap: 10px !important;
+    }
+    .app-vsep {
+      width: 1px;
+      height: 22px;
+      background: var(--border-2);
+      margin: 0 2px;
+      flex: none;
+    }
+    .app-icon-box {
+      width: 34px !important;
+      height: 34px !important;
+      padding: 0 !important;
+      display: inline-grid;
+      place-items: center !important;
+      border-radius: var(--r-sm) !important;
+      border: 1px solid var(--border-2) !important;
+      background: var(--surface) !important;
+      color: var(--text-2) !important;
+      transition: transform var(--dur-2) var(--ease-spring), background-color var(--dur-2), color var(--dur-2), border-color var(--dur-2);
+    }
+    .app-icon-box:hover {
+      background: var(--surface-2) !important;
+      color: var(--text) !important;
+      transform: translateY(-1px);
+    }
+    .app-icon-box:active {
+      transform: scale(0.94) !important;
+    }
+    @media (max-width: 639px) {
+      #theme-toggle-btn { display: none !important; }
+    }
+    @media (min-width: 640px) {
+      #m-theme-btn { display: none !important; }
+    }
+    .app-icon-box.plain {
+      border-color: transparent !important;
+      background: transparent !important;
+    }
+    .app-icon-box.plain:hover {
+      background: var(--surface-2) !important;
+    }
+    .app-theme-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .app-theme-btn svg {
+      position: absolute;
+      transition: transform 0.5s var(--ease-spring), opacity var(--dur-2);
+    }
+    .app-theme-btn .sun { color: var(--amber-400); }
+    .app-theme-btn .moon { color: var(--indigo-500); transform: translateY(22px) rotate(-90deg); opacity: 0; }
+    html[data-theme="light"] .app-theme-btn .sun { transform: translateY(-22px) rotate(90deg); opacity: 0; }
+    html[data-theme="light"] .app-theme-btn .moon { transform: none; opacity: 1; }
+
+    #suggestions-toggle-btn {
+      height: 32px !important;
+      padding: 0 12px !important;
+      border-radius: var(--r-sm) !important;
+      border: 1px solid var(--border-2) !important;
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+    }
+    #suggestions-toggle-btn:hover {
+      background: var(--surface-2) !important;
+    }
+    #share-btn {
+      height: 32px !important;
+      padding: 0 12px !important;
+      border-radius: var(--r-sm) !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+    }
+    @media (max-width: 639px) {
+      #view-seg, #mode-switcher-container, #suggestions-toggle-btn, #notif-btn { display: none !important; }
+      #share-btn { width: 34px !important; height: 34px !important; padding: 0 !important; justify-content: center; }
+    }
+    .app-subbar {
+      height: 46px;
+      padding: 0 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .app-subbar .sub-seg {
+      position: relative;
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .app-subbar .sub-seg button {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: background var(--dur-2), color var(--dur-2);
+    }
+    .app-subbar .sub-seg button.is-active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--border-2);
+    }
+    html[data-theme="light"] .app-subbar .sub-seg button.is-active {
+      background: #ffffff;
+    }
+
+    /* Live sync pill */
+    .sync-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--brand-tint);
+      color: var(--brand-text);
+      border: 1px solid var(--brand-line);
+      white-space: nowrap;
+    }
+    .sync-live-pill.is-busy {
+      background: var(--amber-tint);
+      color: var(--amber-text);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .sync-live-pill.is-off {
+      background: var(--rose-tint);
+      color: var(--rose-text);
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .sync-live-pill.is-idle {
+      background: var(--surface-2);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    /* Sidebar 1:1 styling & smooth collapse + sliding hover */
+    @media (min-width: 768px) {
+      #doc-sidebar {
+        width: 256px !important;
+        background: var(--surface) !important;
+        transition: margin-left var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out) !important;
+      }
+      #doc-sidebar.side-closed {
+        margin-left: -256px !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+    }
+    @media (max-width: 767px) {
+      #doc-sidebar {
+        transition: transform var(--dur-3) var(--ease-out) !important;
+      }
+    }
+    .doc-hover {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 34px;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
+      transition: transform var(--dur-2) var(--ease-out), height var(--dur-2) var(--ease-out), opacity var(--dur-1);
+    }
+    .doc-item-row {
+      z-index: 1;
+    }
+    .doc-item-row.doc-enter {
+      animation: app-enter-up 0.38s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 32ms);
+    }
+    .doc-item-row:active {
+      transform: scale(0.985);
+    }
+    #doc-sidebar .side-top { padding: 12px !important; border-bottom: 0 !important; }
+    #new-doc-btn {
+      height: 40px !important;
+      border-radius: var(--r-md) !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+    }
+    .doc-item-row {
+      height: 34px !important;
+      padding: 0 10px !important;
+      border-radius: var(--r-sm) !important;
+      border: 0 !important;
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+      color: var(--text-2) !important;
+    }
+    .doc-item-row:hover {
+      background: transparent !important;
+      color: var(--text) !important;
+    }
+    .doc-item-row.is-active {
+      background: var(--brand-tint) !important;
+      color: var(--brand-text) !important;
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.18) !important;
+    }
+    html[data-theme="light"] .doc-item-row.is-active {
+      background: var(--brand-50) !important;
+      color: var(--brand-700) !important;
+    }
+
+    /* Editor & Preview 1:1 surfaces, typography & smooth view transitions */
+    main.app-main {
+      background: var(--bg-app) !important;
+    }
+    html[data-theme="light"] main.app-main {
+      background: #ffffff !important;
+    }
+    #pane-editor, #pane-preview {
+      background: var(--bg-app) !important;
+      border-color: var(--border) !important;
+      min-width: 0;
+      flex: 1 1 50%;
+      transition: flex-basis 0.36s var(--ease-out), max-width 0.36s var(--ease-out), opacity 0.22s var(--ease-out), border-color 0.22s var(--ease-out);
+    }
+    main.app-main.is-resizing #pane-editor,
+    main.app-main.is-resizing #pane-preview {
+      transition: none !important;
+    }
+    main.app-main[data-view="raw"] #pane-editor {
+      flex: 1 1 100% !important;
+      max-width: 100% !important;
+      opacity: 1 !important;
+      border-right-color: transparent !important;
+    }
+    main.app-main[data-view="raw"] #pane-preview {
+      flex: 0 0 0% !important;
+      max-width: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      overflow: hidden !important;
+    }
+    main.app-main[data-view="preview"] #pane-preview {
+      flex: 1 1 100% !important;
+      max-width: 100% !important;
+      opacity: 1 !important;
+    }
+    main.app-main[data-view="preview"] #pane-editor {
+      flex: 0 0 0% !important;
+      max-width: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      overflow: hidden !important;
+      border-right-width: 0 !important;
+    }
+    .split-handle.is-collapsed {
+      width: 0 !important;
+      margin: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    html[data-theme="light"] #pane-editor,
+    html[data-theme="light"] #pane-preview {
+      background: #ffffff !important;
+    }
+    #pane-editor > div:first-child,
+    #pane-preview > div:first-child {
+      height: 38px !important;
+      padding: 0 14px !important;
+      background: transparent !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    #editor-toolbar {
+      height: 38px !important;
+      padding: 0 8px !important;
+      background: transparent !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    #editor-toolbar button {
+      width: 30px;
+      height: 28px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 7px;
+      color: var(--muted);
+    }
+    #editor-toolbar button:hover {
+      background: var(--surface-2) !important;
+      color: var(--text) !important;
+    }
+    #cm-editor {
+      background: var(--bg-app) !important;
+    }
+    html[data-theme="light"] #cm-editor {
+      background: #ffffff !important;
+    }
+    .md-preview {
+      font-size: 14px !important;
+      line-height: 1.75 !important;
+      color: var(--text-2) !important;
+    }
+    .md-preview h1,
+    body.theme-light .md-preview h1 {
+      font-size: 30px !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.02em !important;
+      line-height: 1.25 !important;
+      margin: 0 0 18px !important;
+      padding-bottom: 0 !important;
+      border-bottom: 0 !important;
+      background: var(--h-grad) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      color: transparent !important;
+      width: fit-content;
+    }
+    .md-preview h2,
+    body.theme-light .md-preview h2 {
+      font-size: 21px !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.02em !important;
+      line-height: 1.25 !important;
+      margin: 28px 0 10px !important;
+      padding-left: 12px !important;
+      border-left: 3px solid var(--sky-500) !important;
+      background: var(--h-grad) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      color: transparent !important;
+      width: fit-content;
+    }
+    .md-preview h3,
+    body.theme-light .md-preview h3 {
+      font-size: 16px !important;
+      font-weight: 700 !important;
+      margin: 20px 0 8px !important;
+      background: var(--h-grad) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      color: transparent !important;
+      width: fit-content;
+    }
+    .md-preview code {
+      font-family: var(--font-mono) !important;
+      font-size: 0.84em !important;
+      padding: 2px 7px !important;
+      border-radius: 6px !important;
+      background: var(--sky-tint) !important;
+      color: var(--sky-text) !important;
+      border: 1px solid rgba(14, 165, 233, 0.25) !important;
+    }
+    .md-preview pre {
+      border-radius: 12px !important;
+      background: var(--slate-950) !important;
+      border: 1px solid var(--border-2) !important;
+    }
+    html[data-theme="light"] .md-preview pre {
+      background: var(--slate-900) !important;
+    }
+    .md-preview pre code {
+      background: transparent !important;
+      border: 0 !important;
+      color: var(--slate-200) !important;
+      padding: 0 !important;
+    }
+    .md-preview table {
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 10px !important;
+      overflow: hidden !important;
+    }
+    .md-preview th {
+      background: var(--surface-2) !important;
+      color: var(--text) !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    .md-preview td {
+      border-top: 1px solid var(--border) !important;
+    }
+    .md-preview input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      border: 1.5px solid var(--border-2);
+      background: var(--bg);
+      display: inline-grid;
+      place-items: center;
+      vertical-align: -3px;
+      margin-right: 6px;
+      position: relative;
+    }
+    .md-preview input[type="checkbox"]:checked {
+      background: var(--brand);
+      border-color: var(--brand);
+    }
+    .md-preview input[type="checkbox"]:checked::after {
+      content: "";
+      width: 8px;
+      height: 4px;
+      border: 2px solid var(--brand-ink);
+      border-top: 0;
+      border-right: 0;
+      transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    /* Inspector 1:1 segmented tabs & pill chips */
+    #suggestions-drawer > div:first-child {
+      height: 46px !important;
+      padding: 0 10px 0 16px !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    .inspector-tabs-bar {
+      padding: 12px 12px 4px !important;
+      border-bottom: 0 !important;
+      background: transparent !important;
+    }
+    .inspector-tabs-inner {
+      display: flex;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      width: 100%;
+    }
+    .inspector-tabs-inner button {
+      height: 30px !important;
+      border-radius: 6px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+    }
+    #suggestions-drawer .inspector-tab-active,
+    body.theme-light #suggestions-drawer .inspector-tab-active {
+      background: var(--brand-tint) !important;
+      color: var(--brand-text) !important;
+      border-color: var(--brand-line) !important;
+      box-shadow: inset 0 0 0 1px var(--brand-line) !important;
+    }
+    #suggestions-drawer .inspector-tab-inactive {
+      color: var(--muted) !important;
+      border-color: transparent !important;
+    }
+    #suggestions-drawer .inspector-tab-inactive:hover {
+      color: var(--text) !important;
+    }
+    .inspector-chips-bar {
+      padding: 8px 12px 6px !important;
+      border-bottom: 0 !important;
+      background: transparent !important;
+      display: flex;
+      gap: 6px;
+    }
+    .inspector-chips-bar button {
+      height: 24px !important;
+      padding: 0 10px !important;
+      border-radius: 999px !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      border: 1px solid var(--border) !important;
+      background: transparent !important;
+      color: var(--muted) !important;
+    }
+    .inspector-chips-bar button:hover {
+      color: var(--text) !important;
+      border-color: var(--border-2) !important;
+    }
+    #suggestions-drawer .inspector-filter-active,
+    body.theme-light #suggestions-drawer .inspector-filter-active {
+      background: var(--brand-tint) !important;
+      border-color: var(--brand-line) !important;
+      color: var(--brand-text) !important;
+    }
+    #suggestions-drawer .inspector-card {
+      background: var(--bg-app) !important;
+      border-color: var(--border) !important;
+      border-radius: 14px !important;
+    }
+    html[data-theme="light"] #suggestions-drawer .inspector-card {
+      background: var(--slate-50) !important;
+    }
+
+    /* Share modal 1:1 styling */
+    #share-modal > div {
+      width: min(480px, 100%) !important;
+      max-width: 480px !important;
+      padding: 0 !important;
+      background: var(--surface) !important;
+      border: 1px solid var(--border-2) !important;
+      overflow: hidden;
+    }
+    .share-m-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 20px 14px;
+    }
+    .share-m-tile {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--r-md);
+      display: grid;
+      place-items: center;
+      background: var(--brand-tint);
+      color: var(--brand-text);
+      border: 1px solid var(--brand-line);
+      flex: none;
+    }
+    .share-m-body {
+      padding: 4px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .share-m-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+    #share-public-section {
+      border: 1px solid var(--border) !important;
+      border-radius: 14px !important;
+      padding: 12px !important;
+      background: var(--bg-app) !important;
+    }
+    html[data-theme="light"] #share-public-section {
+      background: var(--slate-50) !important;
+    }
+    .share-pub-ic {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--sky-tint);
+      color: var(--sky-text);
+      flex: none;
+    }
+    #share-doc-link, #share-invite-email, #share-invite-role {
+      height: 32px !important;
+      border-radius: var(--r-sm) !important;
+      border: 1px solid var(--border-2) !important;
+      background: var(--bg) !important;
+      color: var(--text) !important;
+    }
+    html[data-theme="light"] #share-doc-link,
+    html[data-theme="light"] #share-invite-email,
+    html[data-theme="light"] #share-invite-role {
+      background: #ffffff !important;
+      color: var(--slate-900) !important;
+    }
+    #share-invite-email:focus {
+      border-color: var(--brand) !important;
+      box-shadow: var(--ring) !important;
+    }
+    #share-copy-link-btn, #share-invite-btn {
+      height: 32px !important;
+      border-radius: var(--r-sm) !important;
+      padding: 0 12px !important;
+      font-weight: 700 !important;
+    }
+    #share-invite-btn {
+      background: var(--brand) !important;
+      color: var(--brand-ink) !important;
+    }
+    html[data-theme="light"] #share-invite-btn {
+      background: var(--brand-600) !important;
+      color: #ffffff !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden">
@@ -1459,18 +2482,19 @@ export function renderAppHtml(
   </div>
 
   <!-- TOP NAV -->
-  <header class="h-14 border-b border-slate-800 bg-slate-900/90 px-2 sm:px-4 flex items-center justify-between gap-1 sm:gap-2 shrink-0 z-40 select-none">
+  <header class="app-top h-14 border-b border-slate-800 bg-slate-900/90 px-2 sm:px-4 flex items-center justify-between gap-1 sm:gap-2 shrink-0 z-40 select-none">
     <div class="flex items-center gap-1 sm:gap-2 min-w-0">
-      <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
+      <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="app-icon-box plain p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
         <i data-lucide="panel-left" class="size-4"></i>
       </button>
-      <a href="/" class="flex items-center gap-1.5 sm:gap-2 text-slate-200 hover:text-white group shrink-0">
-        <img src="/marksync-logo.svg" class="size-7 shrink-0" alt="MarkSync" />
-        <span class="font-extrabold text-sm tracking-tight hidden md:inline">MarkSync</span>
+      <a href="/" class="flex items-center gap-2 text-slate-200 hover:text-white group shrink-0">
+        <img src="/marksync-logo.svg" class="app-logo-mark size-7 shrink-0" alt="MarkSync" />
+        <span class="font-extrabold text-[15px] tracking-tight hidden md:inline">MarkSync</span>
       </a>
-      <div class="h-4 w-px bg-slate-800 hidden sm:block shrink-0"></div>
-      <!-- View layout toggle -->
-      <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[10px] sm:text-[11px] font-semibold shrink-0">
+      <div class="app-vsep hidden sm:block shrink-0"></div>
+      <!-- View layout toggle (sliding segmented control) -->
+      <div id="view-seg" class="view-seg flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[10px] sm:text-[11px] font-semibold shrink-0">
+        <span class="seg-thumb" id="view-seg-thumb" aria-hidden="true"></span>
         <button id="view-raw"     onclick="setLayout('raw')"     class="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-slate-400 hover:text-white transition-colors">Raw</button>
         <button id="view-split"   onclick="setLayout('split')"   class="hidden sm:inline-block px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn">Split</button>
         <button id="view-preview" onclick="setLayout('preview')" class="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-slate-400 hover:text-white transition-colors">Preview</button>
@@ -1478,7 +2502,7 @@ export function renderAppHtml(
       <!-- Mode Switcher (Editing, Suggesting, Viewing) -->
       <div id="mode-switcher-container" class="hidden relative shrink-0">
         <button id="mode-switcher-btn" onclick="toggleModeDropdown(event)"
-          class="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1 rounded-lg border border-slate-800 bg-slate-950 text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition-all"
+          class="flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-950 text-[12px] font-bold text-slate-300 hover:text-white hover:border-slate-700 transition-all"
           title="Switch Editor Mode">
           <span id="mode-icon-wrapper" class="flex items-center text-brand-400">
             <i data-lucide="edit-3" class="size-3.5" id="mode-icon"></i>
@@ -1486,7 +2510,7 @@ export function renderAppHtml(
           <span id="mode-label" class="hidden xs:inline">Editing</span>
           <i data-lucide="chevron-down" class="size-3 text-slate-500"></i>
         </button>
-        <div id="mode-dropdown" class="hidden absolute left-0 top-full mt-1.5 w-48 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-1.5 z-50 text-xs space-y-1">
+        <div id="mode-dropdown" class="app-pop-menu absolute left-0 top-full mt-1.5 w-48 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-1.5 z-50 text-xs space-y-1">
           <button type="button" onclick="setEditorMode('editing')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors text-left" id="mode-opt-editing">
             <div class="flex items-center gap-2">
               <i data-lucide="edit-3" class="size-3.5 text-brand-400"></i>
@@ -1519,49 +2543,47 @@ export function renderAppHtml(
           </button>
         </div>
       </div>
-      <div class="h-4 w-px bg-slate-800 hidden md:block shrink-0"></div>
+      <div class="app-vsep hidden md:block shrink-0"></div>
       <!-- Active doc title -->
       <div class="flex items-center gap-1 sm:gap-1.5 min-w-0 overflow-hidden">
-        <div id="header-title-display" class="group flex items-center gap-1 sm:gap-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-800/80 px-1 sm:px-2 py-1 rounded-md cursor-pointer max-w-[80px] xs:max-w-[120px] sm:max-w-[200px] md:max-w-[240px] truncate transition-colors" onclick="startInlineRename()">
-          <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
+        <div id="header-title-display" class="group flex items-center gap-1.5 font-sans text-[13.5px] font-bold text-slate-200 hover:bg-slate-800/80 px-1.5 sm:px-2 py-1 rounded-md cursor-pointer max-w-[90px] xs:max-w-[130px] sm:max-w-[200px] md:max-w-[240px] truncate transition-colors" onclick="startInlineRename()">
+          <i data-lucide="file-text" class="size-3.5 text-slate-400 shrink-0"></i>
           <span id="header-doc-title" class="truncate">—</span>
-          <i data-lucide="pencil" class="size-3 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0"></i>
+          <i data-lucide="pencil" class="size-3 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-0.5 shrink-0"></i>
         </div>
         <div id="header-title-edit" class="hidden flex items-center gap-1.5">
           <i data-lucide="file-text" class="size-3.5 text-brand-400 shrink-0"></i>
           <input id="header-doc-input" type="text"
-            class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-mono font-semibold outline-none w-20 xs:w-32 sm:w-44 md:w-60 transition-all shadow-inner"
+            class="bg-slate-950 border border-brand-500/60 focus:border-brand-400 focus:ring-1 focus:ring-brand-500/50 rounded-md px-2 py-0.5 text-xs text-white font-sans font-bold outline-none w-24 xs:w-32 sm:w-44 md:w-60 transition-all shadow-inner"
             placeholder="Document title..." />
         </div>
         <span id="header-role-badge" class="hidden text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0"></span>
-        <div class="hidden sm:flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
-          <span id="sync-icon-wrapper" class="flex items-center">
-            <i data-lucide="cloud-check" class="size-3.5 text-emerald-400" id="sync-icon"></i>
-          </span>
-          <span id="sync-status-text">—</span>
-        </div>
+        <span id="sync-pill" class="hidden sm:inline-flex sync-live-pill shrink-0">
+          <span id="sync-icon-wrapper" class="inline-flex items-center"><span class="live-dot"></span></span>
+          <span id="sync-status-text">Live</span>
+        </span>
       </div>
     </div>
-    <div class="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- Live Collaborators Presence -->
       <div id="collab-presence" class="hidden md:flex items-center -space-x-1.5 px-1" title="Active collaborators"></div>
       <!-- Inspector Toggle Button (Comments + Suggestions) -->
       <button id="suggestions-toggle-btn" onclick="toggleInspector()"
         class="relative px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0"
         title="Open Inspector (comments & suggestions)">
-        <i data-lucide="panel-right" class="size-3.5 text-brand-400"></i>
+        <i data-lucide="scroll-text" class="size-3.5 text-slate-400"></i>
         <span class="hidden sm:inline">Inspector</span>
-        <span id="comments-count-badge" class="hidden min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-bold flex items-center justify-center leading-none">0</span>
-        <span id="suggestions-count-badge" class="hidden min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-bold flex items-center justify-center leading-none">0</span>
+        <span id="comments-count-badge" class="hidden min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold flex items-center justify-center leading-none">0</span>
+        <span id="suggestions-count-badge" class="hidden min-w-[16px] h-[16px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold flex items-center justify-center leading-none">0</span>
       </button>
       <!-- Access request notifications (owner inbox) -->
       ${isGuest ? '' : `
       <div class="relative shrink-0">
-        <button id="notif-btn" onclick="toggleNotifMenu(event)" class="relative p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Access requests">
-          <i data-lucide="bell" class="size-3.5"></i>
+        <button id="notif-btn" onclick="toggleNotifMenu(event)" class="app-icon-box relative p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Access requests">
+          <i data-lucide="bell" class="size-4"></i>
           <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold items-center justify-center leading-none">0</span>
         </button>
-        <div id="notif-menu" class="hidden absolute right-0 top-full mt-2 w-80 max-w-[90vw] rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-2 z-50 text-xs space-y-1.5">
+        <div id="notif-menu" class="app-pop-menu absolute right-0 top-full mt-2 w-80 max-w-[90vw] rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-2 z-50 text-xs space-y-1.5">
           <div class="flex items-center justify-between px-1.5 py-1">
             <p class="font-bold text-slate-100">Access Requests</p>
             <span id="notif-count-label" class="text-[10px] text-slate-400">0 pending</span>
@@ -1571,16 +2593,16 @@ export function renderAppHtml(
       </div>
       `}
       <!-- Share Modal Button -->
-      <button id="share-btn" onclick="handleShareClick()" class="px-2 sm:px-2.5 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 hover:text-brand-300 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0" title="Share document">
+      <button id="share-btn" onclick="handleShareClick()" class="px-2 sm:px-3 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 hover:text-brand-300 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0" title="Share document">
         <i data-lucide="share-2" class="size-3.5"></i>
         <span class="hidden sm:inline">Share</span>
       </button>
       <!-- Export Dropdown -->
       <div class="relative shrink-0 hidden sm:block">
-        <button id="export-btn" onclick="toggleExportMenu(event)" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Export document">
-          <i data-lucide="download" class="size-3.5"></i>
+        <button id="export-btn" onclick="toggleExportMenu(event)" class="app-icon-box p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0" title="Export document">
+          <i data-lucide="download" class="size-4"></i>
         </button>
-        <div id="export-menu" class="hidden absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-1.5 z-50 text-xs">
+        <div id="export-menu" class="app-pop-menu absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-1.5 z-50 text-xs">
           <button onclick="exportCurrentDocument('md')" class="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800 text-slate-200 transition-colors">
             <i data-lucide="file-text" class="size-3.5 text-sky-400"></i>
             <span>Markdown (.md)</span>
@@ -1600,23 +2622,25 @@ export function renderAppHtml(
           </button>
         </div>
       </div>
-      <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0 hidden sm:inline-flex" title="Toggle theme">
-        <i data-lucide="sun" class="size-3.5 text-amber-400" id="theme-toggle-icon"></i>
+      <button id="theme-toggle-btn" onclick="toggleTheme()" class="app-icon-box app-theme-btn p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0 hidden sm:inline-flex" title="Toggle theme" aria-label="Switch theme">
+        <svg class="size-4 sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="size-4 moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button id="m-theme-btn" onclick="toggleTheme()" class="app-icon-box app-theme-btn p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0 sm:hidden" title="Toggle theme" aria-label="Switch theme">
+        <svg class="size-4 sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="size-4 moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       </button>
       ${isGuest ? `
-      <button onclick="toggleTheme()" class="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all shrink-0 sm:hidden" title="Toggle theme">
-        <i data-lucide="sun" class="size-3.5 text-amber-400"></i>
-      </button>
       <a href="/auth/google" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs transition-colors shrink-0" title="Sign in with Google">
         <svg class="size-3.5" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
         <span class="hidden xs:inline">Sign in</span>
       </a>
       ` : `
       <div class="relative shrink-0">
-        <button id="user-menu-btn" onclick="toggleGoogleMenu(event)" class="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-slate-700 transition-all">
+        <button id="user-menu-btn" onclick="toggleGoogleMenu(event)" class="flex items-center gap-1.5 p-0.5 rounded-full hover:ring-2 hover:ring-emerald-500/40 transition-all">
           ${avatarHtml}
         </button>
-        <div id="google-menu" class="hidden absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-3 z-50 text-xs space-y-2">
+        <div id="google-menu" class="app-pop-menu absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-3 z-50 text-xs space-y-2">
           <div class="pb-2 border-b border-slate-800">
             <p class="font-bold text-slate-100 truncate">${user.name}</p>
             <p class="text-[11px] text-slate-400 truncate">${user.email}</p>
@@ -1661,14 +2685,30 @@ export function renderAppHtml(
     </div>
   </header>
 
+  <!-- MOBILE SUB-BAR (<=639px) -->
+  <div id="mobile-subbar" class="app-subbar">
+    <div class="sub-seg" role="tablist" aria-label="View">
+      <button id="m-view-raw" type="button" onclick="setLayout('raw')" class="is-active">Raw</button>
+      <button id="m-view-preview" type="button" onclick="setLayout('preview')">Preview</button>
+    </div>
+    <button id="m-mode-btn" type="button" onclick="toggleModeDropdown(event)" class="h-8 px-2.5 rounded-lg border border-slate-700 bg-slate-900/60 text-xs font-bold flex items-center gap-1.5 text-slate-200">
+      <i data-lucide="edit-3" class="size-3.5 text-emerald-400"></i>
+      <span id="m-mode-label">Editing</span>
+    </button>
+    <span class="flex-1"></span>
+    <button id="m-insp-btn" type="button" onclick="toggleInspector()" class="app-icon-box" title="Inspector">
+      <i data-lucide="scroll-text" class="size-4"></i>
+    </button>
+  </div>
+
   <!-- WORKSPACE -->
   <div class="flex-1 flex overflow-hidden relative">
 
     <!-- Mobile Sidebar Backdrop Overlay -->
-    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs md:hidden transition-opacity"></div>
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="app-backdrop fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs md:hidden"></div>
 
     <!-- LEFT SIDEBAR (Desktop static, Mobile Off-canvas Drawer) -->
-    <aside id="doc-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full md:translate-x-0 md:static md:w-64 border-r border-slate-800 bg-slate-900 md:bg-slate-900/60 flex flex-col shrink-0 text-xs select-none transition-transform duration-200 shadow-2xl md:shadow-none" ${isGuest ? 'style="display: none;"' : ''}>
+    <aside id="doc-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full md:translate-x-0 md:static md:w-64 border-r border-slate-800 bg-slate-900 md:bg-slate-900/60 flex flex-col shrink-0 text-xs select-none transition-transform duration-200 shadow-2xl md:shadow-none${isGuest ? ' side-closed' : ''}">
       ${isGuest ? `
       <div class="p-3 border-b border-slate-800 flex items-center justify-between">
         <span class="font-bold text-slate-200 text-xs">MarkSync</span>
@@ -1688,9 +2728,9 @@ export function renderAppHtml(
         </a>
       </div>
       ` : `
-      <div class="p-3 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="side-top p-3 flex items-center justify-between gap-2">
         <button id="new-doc-btn" onclick="createNewDoc()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2 transition-all border border-slate-700/60">
-          <i data-lucide="plus" class="size-4 text-brand-400"></i>
+          <i data-lucide="plus" class="size-4"></i>
           <span>New Document (.md)</span>
         </button>
         <button onclick="toggleSidebar(false)" class="p-2 rounded-lg text-slate-400 hover:text-white md:hidden" title="Close sidebar">
@@ -1704,7 +2744,7 @@ export function renderAppHtml(
           <div class="h-8 rounded-lg bg-slate-800/80 animate-pulse"></div>
           <div class="h-8 rounded-lg bg-slate-800/80 animate-pulse"></div>
         </div>
-        <div id="sidebar-docs-list" class="hidden space-y-1"></div>
+        <div id="sidebar-docs-list" class="hidden relative space-y-1"></div>
         <div id="sidebar-docs-empty" class="hidden p-4 text-center space-y-3 my-6">
           <div class="size-10 rounded-xl bg-slate-800 flex items-center justify-center mx-auto">
             <i data-lucide="file-plus" class="size-5 text-slate-400"></i>
@@ -1736,7 +2776,7 @@ export function renderAppHtml(
     </aside>
 
     <!-- EDITOR + PREVIEW -->
-    <main class="relative flex-1 flex overflow-hidden bg-slate-950">
+    <main class="app-main relative flex-1 flex overflow-hidden bg-slate-950" data-view="split">
 
       <!-- NO ACCESS STATE (private document, not a collaborator) -->
       <div id="no-access-state" class="hidden absolute inset-0 z-20 bg-slate-950 items-center justify-center p-4 sm:p-6 overflow-y-auto custom-scrollbar">
@@ -1880,11 +2920,6 @@ export function renderAppHtml(
             <span class="font-mono text-[11px] uppercase tracking-wider">Markdown Source</span>
             <span class="size-1 rounded-full bg-slate-700"></span>
             <span class="text-[11px] text-slate-500">UTF-8</span>
-            <span class="size-1 rounded-full bg-slate-700"></span>
-            <span id="editor-sync-badge" class="text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-semibold flex items-center gap-1">
-              <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="editor-sync-text">Live</span>
-            </span>
           </div>
           <span id="char-count" class="font-mono text-[11px]">0 words</span>
         </div>
@@ -1941,12 +2976,11 @@ export function renderAppHtml(
       </div>
 
       <!-- Pane B: Rendered Preview -->
+      <div id="split-handle" class="split-handle" title="Drag to resize panes (double-click to reset)" aria-hidden="true"><i></i></div>
       <div id="pane-preview" class="flex-1 flex flex-col bg-slate-900/30 overflow-hidden">
         <div class="h-9 px-3 border-b border-slate-800/70 bg-slate-900/40 flex items-center justify-between text-xs text-slate-400 select-none shrink-0">
           <div class="flex items-center gap-2">
-            <span class="font-mono text-[11px] uppercase tracking-wider">Rendered Preview</span>
-            <span class="size-1 rounded-full bg-slate-700"></span>
-            <span class="text-[10px] text-brand-400 bg-brand-500/10 px-1.5 rounded border border-brand-500/20 font-semibold">Live</span>
+            <span class="font-mono text-[11px] uppercase tracking-wider font-bold">Rendered Preview</span>
           </div>
         </div>
         <div class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 md:p-10 w-full">
@@ -1955,8 +2989,8 @@ export function renderAppHtml(
       </div>
 
       <!-- RIGHT SIDEBAR: Inspector (Comments + Suggestions) -->
-      <div id="inspector-backdrop" onclick="toggleInspector(false)" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs md:hidden transition-opacity"></div>
-      <aside id="suggestions-drawer" class="hidden fixed inset-y-0 right-0 z-50 w-[24rem] max-w-[90vw] border-l border-slate-800 bg-slate-900/95 flex flex-col shrink-0 text-xs select-none transition-all duration-200 shadow-2xl md:static md:z-30">
+      <div id="inspector-backdrop" onclick="toggleInspector(false)" class="app-backdrop fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs md:hidden"></div>
+      <aside id="suggestions-drawer" class="fixed inset-y-0 right-0 z-50 w-[24rem] max-w-[90vw] border-l border-slate-800 bg-slate-900/95 flex flex-col shrink-0 text-xs select-none transition-all duration-200 shadow-2xl md:static md:z-30">
         <div class="h-12 px-3 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i data-lucide="panel-right" class="size-4 text-brand-400"></i>
@@ -1968,26 +3002,28 @@ export function renderAppHtml(
         </div>
 
         <!-- Primary Tabs: Comments / Suggestions / History -->
-        <div class="px-2 py-1.5 border-b border-slate-800 flex items-center gap-1 bg-slate-950/40 shrink-0">
+        <div class="inspector-tabs-bar px-2 py-1.5 border-b border-slate-800 flex items-center gap-1 bg-slate-950/40 shrink-0">
+          <div class="inspector-tabs-inner">
           <button id="inspector-tab-btn-comments" onclick="setInspectorTab('comments')" class="inspector-tab-active tab-amber flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all">
             <i data-lucide="message-square" class="size-3.5 shrink-0"></i>
             <span class="truncate">Comments</span>
-            <span id="inspector-comments-count" class="px-1 py-0.2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-semibold">0</span>
+            <span id="inspector-comments-count" class="px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold">0</span>
           </button>
           <button id="inspector-tab-btn-suggestions" onclick="setInspectorTab('suggestions')" class="inspector-tab-inactive flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all">
-            <i data-lucide="git-pull-request" class="size-3.5 shrink-0"></i>
+            <i data-lucide="git-compare" class="size-3.5 shrink-0"></i>
             <span class="truncate">Suggestions</span>
-            <span id="drawer-suggestions-count" class="px-1 py-0.2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[9px] font-semibold">0</span>
+            <span id="drawer-suggestions-count" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">0</span>
           </button>
           <button id="inspector-tab-btn-history" onclick="setInspectorTab('history')" class="inspector-tab-inactive flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all">
             <i data-lucide="history" class="size-3.5 shrink-0"></i>
             <span class="truncate">History</span>
           </button>
+          </div>
         </div>
 
         <!-- Pane: Comments -->
         <div id="inspector-tab-comments" class="flex-1 flex flex-col min-h-0">
-          <div class="px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/20 shrink-0">
+          <div class="inspector-chips-bar px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/20 shrink-0">
             <button id="com-tab-open" onclick="setCommentsFilter('open')" class="inspector-filter-active px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">Open</button>
             <button id="com-tab-resolved" onclick="setCommentsFilter('resolved')" class="inspector-filter-inactive px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">Resolved</button>
             <button id="com-tab-all" onclick="setCommentsFilter('all')" class="inspector-filter-inactive px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">All</button>
@@ -1998,9 +3034,9 @@ export function renderAppHtml(
         </div>
 
         <!-- Pane: Suggestions -->
-        <div id="inspector-tab-suggestions" class="hidden flex-1 flex-col min-h-0">
-          <div class="px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/20 shrink-0">
-            <button id="sug-tab-pending" onclick="setSuggestionsFilter('pending')" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Pending</button>
+        <div id="inspector-tab-suggestions" class="hidden flex-1 flex flex-col min-h-0">
+          <div class="inspector-chips-bar px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/20 shrink-0">
+            <button id="sug-tab-pending" onclick="setSuggestionsFilter('pending')" class="inspector-filter-active px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Pending</button>
             <button id="sug-tab-all" onclick="setSuggestionsFilter('all')" class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200">All</button>
           </div>
           <div id="drawer-suggestions-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
@@ -2059,7 +3095,7 @@ export function renderAppHtml(
   </div>
 
   <!-- VERSION HISTORY PREVIEW MODAL -->
-  <div id="version-preview-modal" onclick="if(event.target===this) closeVersionPreview()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-xs">
+  <div id="version-preview-modal" onclick="if(event.target===this) closeVersionPreview()" class="app-modal fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-xs">
     <div class="version-modal-card bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <div class="min-w-0">
@@ -2091,10 +3127,11 @@ export function renderAppHtml(
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
-    <div class="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+  <div id="toast" class="app-toast fixed bottom-5 right-5 z-50">
+    <div class="relative overflow-hidden bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
       <i data-lucide="check-circle" class="size-3.5 text-brand-400"></i>
       <span id="toast-msg"></span>
+      <span class="app-toast-bar" aria-hidden="true"></span>
     </div>
   </div>
 
@@ -2111,7 +3148,7 @@ export function renderAppHtml(
   </div>
 
   <!-- DELETE CONFIRMATION MODAL -->
-  <div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+  <div id="delete-modal" class="app-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
       <div class="flex items-center gap-3">
         <div class="size-9 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
@@ -2131,87 +3168,87 @@ export function renderAppHtml(
   </div>
 
   <!-- SHARE MODAL -->
-  <div id="share-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-4">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-        <div class="flex items-center gap-2.5">
-          <div class="size-8 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400">
-            <i data-lucide="share-2" class="size-4"></i>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-white">Share Document</h3>
-            <p id="share-modal-doc-title" class="text-[11px] text-slate-400 truncate max-w-[240px]">—</p>
-          </div>
+  <div id="share-modal" class="app-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full shadow-2xl">
+      <div class="share-m-head">
+        <div class="share-m-tile">
+          <i data-lucide="share-2" class="size-4"></i>
         </div>
-        <button onclick="closeShareModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close">
+        <div class="min-w-0 flex-1">
+          <h3 class="text-[15px] font-extrabold text-white">Share Document</h3>
+          <p id="share-modal-doc-title" class="text-[12px] text-slate-400 truncate max-w-[260px]">—</p>
+        </div>
+        <button onclick="closeShareModal()" class="app-icon-box plain p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors" title="Close">
           <i data-lucide="x" class="size-4"></i>
         </button>
       </div>
 
-      <!-- General access: Public Link -->
-      <div id="share-public-section" class="space-y-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <i data-lucide="globe" class="size-4 text-sky-400"></i>
-            <div>
-              <p class="text-xs font-semibold text-slate-200">Public Link Access</p>
-              <p class="text-[10px] text-slate-400">Anyone with the link can view</p>
+      <div class="share-m-body">
+        <!-- General access: Public Link -->
+        <div id="share-public-section" class="space-y-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="share-pub-ic"><i data-lucide="globe" class="size-3.5"></i></span>
+              <div class="min-w-0">
+                <p class="text-[13px] font-bold text-slate-200">Public Link Access</p>
+                <p class="text-[11.5px] text-slate-400">Anyone with the link can view</p>
+              </div>
             </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="share-public-toggle" onchange="togglePublicLink(this.checked)" class="sr-only peer">
+              <div class="w-10 h-[22px] bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-[18px] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:bg-brand-500"></div>
+            </label>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="share-public-toggle" onchange="togglePublicLink(this.checked)" class="sr-only peer">
-            <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-500"></div>
-          </label>
+          <div class="flex items-center gap-2">
+            <input id="share-doc-link" type="text" readonly
+              class="flex-1 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs text-slate-300 font-mono outline-none select-all truncate" />
+            <button id="share-copy-link-btn" onclick="copyDocumentLink()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0">
+              <i data-lucide="copy" class="size-3.5"></i>
+              <span>Copy</span>
+            </button>
+          </div>
         </div>
-        <div class="flex items-center gap-2 pt-1">
-          <input id="share-doc-link" type="text" readonly
-            class="flex-1 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs text-slate-300 font-mono outline-none select-all truncate" />
-          <button id="share-copy-link-btn" onclick="copyDocumentLink()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0">
-            <i data-lucide="copy" class="size-3"></i>
-            <span>Copy</span>
+
+        <!-- Invite collaborators by email -->
+        <div id="share-invite-section" class="space-y-1.5">
+          <p class="text-xs font-bold text-slate-300">Invite Collaborators</p>
+          <form onsubmit="inviteCollaborator(event)" class="flex items-center gap-2">
+            <input id="share-invite-email" type="email" required placeholder="collaborator@example.com"
+              class="flex-1 bg-slate-950 border border-slate-800 focus:border-brand-500/60 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none" />
+            <select id="share-invite-role" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 outline-none">
+              <option value="editor">Editor</option>
+              <option value="viewer">Viewer</option>
+            </select>
+            <button type="submit" id="share-invite-btn" class="px-3.5 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-400 text-slate-950 font-semibold text-xs transition-colors shrink-0">
+              Invite
+            </button>
+          </form>
+        </div>
+
+        <!-- Collaborators list -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-slate-400 font-bold">
+            <span>People with access</span>
+            <span id="share-collaborators-count" class="font-bold text-slate-200">1</span>
+          </div>
+          <div id="share-collaborators-list" class="max-h-48 overflow-y-auto space-y-1.5 custom-scrollbar pr-1">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Request access (logged-in viewer, not a collaborator) -->
+        <div id="share-request-access" class="hidden p-3 rounded-xl bg-brand-500/5 border border-brand-500/20 space-y-2">
+          <p class="text-xs font-semibold text-slate-200">Want to edit this document?</p>
+          <p class="text-[11px] text-slate-400">Send a request to the owner. They can approve you as an editor or viewer.</p>
+          <button onclick="requestEditAccess()" id="share-request-btn" class="w-full py-1.5 rounded-lg bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold text-xs transition-colors">
+            Request edit access
           </button>
+          <p id="share-request-status" class="hidden text-[11px] font-semibold text-amber-300"></p>
         </div>
       </div>
 
-      <!-- Invite collaborators by email -->
-      <div id="share-invite-section" class="space-y-2">
-        <p class="text-xs font-semibold text-slate-300">Invite Collaborators</p>
-        <form onsubmit="inviteCollaborator(event)" class="flex items-center gap-2">
-          <input id="share-invite-email" type="email" required placeholder="collaborator@example.com"
-            class="flex-1 bg-slate-950 border border-slate-800 focus:border-brand-500/60 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none" />
-          <select id="share-invite-role" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none">
-            <option value="editor">Editor</option>
-            <option value="viewer">Viewer</option>
-          </select>
-          <button type="submit" id="share-invite-btn" class="px-3.5 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-400 text-slate-950 font-semibold text-xs transition-colors shrink-0">
-            Invite
-          </button>
-        </form>
-      </div>
-
-      <!-- Collaborators list -->
-      <div class="space-y-2">
-        <div class="flex items-center justify-between text-xs text-slate-400 font-medium">
-          <span>People with access</span>
-          <span id="share-collaborators-count" class="font-bold text-slate-300">1</span>
-        </div>
-        <div id="share-collaborators-list" class="max-h-48 overflow-y-auto space-y-2 custom-scrollbar pr-1">
-          <!-- Dynamically populated -->
-        </div>
-      </div>
-
-      <!-- Request access (logged-in viewer, not a collaborator) -->
-      <div id="share-request-access" class="hidden p-3 rounded-xl bg-brand-500/5 border border-brand-500/20 space-y-2">
-        <p class="text-xs font-semibold text-slate-200">Want to edit this document?</p>
-        <p class="text-[11px] text-slate-400">Send a request to the owner. They can approve you as an editor or viewer.</p>
-        <button onclick="requestEditAccess()" id="share-request-btn" class="w-full py-1.5 rounded-lg bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold text-xs transition-colors">
-          Request edit access
-        </button>
-        <p id="share-request-status" class="hidden text-[11px] font-semibold text-amber-300"></p>
-      </div>
-
-      <div class="flex items-center justify-end pt-2 border-t border-slate-800">
-        <button onclick="closeShareModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
+      <div class="share-m-foot">
+        <button onclick="closeShareModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
           Done
         </button>
       </div>
@@ -2219,7 +3256,7 @@ export function renderAppHtml(
   </div>
 
   <!-- LOGIN MODAL (shown to signed-out visitors, e.g. when they click Share) -->
-  <div id="login-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+  <div id="login-modal" class="app-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-5">
       <div class="flex items-start justify-between">
         <div class="flex items-center gap-2.5">
@@ -2283,54 +3320,60 @@ export function renderAppHtml(
     // ── Bluish Dark Theme for CodeMirror 6 (Blends with MarkSync App Theme) ──
     const darkCmTheme = EditorView.theme({
       '&': {
-        backgroundColor: '#0b0f19',
-        color: '#e2e8f0',
+        backgroundColor: '#0f172a',
+        color: '#cbd5e1',
         height: '100%',
       },
       '.cm-content': {
-        caretColor: '#38bdf8',
+        caretColor: '#f1f5f9',
         fontFamily: "'JetBrains Mono', monospace",
       },
       '.cm-cursor, .cm-dropCursor': {
-        borderLeftColor: '#38bdf8',
+        borderLeftColor: '#f1f5f9',
         borderLeftWidth: '2px',
       },
       '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
         backgroundColor: '#1e3a5f !important',
       },
       '.cm-activeLine': {
-        backgroundColor: 'rgba(30, 41, 59, 0.45)',
+        backgroundColor: 'rgba(30, 41, 59, 0.55)',
       },
       '.cm-gutters': {
-        backgroundColor: '#090d16',
-        color: '#475569',
+        backgroundColor: '#0f172a',
+        color: '#64748b',
         border: 'none',
-        borderRight: '1px solid #1e293b',
+        borderRight: 'none',
       },
       '.cm-activeLineGutter': {
-        backgroundColor: '#1e293b66',
-        color: '#94a3b8',
+        backgroundColor: 'rgba(30, 41, 59, 0.55)',
+        color: '#cbd5e1',
+      },
+      '.cm-ySelectionInfo': {
+        fontFamily: "var(--font-sans, 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif)",
+        fontWeight: '700',
+        fontSize: '10.5px',
+        padding: '2px 7px',
       },
     }, { dark: true });
 
     const darkHighlightStyle = HighlightStyle.define([
       { tag: t.keyword, color: '#818cf8' },
-      { tag: [t.name, t.deleted, t.character, t.macroName], color: '#e2e8f0' },
+      { tag: [t.name, t.deleted, t.character, t.macroName], color: '#cbd5e1' },
       { tag: [t.propertyName], color: '#38bdf8' },
       { tag: [t.processingInstruction, t.string, t.inserted, t.special(t.string)], color: '#34d399' },
       { tag: [t.function(t.variableName), t.labelName], color: '#60a5fa' },
       { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: '#fbbf24' },
-      { tag: [t.definition(t.name), t.separator], color: '#f59e0b' },
+      { tag: [t.definition(t.name), t.separator], color: '#fcd34d' },
       { tag: [t.className], color: '#2dd4bf' },
       { tag: [t.number, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: '#fb923c' },
       { tag: [t.typeName], color: '#2dd4bf', fontStyle: 'italic' },
       { tag: [t.operator, t.operatorKeyword], color: '#818cf8' },
-      { tag: [t.url, t.escape, t.regexp, t.link], color: '#38bdf8' },
+      { tag: [t.url, t.escape, t.regexp, t.link], color: '#a5b4fc' },
       { tag: [t.meta, t.comment], color: '#64748b', fontStyle: 'italic' },
-      { tag: t.strong, fontWeight: 'bold', color: '#f8fafc' },
-      { tag: t.emphasis, fontStyle: 'italic', color: '#cbd5e1' },
-      { tag: t.link, textDecoration: 'underline', color: '#38bdf8' },
-      { tag: t.heading, fontWeight: 'bold', color: '#60a5fa' },
+      { tag: t.strong, fontWeight: 'bold', color: '#f1f5f9' },
+      { tag: t.emphasis, fontStyle: 'italic', color: '#fb7185' },
+      { tag: t.link, textDecoration: 'underline', color: '#a5b4fc' },
+      { tag: t.heading, fontWeight: 'bold', color: '#34d399' },
       { tag: [t.atom, t.bool, t.special(t.variableName)], color: '#f43f5e' },
       { tag: t.invalid, color: '#f87171' },
       { tag: t.strikethrough, textDecoration: 'line-through' },
@@ -2342,38 +3385,44 @@ export function renderAppHtml(
     // ── Quiet Light Theme for CodeMirror 6 (Light Mode) ────────────────────────
     const quietLightCmTheme = EditorView.theme({
       '&': {
-        backgroundColor: '#f5f5f5',
-        color: '#333333',
+        backgroundColor: '#ffffff',
+        color: '#334155',
         height: '100%',
       },
       '.cm-content': {
-        caretColor: '#333333',
+        caretColor: '#0f172a',
         fontFamily: "'JetBrains Mono', monospace",
       },
       '.cm-cursor, .cm-dropCursor': {
-        borderLeftColor: '#333333',
+        borderLeftColor: '#0f172a',
       },
       '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-        backgroundColor: '#b4d5fe',
+        backgroundColor: '#bae6fd',
       },
       '.cm-activeLine': {
-        backgroundColor: '#f1f5f9',
+        backgroundColor: 'rgba(241, 245, 249, 0.75)',
       },
       '.cm-gutters': {
-        backgroundColor: '#f5f5f5',
-        color: '#aaaaaa',
+        backgroundColor: '#ffffff',
+        color: '#94a3b8',
         border: 'none',
-        borderRight: '1px solid #e5e5e5',
+        borderRight: 'none',
       },
       '.cm-activeLineGutter': {
-        backgroundColor: '#f1f5f9',
-        color: '#475569',
+        backgroundColor: 'rgba(241, 245, 249, 0.75)',
+        color: '#334155',
         fontWeight: 'bold',
       },
       '.cm-foldPlaceholder': {
-        backgroundColor: '#e0e0e0',
-        color: '#777777',
+        backgroundColor: '#e2e8f0',
+        color: '#64748b',
         border: 'none',
+      },
+      '.cm-ySelectionInfo': {
+        fontFamily: "var(--font-sans, 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif)",
+        fontWeight: '700',
+        fontSize: '10.5px',
+        padding: '2px 7px',
       },
     }, { dark: false });
 
@@ -3879,6 +4928,11 @@ export function renderAppHtml(
         const chk = document.getElementById('mode-check-viewing');
         if (chk) chk.classList.remove('hidden');
       }
+      if (btn) btn.setAttribute('data-mode', activeEditorMode);
+      const mBtn = document.getElementById('m-mode-btn');
+      const mLbl = document.getElementById('m-mode-label');
+      if (mBtn) mBtn.setAttribute('data-mode', activeEditorMode);
+      if (mLbl) mLbl.textContent = activeEditorMode.charAt(0).toUpperCase() + activeEditorMode.slice(1);
 
       // Reconfigure CodeMirror editable / readOnly state
       const isReadOnly = (activeEditorMode === 'viewing' || isViewer);
@@ -3905,7 +4959,7 @@ export function renderAppHtml(
       }
       if (activeDocRole !== 'owner') return;
       const dropdown = document.getElementById('mode-dropdown');
-      if (dropdown) dropdown.classList.toggle('hidden');
+      if (dropdown) dropdown.classList.toggle('is-open');
     };
 
     function syncEditorModeFromDoc() {
@@ -3931,7 +4985,7 @@ export function renderAppHtml(
       if (activeDocRole !== 'owner') {
         showToast('Direct editing is only available to the document owner');
         const dropdown = document.getElementById('mode-dropdown');
-        if (dropdown) dropdown.classList.add('hidden');
+        if (dropdown) dropdown.classList.remove('is-open');
         return;
       }
       if (!['editing', 'suggesting', 'viewing'].includes(mode)) return;
@@ -3940,7 +4994,7 @@ export function renderAppHtml(
         currentYDoc.getMap('settings').set('editorMode', mode);
       }
       const dropdown = document.getElementById('mode-dropdown');
-      if (dropdown) dropdown.classList.add('hidden');
+      if (dropdown) dropdown.classList.remove('is-open');
       updateModeSwitcherUI();
       showToast('Switched to ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode');
     };
@@ -3952,15 +5006,17 @@ export function renderAppHtml(
         inspectorTab = tab;
       }
       if (typeof forceOpen === 'boolean') {
-        drawer.classList.toggle('hidden', !forceOpen);
+        drawer.classList.toggle('insp-open', forceOpen);
       } else {
-        drawer.classList.toggle('hidden');
+        drawer.classList.toggle('insp-open');
       }
       const backdrop = document.getElementById('inspector-backdrop');
+      const isOpen = drawer.classList.contains('insp-open');
+      document.getElementById('suggestions-toggle-btn')?.setAttribute('aria-pressed', isOpen ? 'true' : 'false');
       if (backdrop) {
-        backdrop.classList.toggle('hidden', drawer.classList.contains('hidden'));
+        backdrop.classList.toggle('is-open', isOpen);
       }
-      if (!drawer.classList.contains('hidden')) {
+      if (isOpen) {
         setInspectorTab(inspectorTab);
       }
     };
@@ -3985,6 +5041,11 @@ export function renderAppHtml(
         if (!pane) return;
         pane.classList.toggle('hidden', !visible);
         pane.classList.toggle('flex', visible);
+        if (visible) {
+          pane.classList.remove('app-tab-enter');
+          void pane.offsetWidth;
+          pane.classList.add('app-tab-enter');
+        }
       };
       setPane(commentsPane, inspectorTab === 'comments');
       setPane(suggestionsPane, inspectorTab === 'suggestions');
@@ -4159,7 +5220,7 @@ export function renderAppHtml(
         versionModalVersion = data.version;
         versionModalMode = 'preview';
         const modal = document.getElementById('version-preview-modal');
-        if (modal) modal.classList.remove('hidden');
+        if (modal) modal.classList.add('is-open');
         renderVersionModal();
       } catch (err) {
         showToast('Could not load version');
@@ -4254,7 +5315,7 @@ export function renderAppHtml(
 
     window.closeVersionPreview = function() {
       const modal = document.getElementById('version-preview-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) modal.classList.remove('is-open');
       versionModalVersion = null;
     };
 
@@ -4374,7 +5435,7 @@ export function renderAppHtml(
 
     window.closeExportMenu = function() {
       const menu = document.getElementById('export-menu');
-      if (menu) menu.classList.add('hidden');
+      if (menu) menu.classList.remove('is-open');
     };
 
     window.toggleExportMenu = function(event) {
@@ -4384,9 +5445,9 @@ export function renderAppHtml(
       }
       const menu = document.getElementById('export-menu');
       if (!menu) return;
-      const willOpen = menu.classList.contains('hidden');
+      const willOpen = !menu.classList.contains('is-open');
       window.closeExportMenu();
-      if (willOpen) menu.classList.remove('hidden');
+      if (willOpen) menu.classList.add('is-open');
     };
 
     window.exportCurrentDocument = function(format) {
@@ -4536,11 +5597,11 @@ export function renderAppHtml(
       const tabAll = document.getElementById('sug-tab-all');
       if (tabPending && tabAll) {
         if (filter === 'pending') {
-          tabPending.className = 'px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-          tabAll.className = 'px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200';
+          tabPending.className = 'inspector-filter-active px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          tabAll.className = 'inspector-filter-inactive px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200';
         } else {
-          tabAll.className = 'px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-          tabPending.className = 'px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200';
+          tabAll.className = 'inspector-filter-active px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          tabPending.className = 'inspector-filter-inactive px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 hover:text-slate-200';
         }
       }
       renderSuggestionsDrawerList();
@@ -5163,16 +6224,16 @@ export function renderAppHtml(
       const exportMenu = document.getElementById('export-menu');
       const exportBtn = document.getElementById('export-btn');
 
-      if (modeDropdown && !modeDropdown.classList.contains('hidden')) {
+      if (modeDropdown && modeDropdown.classList.contains('is-open')) {
         if (!modeDropdown.contains(e.target) && !modeBtn.contains(e.target)) {
-          modeDropdown.classList.add('hidden');
+          modeDropdown.classList.remove('is-open');
         }
       }
 
-      if (exportMenu && !exportMenu.classList.contains('hidden') &&
+      if (exportMenu && exportMenu.classList.contains('is-open') &&
           !exportMenu.contains(e.target) &&
           !(exportBtn && exportBtn.contains(e.target))) {
-        exportMenu.classList.add('hidden');
+        exportMenu.classList.remove('is-open');
       }
 
       if (floatingBar && !floatingBar.classList.contains('hidden') &&
@@ -5332,43 +6393,31 @@ export function renderAppHtml(
     function setSyncStatus(status) {
       const txt = document.getElementById('sync-status-text');
       const wrapper = document.getElementById('sync-icon-wrapper') || document.getElementById('sync-icon')?.parentElement;
-      if (txt) txt.textContent = status;
-      if (wrapper) {
-        let lucideName = 'cloud-check';
-        let cls = 'size-3.5 text-slate-400';
+      const pill = document.getElementById('sync-pill');
+      const label = (status === 'Synced' || status === 'Live') ? 'Live' : (status || '—');
+      if (txt) txt.textContent = label;
+      if (pill) {
+        pill.classList.remove('is-busy', 'is-off', 'is-idle');
         if (status === 'Connecting...' || status === 'Saving...' || status === 'Loading...') {
-          lucideName = 'loader-2';
-          cls = 'size-3.5 text-amber-400 animate-spin';
-        } else if (status === 'Live' || status === 'Synced') {
-          lucideName = 'cloud-check';
-          cls = 'size-3.5 text-emerald-400';
+          pill.classList.add('is-busy');
         } else if (status === 'Offline' || status === 'Error') {
-          lucideName = 'cloud-off';
-          cls = 'size-3.5 text-rose-400';
-        }
-        wrapper.innerHTML = '<i data-lucide="' + lucideName + '" class="' + cls + '"></i>';
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons();
+          pill.classList.add('is-off');
+        } else if (!status || status === '—') {
+          pill.classList.add('is-idle');
         }
       }
-
-      // Update editor sub-header live indicator badge
-      const editorBadge = document.getElementById('editor-sync-badge');
-      if (editorBadge) {
-        if (!status || status === '—') {
-          editorBadge.classList.add('hidden');
+      if (wrapper) {
+        if (status === 'Live' || status === 'Synced') {
+          wrapper.innerHTML = '<span class="live-dot"></span>';
+        } else if (status === 'Connecting...' || status === 'Saving...' || status === 'Loading...') {
+          wrapper.innerHTML = '<i data-lucide="loader-2" class="size-3 text-amber-400 animate-spin"></i>';
+        } else if (status === 'Offline' || status === 'Error') {
+          wrapper.innerHTML = '<i data-lucide="cloud-off" class="size-3 text-rose-400"></i>';
         } else {
-          editorBadge.classList.remove('hidden');
-          if (status === 'Live' || status === 'Synced') {
-            editorBadge.className = 'text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-semibold flex items-center gap-1';
-            editorBadge.innerHTML = '<span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span id="editor-sync-text">Live</span>';
-          } else if (status === 'Connecting...' || status === 'Saving...' || status === 'Loading...') {
-            editorBadge.className = 'text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 font-semibold flex items-center gap-1';
-            editorBadge.innerHTML = '<span class="size-1.5 rounded-full bg-amber-400 animate-ping"></span><span id="editor-sync-text">' + escapeHtml(status) + '</span>';
-          } else {
-            editorBadge.className = 'text-[10px] text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20 font-semibold flex items-center gap-1';
-            editorBadge.innerHTML = '<span class="size-1.5 rounded-full bg-rose-400"></span><span id="editor-sync-text">' + escapeHtml(status) + '</span>';
-          }
+          wrapper.innerHTML = '<span class="size-1.5 rounded-full bg-slate-500 inline-block"></span>';
+        }
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
         }
       }
     }
@@ -5649,7 +6698,7 @@ export function renderAppHtml(
         const docToOpen = targetDocId || new URLSearchParams(window.location.search).get('doc');
         if (docToOpen) {
           await openDoc(docToOpen, false);
-          setLayout('preview');
+          setLayout('preview', false);
           toggleSidebar(false);
         }
         return;
@@ -5716,6 +6765,24 @@ export function renderAppHtml(
       return Math.floor(d / 86400) + 'd';
     }
 
+    let docListAnimatedOnce = false;
+    function setupDocHover(list) {
+      if (!list || list.dataset.hoverBound) return;
+      list.dataset.hoverBound = '1';
+      list.addEventListener('mouseover', (e) => {
+        const row = e.target.closest('.doc-item-row');
+        const hoverEl = list.querySelector('.doc-hover');
+        if (!row || !hoverEl) return;
+        hoverEl.style.height = row.offsetHeight + 'px';
+        hoverEl.style.transform = 'translateY(' + row.offsetTop + 'px)';
+        hoverEl.style.opacity = '1';
+      });
+      list.addEventListener('mouseleave', () => {
+        const hoverEl = list.querySelector('.doc-hover');
+        if (hoverEl) hoverEl.style.opacity = '0';
+      });
+    }
+
     function renderDocList() {
       const own = allDocs.own || [], shared = allDocs.shared || [];
       hide('sidebar-docs-loading');
@@ -5728,14 +6795,22 @@ export function renderAppHtml(
       hide('sidebar-docs-empty');
       const list = document.getElementById('sidebar-docs-list');
       list.innerHTML = '';
+      const hoverPill = document.createElement('div');
+      hoverPill.className = 'doc-hover';
+      hoverPill.setAttribute('aria-hidden', 'true');
+      list.appendChild(hoverPill);
+      setupDocHover(list);
+      const shouldAnimate = !docListAnimatedOnce;
+      let idx = 0;
       const addSection = (items, label, isShared) => {
         if (!items.length) return;
-        const lbl = el('div', 'px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1', label);
+        const lbl = el('div', 'relative z-10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1', label);
         list.appendChild(lbl);
-        items.forEach(doc => list.appendChild(makeItem(doc, isShared)));
+        items.forEach(doc => list.appendChild(makeItem(doc, isShared, shouldAnimate ? idx++ : -1)));
       };
       addSection(own, 'My Documents', false);
       addSection(shared, 'Shared With Me', true);
+      docListAnimatedOnce = true;
       show('sidebar-docs-list');
       setCount(own.length + shared.length);
       lucide.createIcons();
@@ -5750,13 +6825,15 @@ export function renderAppHtml(
         .replace(/'/g, '&#39;');
     }
 
-    function makeItem(doc, isShared) {
+    function makeItem(doc, isShared, animIdx) {
       const isActive = doc.id === activeDocId;
       const div = document.createElement('div');
-      div.className = 'doc-item-row group relative h-9 px-2.5 flex items-center justify-between rounded-lg cursor-pointer transition-colors border ' +
+      const enterCls = (typeof animIdx === 'number' && animIdx >= 0) ? ' doc-enter' : '';
+      div.className = 'doc-item-row' + enterCls + ' group relative h-9 px-2.5 flex items-center justify-between rounded-lg cursor-pointer transition-colors border ' +
         (isActive
           ? 'is-active bg-brand-500/10 border-brand-500/25 text-brand-300 font-medium'
           : 'border-transparent text-slate-300 hover:bg-slate-800');
+      if (enterCls) div.style.setProperty('--i', String(Math.min(animIdx, 12)));
       div.onclick = function() { openDoc(doc.id, true); };
       const iconName = isShared ? 'users' : 'file-text';
       const iconColor = isShared ? 'text-violet-400' : (isActive ? 'text-brand-400' : 'text-slate-400');
@@ -5982,7 +7059,7 @@ export function renderAppHtml(
         renderDocList();
 
         if (isPublicVisitor) {
-          setLayout('preview');
+          setLayout('preview', false);
           window.toggleSidebar(false);
         } else if (window.innerWidth < 768) {
           window.toggleSidebar(false);
@@ -6086,11 +7163,34 @@ export function renderAppHtml(
     }
 
     // ── Layout ─────────────────────────────────────────────────────────────────
-    let currentLayout = 'split';
-    window.setLayout = function(mode) {
+    const LAYOUT_STORAGE_KEY = 'marksync_layout';
+    const VALID_LAYOUTS = ['raw', 'split', 'preview'];
+    let savedLayout = null;
+    try {
+      const rawLayout = localStorage.getItem(LAYOUT_STORAGE_KEY);
+      if (rawLayout && VALID_LAYOUTS.includes(rawLayout)) savedLayout = rawLayout;
+    } catch {}
+    let currentLayout = savedLayout || 'split';
+    function syncViewSegThumb(mode) {
+      const seg = document.getElementById('view-seg');
+      const thumb = document.getElementById('view-seg-thumb');
+      const map = { raw: 'view-raw', split: 'view-split', preview: 'view-preview' };
+      const active = document.getElementById(map[mode]);
+      if (!seg || !thumb || !active || active.offsetWidth === 0) return;
+      thumb.style.width = active.offsetWidth + 'px';
+      thumb.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+    }
+
+    window.setLayout = function(mode, persist = true, animate = true) {
+      if (!VALID_LAYOUTS.includes(mode)) mode = 'split';
       currentLayout = mode;
+      if (persist) {
+        try { localStorage.setItem(LAYOUT_STORAGE_KEY, mode); } catch {}
+      }
       const editor = document.getElementById('pane-editor');
       const preview = document.getElementById('pane-preview');
+      const handle = document.getElementById('split-handle');
+      const mainEl = document.querySelector('main.app-main');
       ['view-raw','view-split','view-preview'].forEach(id => {
         const b = document.getElementById(id);
         if (b) {
@@ -6104,8 +7204,29 @@ export function renderAppHtml(
         const isSplit = mode === 'split';
         active.className = (isSplit ? 'hidden sm:inline-block ' : '') + 'px-2 py-1 rounded bg-slate-800 text-white font-semibold shadow-2xs transition-colors active-view-btn';
       }
-      editor.classList.toggle('hidden', mode === 'preview');
-      preview.classList.toggle('hidden', mode === 'raw');
+      if (mainEl) {
+        if (!animate) mainEl.classList.add('is-resizing');
+        mainEl.setAttribute('data-view', mode);
+        if (!animate) {
+          void mainEl.offsetWidth;
+          mainEl.classList.remove('is-resizing');
+        }
+      }
+      if (editor) editor.classList.remove('hidden');
+      if (preview) preview.classList.remove('hidden');
+      if (handle) handle.classList.toggle('is-collapsed', mode !== 'split');
+      if (mode !== 'split') {
+        if (editor) editor.style.flex = '';
+        if (preview) preview.style.flex = '';
+      }
+      const mRaw = document.getElementById('m-view-raw');
+      const mPrev = document.getElementById('m-view-preview');
+      if (mRaw) mRaw.classList.toggle('is-active', mode !== 'preview');
+      if (mPrev) mPrev.classList.toggle('is-active', mode === 'preview');
+      requestAnimationFrame(() => syncViewSegThumb(mode));
+      if (mode !== 'preview' && typeof view !== 'undefined' && view && typeof view.requestMeasure === 'function') {
+        setTimeout(() => { try { view.requestMeasure(); } catch {} }, animate ? 380 : 0);
+      }
     };
 
     window.toggleSidebar = (force) => {
@@ -6117,55 +7238,58 @@ export function renderAppHtml(
         const isCurrentlyOpen = !s.classList.contains('-translate-x-full');
         const shouldOpen = typeof force === 'boolean' ? force : !isCurrentlyOpen;
         if (shouldOpen) {
+          s.classList.remove('side-closed');
           s.classList.remove('-translate-x-full');
-          b?.classList.remove('hidden');
+          b?.classList.add('is-open');
         } else {
           s.classList.add('-translate-x-full');
-          b?.classList.add('hidden');
+          b?.classList.remove('is-open');
         }
       } else {
-        const isHidden = s.style.display === 'none';
+        const isHidden = s.classList.contains('side-closed') || s.style.display === 'none';
         const shouldShow = typeof force === 'boolean' ? force : isHidden;
-        s.style.display = shouldShow ? '' : 'none';
+        s.style.display = '';
+        s.classList.toggle('side-closed', !shouldShow);
         s.classList.remove('-translate-x-full');
-        b?.classList.add('hidden');
+        b?.classList.remove('is-open');
       }
     };
     window.closeGoogleMenu = function() {
-      document.getElementById('google-menu')?.classList.add('hidden');
+      document.getElementById('google-menu')?.classList.remove('is-open');
     };
     window.toggleGoogleMenu = function(e) {
       if (e) e.stopPropagation();
-      document.getElementById('google-menu')?.classList.toggle('hidden');
+      document.getElementById('google-menu')?.classList.toggle('is-open');
     };
 
     window.addEventListener('resize', () => {
       if (window.innerWidth >= 768) {
-        document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+        document.getElementById('sidebar-backdrop')?.classList.remove('is-open');
         document.getElementById('doc-sidebar')?.classList.remove('-translate-x-full');
       } else {
         if (window.innerWidth < 640 && currentLayout === 'split') {
-          setLayout('raw');
+          setLayout('raw', false);
         }
       }
     });
 
     // ── Theme Management (Dark / Light) ────────────────────────────────────────
     function updateThemeIcon(isLight) {
-      const btn = document.getElementById('theme-toggle-btn');
-      if (btn) {
-        btn.innerHTML = isLight
-          ? '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-indigo-500"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
-          : '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-amber-400"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
-      }
+      const state = isLight ? 'light' : 'dark';
+      document.getElementById('theme-toggle-btn')?.setAttribute('data-state', state);
+      document.getElementById('m-theme-btn')?.setAttribute('data-state', state);
     }
 
     function applyTheme(theme) {
       const isLight = theme === 'light';
+      document.documentElement.classList.add('theme-anim');
+      setTimeout(() => document.documentElement.classList.remove('theme-anim'), 260);
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
       document.body.classList.toggle('theme-light', isLight);
       localStorage.setItem('marksync_theme', isLight ? 'light' : 'dark');
 
       updateThemeIcon(isLight);
+      requestAnimationFrame(() => syncViewSegThumb(currentLayout));
 
       if (view && themeCompartment) {
         view.dispatch({
@@ -6290,7 +7414,7 @@ export function renderAppHtml(
       }
       document.getElementById('pane-editor')?.classList.remove('hidden');
       document.getElementById('pane-preview')?.classList.remove('hidden');
-      setLayout(currentLayout);
+      setLayout(currentLayout, false);
     }
 
     window.submitAccessRequest = async function(e) {
@@ -6372,13 +7496,13 @@ export function renderAppHtml(
       if (e) e.stopPropagation();
       const menu = document.getElementById('notif-menu');
       if (!menu) return;
-      const willShow = menu.classList.contains('hidden');
-      menu.classList.toggle('hidden');
+      const willShow = !menu.classList.contains('is-open');
+      menu.classList.toggle('is-open');
       if (willShow) loadNotifications();
     };
 
     window.closeNotifMenu = function() {
-      document.getElementById('notif-menu')?.classList.add('hidden');
+      document.getElementById('notif-menu')?.classList.remove('is-open');
     };
 
     async function loadNotifications() {
@@ -6878,6 +8002,16 @@ export function renderAppHtml(
       const input = document.getElementById('share-doc-link');
       if (input && input.value) {
         navigator.clipboard.writeText(input.value);
+        const btn = document.getElementById('share-copy-link-btn');
+        if (btn) {
+          btn.classList.add('is-copied');
+          const lbl = btn.querySelector('span');
+          if (lbl) lbl.textContent = 'Copied';
+          setTimeout(() => {
+            btn.classList.remove('is-copied');
+            if (lbl) lbl.textContent = 'Copy';
+          }, 1600);
+        }
         showToast('Document link copied to clipboard');
       }
     };
@@ -6965,10 +8099,16 @@ export function renderAppHtml(
     // ── Toast ──────────────────────────────────────────────────────────────────
     let toastT;
     window.showToast = function(msg) {
-      document.getElementById('toast-msg').textContent = msg;
-      show('toast');
+      const toastEl = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if (msgEl) msgEl.textContent = msg;
+      if (toastEl) {
+        toastEl.classList.remove('is-open');
+        void toastEl.offsetWidth;
+        toastEl.classList.add('is-open');
+      }
       clearTimeout(toastT);
-      toastT = setTimeout(() => hide('toast'), 3000);
+      toastT = setTimeout(() => toastEl?.classList.remove('is-open'), 3000);
     };
 
     // ── Global Dismiss Listeners & Popstate ────────────────────────────────────
@@ -6980,14 +8120,14 @@ export function renderAppHtml(
         closeGoogleMenu();
       }
       const shareModal = document.getElementById('share-modal');
-      if (shareModal && !shareModal.classList.contains('hidden') && e.target === shareModal) {
+      if (shareModal && shareModal.classList.contains('is-open') && e.target === shareModal) {
         closeShareModal();
       }
       if (!e.target.closest('#notif-menu') && !e.target.closest('#notif-btn')) {
         closeNotifMenu();
       }
       const loginModal = document.getElementById('login-modal');
-      if (loginModal && !loginModal.classList.contains('hidden') && e.target === loginModal) {
+      if (loginModal && loginModal.classList.contains('is-open') && e.target === loginModal) {
         closeLoginModal();
       }
     });
@@ -7003,7 +8143,7 @@ export function renderAppHtml(
         closeExportMenu();
         closeVersionPreview();
         const inspector = document.getElementById('suggestions-drawer');
-        if (inspector && !inspector.classList.contains('hidden')) {
+        if (inspector && inspector.classList.contains('insp-open')) {
           toggleInspector(false);
         }
       }
@@ -7017,8 +8157,24 @@ export function renderAppHtml(
     });
 
     // ── DOM helpers ────────────────────────────────────────────────────────────
-    function show(id) { document.getElementById(id)?.classList.remove('hidden'); }
-    function hide(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function show(id) {
+      const n = document.getElementById(id);
+      if (!n) return;
+      if (n.classList.contains('app-modal') || n.classList.contains('app-toast') || n.classList.contains('app-pop-menu')) {
+        n.classList.add('is-open');
+      } else {
+        n.classList.remove('hidden');
+      }
+    }
+    function hide(id) {
+      const n = document.getElementById(id);
+      if (!n) return;
+      if (n.classList.contains('app-modal') || n.classList.contains('app-toast') || n.classList.contains('app-pop-menu')) {
+        n.classList.remove('is-open');
+      } else {
+        n.classList.add('hidden');
+      }
+    }
     function el(tag, cls, text) {
       const e = document.createElement(tag);
       e.className = cls;
@@ -7036,15 +8192,67 @@ export function renderAppHtml(
     window.connectInbox = connectInbox;
     window.getInboxState = () => (inboxSocket ? inboxSocket.readyState : -1);
     if (isPublicVisitor) {
-      setLayout('preview');
+      setLayout('preview', false, false);
       toggleSidebar(false);
     } else if (window.innerWidth < 640) {
-      setLayout('raw');
+      setLayout(currentLayout === 'preview' ? 'preview' : 'raw', false, false);
+    } else {
+      setLayout(currentLayout, false, false);
     }
     applyTheme(savedTheme);
     lucide.createIcons();
+    requestAnimationFrame(() => syncViewSegThumb(currentLayout));
+    window.addEventListener('resize', () => syncViewSegThumb(currentLayout));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => syncViewSegThumb(currentLayout));
+    }
+
+    // Resizable split handle (desktop split view)
+    (function initSplitHandle() {
+      const handle = document.getElementById('split-handle');
+      const editorPane = document.getElementById('pane-editor');
+      const previewPane = document.getElementById('pane-preview');
+      if (!handle || !editorPane || !previewPane) return;
+      let dragging = false;
+      handle.addEventListener('pointerdown', (e) => {
+        if (currentLayout !== 'split' || window.innerWidth < 768) return;
+        dragging = true;
+        handle.classList.add('dragging');
+        editorPane.parentElement?.classList.add('is-resizing');
+        handle.setPointerCapture(e.pointerId);
+        document.body.style.userSelect = 'none';
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const container = editorPane.parentElement;
+        if (!container) return;
+        const rect = container.getBoundingClientRect();
+        const sidebarEl = document.getElementById('doc-sidebar');
+        const sidebarW = sidebarEl && !sidebarEl.classList.contains('side-closed') && sidebarEl.style.display !== 'none' && window.innerWidth >= 768 ? sidebarEl.getBoundingClientRect().width : 0;
+        const drawerEl = document.getElementById('suggestions-drawer');
+        const drawerW = drawerEl && drawerEl.classList.contains('insp-open') && window.innerWidth >= 768 ? drawerEl.getBoundingClientRect().width : 0;
+        const availW = Math.max(200, rect.width - sidebarW - drawerW);
+        const relX = e.clientX - (rect.left + sidebarW);
+        const pct = Math.max(25, Math.min(75, (relX / availW) * 100));
+        editorPane.style.flex = '0 0 ' + pct.toFixed(2) + '%';
+        previewPane.style.flex = '1 1 0%';
+      });
+      const stopDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        handle.classList.remove('dragging');
+        editorPane.parentElement?.classList.remove('is-resizing');
+        document.body.style.userSelect = '';
+      };
+      handle.addEventListener('pointerup', stopDrag);
+      handle.addEventListener('pointercancel', stopDrag);
+      handle.addEventListener('dblclick', () => {
+        editorPane.style.flex = '';
+        previewPane.style.flex = '';
+      });
+    })();
     if (initialNoAccess) {
-      setLayout('preview');
+      setLayout('preview', false, false);
       toggleSidebar(false);
       showNoAccessState({
         docId: initialNoAccess.docId,
@@ -7055,7 +8263,7 @@ export function renderAppHtml(
     } else {
       loadDocList().then(() => {
         if (isPublicVisitor) {
-          setLayout('preview');
+          setLayout('preview', false);
           toggleSidebar(false);
         }
       });

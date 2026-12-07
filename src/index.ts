@@ -22,10 +22,11 @@ export const app = new Hono();
 // ─── Baseline security headers ───────────────────────────────────────────────
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://tanggap-ai-sandbox.azhari-marzan.workers.dev",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob: https:",
   "connect-src 'self' https: wss: ws:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -38,7 +39,8 @@ app.use('*', async (c, next) => {
   c.header('X-Content-Type-Options', 'nosniff');
   c.header('X-Frame-Options', 'DENY');
   c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
-  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  // The embedded Tanggap widget uses Web Speech API / microphone on this origin.
+  c.header('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   c.header('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   if (c.req.url.startsWith('https://')) {
     c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

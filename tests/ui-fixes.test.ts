@@ -100,9 +100,10 @@ describe('UI Polish & Responsive Issues', () => {
     const html = await res.text();
 
     expect(html).toContain('a[href="/auth/logout"]');
-    expect(html).toContain('body.theme-light a[href="/auth/logout"]:hover');
+    expect(html).toContain('html[data-theme="light"] a[href="/auth/logout"]:hover');
     expect(html).toContain('#fee2e2');
     expect(html).toContain('#e11d48');
+    expect(html).toContain('Open Workspace');
   });
 
   it('Issue 4: landing page mockup isolates avatars from "3 editing" text to prevent overlapping', async () => {
@@ -110,14 +111,10 @@ describe('UI Polish & Responsive Issues', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
 
-    // "3 editing" must NOT be a direct child of -space-x-2
-    expect(html).toContain('class="flex items-center gap-2 shrink-0"');
-    expect(html).toContain('class="flex items-center -space-x-2"');
-    expect(html).toContain('<span class="hidden sm:inline text-[10px] text-slate-500 font-medium">3 editing</span>');
-    expect(html).toMatch(/class="flex items-center -space-x-2">[\s\S]*?<\/div>\s*<span class="hidden sm:inline text-\[10px\] text-slate-500 font-medium">3 editing<\/span>/);
-    // Light mode ring color
-    expect(html).toContain('body.theme-light #editor-mockup .mockup-avatar');
-    expect(html).toContain('--tw-ring-color: #f1f5f9');
+    // "3 editing" must sit next to .av-stack as a sibling, not inside .av-stack
+    expect(html).toContain('<span class="av-stack">');
+    expect(html).toContain('<span class="editing">3 editing</span>');
+    expect(html).toMatch(/<span class="av-stack">[\s\S]*?<\/span><\/span>\s*<span class="editing">3 editing<\/span>/);
   });
 
   it('Issue 5: landing page desktop navigation links remain visible on hover in light mode', async () => {
@@ -125,19 +122,115 @@ describe('UI Polish & Responsive Issues', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
 
-    expect(html).toContain('body.theme-light header nav a:hover');
-    expect(html).toContain('body.theme-light header nav a');
-    expect(html).toContain('#0f172a !important');
+    expect(html).toContain('.nav-links a:hover,.nav-links a.on{color:var(--text)}');
+    expect(html).toContain('html[data-theme="light"]');
+    expect(html).toContain('--text:var(--slate-900)');
   });
 
-  it('does not render Tanggap AI support chat widget script and CSP disallows it', async () => {
+  it('renders Tanggap AI support chat widget script and CSP permits it', async () => {
     const res = await app.request('/');
     expect(res.status).toBe(200);
     const html = await res.text();
 
-    expect(html).not.toContain('tanggapi.my.id');
+    expect(html).toContain('src="https://tanggap-ai-sandbox.azhari-marzan.workers.dev/widget.js"');
+    expect(html).toContain('data-organization-id="org_ba7d4f2db78a4647a004"');
+    expect(html).toContain('defer');
 
     const csp = res.headers.get('Content-Security-Policy');
-    expect(csp).not.toContain('https://tanggapi.my.id');
+    expect(csp).toContain('https://tanggap-ai-sandbox.azhari-marzan.workers.dev');
+    expect(csp).toContain("media-src 'self' data: blob: https:");
+    expect(res.headers.get('Permissions-Policy')).toContain('microphone=(self)');
+  });
+
+  it('Fase 3 workspace redesign: ships design tokens, sliding view segmented control, split handle, and theme sync', async () => {
+    const session = await signSession({
+      userId: 'usr_owner_f3',
+      email: 'owner@example.com',
+      name: 'Owner F3',
+      avatar: 'https://example.com/avatar.png',
+      provider: 'dev',
+    }, env.SESSION_SECRET);
+
+    const res = await app.request('/app', {
+      headers: { Cookie: 'marksync_session=' + session }
+    }, env);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    expect(html).toContain('--brand-500:#10b981');
+    expect(html).toContain('id="view-seg"');
+    expect(html).toContain('id="view-seg-thumb"');
+    expect(html).toContain('id="split-handle"');
+    expect(html).toContain('initSplitHandle');
+    expect(html).toContain("document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark')");
+    expect(html).toContain('html[data-theme="light"] #share-btn');
+    expect(html).toContain('id="mobile-subbar"');
+    expect(html).toContain('id="sync-pill"');
+    expect(html).toContain('class="inspector-tabs-inner"');
+    expect(html).toContain('class="share-m-head"');
+  });
+
+  it('landing page substitutes all {{LOGO}}, {{LOGO_BIG}}, {{Y}}, {{N}} placeholders without leftover braces', async () => {
+    const res = await app.request('/');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    expect(html).not.toContain('{{LOGO}}');
+    expect(html).not.toContain('{{LOGO_BIG}}');
+    expect(html).not.toContain('{{Y}}');
+    expect(html).not.toContain('{{N}}');
+    expect(html).not.toContain('{<svg');
+    expect(html).not.toContain('{<span class="yes"');
+    expect(html).not.toContain('{<span class="nope"');
+  });
+
+  it('removes pane-header Live badges, prevents duplicate theme toggle visibility, and includes workspace transitions', async () => {
+    const session = await signSession({
+      userId: 'u_ui_polish',
+      email: 'polish@example.com',
+      name: 'Polish Tester',
+      avatar: 'https://example.com/avatar.png',
+      provider: 'dev',
+    }, env.SESSION_SECRET);
+
+    const res = await app.request('/app', {
+      headers: { Cookie: 'marksync_session=' + session }
+    }, env);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    // 1. Live badges removed from Markdown Source & Rendered Preview headers
+    expect(html).not.toContain('id="editor-sync-badge"');
+    expect(html).not.toContain('Rendered Preview</span>\n            <span class="size-1 rounded-full bg-slate-700"></span>');
+    expect(html).toContain('id="sync-pill"');
+
+    // 2. Single visible theme toggle button per breakpoint
+    expect(html).toContain('#m-theme-btn { display: none !important; }');
+    expect(html).toContain('#theme-toggle-btn { display: none !important; }');
+
+    // 3. Smooth animations & transitions present
+    expect(html).toContain('main.app-main[data-view="raw"]');
+    expect(html).toContain('#doc-sidebar.side-closed');
+    expect(html).toContain('#suggestions-drawer.insp-open');
+    expect(html).toContain('.app-pop-menu.is-open');
+    expect(html).toContain('.app-modal.is-open');
+    expect(html).toContain('.app-modal > div');
+    expect(html).not.toContain('#share-modal > div, #delete-modal > div');
+    expect(html).toContain('.app-toast.is-open');
+    expect(html).toContain('.doc-hover');
+    expect(html).toContain('#share-btn::after');
+
+    // 4. Persists view mode across reloads in localStorage
+    expect(html).toContain("const LAYOUT_STORAGE_KEY = 'marksync_layout'");
+    expect(html).toContain('localStorage.setItem(LAYOUT_STORAGE_KEY, mode)');
+    expect(html).toContain('setLayout(currentLayout, false, false)');
+
+    // 5. Collaborative remote cursor label uses app sans font instead of serif baseTheme default
+    expect(html).toContain('.cm-editor .cm-ySelectionInfo');
+    expect(html).toContain("font-family: var(--font-sans, 'Plus Jakarta Sans'");
+
+    // 6. Sidebar loading skeleton respects light mode immediately
+    expect(html).toContain('html[data-theme="light"] #sidebar-docs-loading [class*="bg-slate-800"]');
+    expect(html).toContain('body.theme-light #sidebar-docs-loading [class*="bg-slate-800"]');
   });
 });

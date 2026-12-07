@@ -26,7 +26,8 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     // Tab highlight
     expect(html).toContain('Terms of Service</a>');
     expect(html).toContain('Privacy Policy</a>');
-    expect(html).toContain('bg-brand-500 text-slate-950 font-bold shadow-xs">Terms of Service');
+    expect(html).toContain('class="legal-tab is-active" aria-current="page">Terms of Service</a>');
+    expect(html).toContain('html[data-theme="light"]');
 
     // No Tanggap AI chat support widget
     expect(html).not.toContain('tanggapi.my.id');
@@ -61,7 +62,8 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     expect(html).toContain('https://marksync.my.id/privacy');
 
     // Tab highlight
-    expect(html).toContain('bg-brand-500 text-slate-950 font-bold shadow-xs">Privacy Policy');
+    expect(html).toContain('class="legal-tab is-active" aria-current="page">Privacy Policy</a>');
+    expect(html).toContain('html[data-theme="light"]');
 
     // No Tanggap AI chat support widget
     expect(html).not.toContain('tanggapi.my.id');
@@ -102,8 +104,9 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     expect(html).toContain('Terms of Service</a>');
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('Privacy Policy</a>');
-    expect(html).toContain('body.theme-light footer a');
-    expect(html).toContain('#64748b !important');
+    expect(html).toContain('html[data-theme="light"]');
+    expect(html).toContain('--muted:var(--slate-500)');
+    expect(html).toContain('.foot nav a:hover{color:var(--text)}');
   });
 
   it('workspace user menu in appHtml links to Terms of Service and Privacy Policy', async () => {
