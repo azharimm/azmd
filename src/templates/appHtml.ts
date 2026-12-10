@@ -1,6 +1,6 @@
 import type { UserSession } from "../utils/auth.js";
 import { TAILWIND_CSS_VERSION } from "../generated/tailwindCss.js";
-import { DESIGN_TOKENS_CSS, THEME_BOOT_SCRIPT } from "./designSystem.js";
+import { AZMD_WORDMARK_SVG, DESIGN_TOKENS_CSS, THEME_BOOT_SCRIPT } from "./designSystem.js";
 
 export function renderAppHtml(
   user: UserSession,
@@ -20,9 +20,10 @@ export function renderAppHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MarkSync Workspace</title>
+  <title>AzMD Workspace</title>
   ${THEME_BOOT_SCRIPT}
-  <link rel="icon" type="image/svg+xml" href="/marksync-logo.svg">
+  <link rel="icon" type="image/svg+xml" href="/azmd-logo.svg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="preload" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}" as="style">
   <link rel="stylesheet" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}">
@@ -1506,6 +1507,17 @@ ${DESIGN_TOKENS_CSS}
     a:hover .app-logo-mark {
       transform: rotate(-6deg) scale(1.06);
     }
+    .azmd-wordmark {
+      height: 18px;
+      width: auto;
+      display: block;
+    }
+    .azmd-az { fill: #F1F5F9; transition: fill 0.18s ease; }
+    .azmd-md { fill: #34D399; transition: fill 0.18s ease; }
+    html[data-theme="light"] .azmd-az,
+    body.theme-light .azmd-az { fill: #0F172A; }
+    html[data-theme="light"] .azmd-md,
+    body.theme-light .azmd-md { fill: #047857; }
     /* Sliding segmented view control */
     .view-seg {
       position: relative;
@@ -2487,9 +2499,9 @@ ${DESIGN_TOKENS_CSS}
       <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="app-icon-box plain p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="Toggle Sidebar">
         <i data-lucide="panel-left" class="size-4"></i>
       </button>
-      <a href="/" class="flex items-center gap-2 text-slate-200 hover:text-white group shrink-0">
-        <img src="/marksync-logo.svg" class="app-logo-mark size-7 shrink-0" alt="MarkSync" />
-        <span class="font-extrabold text-[15px] tracking-tight hidden md:inline">MarkSync</span>
+      <a href="/" class="flex items-center gap-2 text-slate-200 hover:text-white group shrink-0" aria-label="AzMD Home">
+        <img src="/azmd-logo.svg" class="app-logo-mark size-7 shrink-0" alt="AzMD" />
+        <span class="hidden md:inline-flex items-center">${AZMD_WORDMARK_SVG}</span>
       </a>
       <div class="app-vsep hidden sm:block shrink-0"></div>
       <!-- View layout toggle (sliding segmented control) -->
@@ -2711,7 +2723,7 @@ ${DESIGN_TOKENS_CSS}
     <aside id="doc-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full md:translate-x-0 md:static md:w-64 border-r border-slate-800 bg-slate-900 md:bg-slate-900/60 flex flex-col shrink-0 text-xs select-none transition-transform duration-200 shadow-2xl md:shadow-none${isGuest ? ' side-closed' : ''}">
       ${isGuest ? `
       <div class="p-3 border-b border-slate-800 flex items-center justify-between">
-        <span class="font-bold text-slate-200 text-xs">MarkSync</span>
+        <span class="inline-flex items-center gap-2 font-bold text-slate-200 text-xs">${AZMD_WORDMARK_SVG}</span>
         <button onclick="toggleSidebar(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-white" title="Close sidebar">
           <i data-lucide="x" class="size-4"></i>
         </button>
@@ -3260,9 +3272,9 @@ ${DESIGN_TOKENS_CSS}
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-5">
       <div class="flex items-start justify-between">
         <div class="flex items-center gap-2.5">
-          <img src="/marksync-logo.svg" class="size-9" alt="MarkSync" />
+          <img src="/azmd-logo.svg" class="size-9" alt="AzMD" />
           <div>
-            <h3 id="login-modal-title" class="text-sm font-bold text-white">Sign in to MarkSync</h3>
+            <h3 id="login-modal-title" class="text-sm font-bold text-white">Sign in to AzMD</h3>
             <p id="login-modal-subtitle" class="text-[11px] text-slate-400">Collaborate, comment and share documents</p>
           </div>
         </div>
@@ -3317,7 +3329,7 @@ ${DESIGN_TOKENS_CSS}
       GutterMarker,
     } from '/assets/collab.bundle.js';
 
-    // ── Bluish Dark Theme for CodeMirror 6 (Blends with MarkSync App Theme) ──
+    // ── Bluish Dark Theme for CodeMirror 6 (Blends with AzMD App Theme) ──
     const darkCmTheme = EditorView.theme({
       '&': {
         backgroundColor: '#0f172a',
@@ -5418,7 +5430,7 @@ ${DESIGN_TOKENS_CSS}
       const body = renderMarkdownToExportHtml(markdown);
       const exportedAt = new Date().toLocaleString();
       const css = '*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.7;color:#1f2937;max-width:820px;margin:0 auto;padding:48px 24px;}h1,h2,h3,h4{line-height:1.25;color:#0f172a;margin:1.4em 0 .6em}h1{font-size:2em}h2{font-size:1.5em}h3{font-size:1.25em}p{margin:.8em 0}code{background:#f1f5f9;padding:2px 5px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow:auto}pre code{background:transparent;padding:0;color:inherit}blockquote{border-left:4px solid #10b981;margin:16px 0;padding:4px 16px;color:#475569;background:#f8fafc}table{border-collapse:collapse;width:100%;margin:1em 0}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}th{background:#f1f5f9}img{max-width:100%;height:auto}a{color:#059669}hr{border:0;border-top:1px solid #e2e8f0;margin:2em 0}.export-footer{margin-top:48px;padding-top:16px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:12px}@media print{body{padding:0;max-width:none}a{color:inherit}.export-footer{display:none}}';
-      return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' + safeTitle + '</title><style>' + css + '</style></head><body><article class="markdown-body">' + body + '</article><div class="export-footer">Exported from MarkSync · ' + escapeHtml(exportedAt) + '</div></body></html>';
+      return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' + safeTitle + '</title><style>' + css + '</style></head><body><article class="markdown-body">' + body + '</article><div class="export-footer">Exported from AzMD · ' + escapeHtml(exportedAt) + '</div></body></html>';
     }
 
     function downloadExportFile(content, mimeType, filename) {
@@ -6941,7 +6953,7 @@ ${DESIGN_TOKENS_CSS}
             await openDoc(allDocs.shared[0].id, true);
           } else {
             document.getElementById('header-doc-title').textContent = '—';
-            document.title = 'MarkSync Workspace';
+            document.title = 'AzMD Workspace';
             renderPreview('');
             updateWordCount('');
             setSyncStatus('—');
@@ -7025,7 +7037,7 @@ ${DESIGN_TOKENS_CSS}
         }
 
         document.getElementById('header-doc-title').textContent = doc.title || 'Untitled';
-        document.title = (doc.title || 'Untitled') + ' — MarkSync';
+        document.title = (doc.title || 'Untitled') + ' — AzMD';
 
         // Update role badge in header (hidden for public visitors to match clean reading view)
         const badge = document.getElementById('header-role-badge');
@@ -7129,7 +7141,7 @@ ${DESIGN_TOKENS_CSS}
       }
 
       document.getElementById('header-doc-title').textContent = newTitle;
-      document.title = newTitle + ' — MarkSync';
+      document.title = newTitle + ' — AzMD';
       const d = (allDocs.own || []).find(x => x.id === activeDocId);
       if (d) d.title = newTitle;
       renderDocList();
@@ -7320,7 +7332,7 @@ ${DESIGN_TOKENS_CSS}
         if (subtitle) subtitle.textContent = 'Join the discussion on this document';
         if (desc) desc.textContent = "You're viewing this document as a guest. Sign in with your Google account to add comments and reply to threads.";
       } else {
-        if (title) title.textContent = 'Sign in to MarkSync';
+        if (title) title.textContent = 'Sign in to AzMD';
         if (subtitle) subtitle.textContent = 'Collaborate, comment and share documents';
         if (desc) desc.textContent = "You're viewing this document as a guest. Sign in with your Google account to request access or manage sharing.";
       }
@@ -7384,7 +7396,7 @@ ${DESIGN_TOKENS_CSS}
 
       const headerTitle = document.getElementById('header-doc-title');
       if (headerTitle) headerTitle.textContent = noAccessInfo.title || 'Private document';
-      document.title = (noAccessInfo.title || 'Private document') + ' — MarkSync';
+      document.title = (noAccessInfo.title || 'Private document') + ' — AzMD';
       document.getElementById('header-role-badge')?.classList.add('hidden');
       setSyncStatus('—');
 

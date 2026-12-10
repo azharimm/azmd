@@ -38,7 +38,8 @@ authRoutes.get('/google', (c) => {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>MarkSync — Google OAuth Configuration</title>
+        <title>AzMD — Google OAuth Configuration</title>
+        <link rel="icon" type="image/svg+xml" href="/azmd-logo.svg">
         <link rel="stylesheet" href="/tailwind.css?v=${TAILWIND_CSS_VERSION}">
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
       </head>
@@ -50,7 +51,7 @@ authRoutes.get('/google', (c) => {
             </div>
             <div>
               <h1 class="text-lg font-bold text-white">Google OAuth Setup</h1>
-              <p class="text-xs text-slate-400">MarkSync.md Authentication Service</p>
+              <p class="text-xs text-slate-400">AzMD Authentication Service</p>
             </div>
           </div>
 

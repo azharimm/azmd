@@ -1,9 +1,9 @@
-export const WELCOME_DOC_TITLE = 'Welcome to MarkSync';
+export const WELCOME_DOC_TITLE = 'Welcome to AzMD';
 
 export const WELCOME_DOC_MARKDOWN = [
-  '# Welcome to MarkSync',
+  '# Welcome to AzMD',
   '',
-  'MarkSync is a real-time Markdown workspace for collaborative writing and review.',
+  'AzMD is a real-time Markdown workspace for collaborative writing and review.',
   '',
   '## Quick start',
   '',

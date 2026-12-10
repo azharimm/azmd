@@ -170,11 +170,12 @@ describe('UI Polish & Responsive Issues', () => {
     expect(html).toContain('class="share-m-head"');
   });
 
-  it('landing page substitutes all {{LOGO}}, {{LOGO_BIG}}, {{Y}}, {{N}} placeholders without leftover braces', async () => {
+  it('landing page substitutes all {{LOCKUP}}, {{LOGO_BIG}}, {{Y}}, {{N}} placeholders without leftover braces', async () => {
     const res = await app.request('/');
     expect(res.status).toBe(200);
     const html = await res.text();
 
+    expect(html).not.toContain('{{LOCKUP}}');
     expect(html).not.toContain('{{LOGO}}');
     expect(html).not.toContain('{{LOGO_BIG}}');
     expect(html).not.toContain('{{Y}}');
@@ -232,5 +233,10 @@ describe('UI Polish & Responsive Issues', () => {
     // 6. Sidebar loading skeleton respects light mode immediately
     expect(html).toContain('html[data-theme="light"] #sidebar-docs-loading [class*="bg-slate-800"]');
     expect(html).toContain('body.theme-light #sidebar-docs-loading [class*="bg-slate-800"]');
+
+    // 7. AzMD branding & wordmark in workspace
+    expect(html).toContain('<title>AzMD Workspace</title>');
+    expect(html).toContain('href="/azmd-logo.svg"');
+    expect(html).toContain('class="azmd-wordmark"');
   });
 });

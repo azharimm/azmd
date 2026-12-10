@@ -13,7 +13,7 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     expect(res.status).toBe(200);
     const data = await res.json() as any;
     expect(data.status).toBe('ok');
-    expect(data.name).toBe('MarkSync.md');
+    expect(data.name).toBe('AzMD');
     expect(data.phase).toContain('Phase 3');
   });
 
@@ -31,7 +31,8 @@ describe('MarkSync Phase 1 — Auth & Landing Page Suite', () => {
     const res = await app.request('/');
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('MarkSync');
+    expect(html).toContain('AzMD');
+    expect(html).toContain('class="azmd-lockup"');
     expect(html).toContain('Start Collaborating (Free)');
     expect(html.replace(/<[^>]+>/g, '')).toContain('Sub-15ms CRDT Multiplayer');
     expect(html).not.toContain('Interactive Demo');

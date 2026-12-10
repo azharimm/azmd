@@ -206,7 +206,7 @@ describe('MarkSync Phase 5 Part 3 — Launch readiness (multi-account E2E, harde
 
     expect(res.status).toBe(201);
     const doc = await res.json() as any;
-    expect(doc.title).toBe('Welcome to MarkSync');
+    expect(doc.title).toBe('Welcome to AzMD');
     expect(doc.content).toContain('## Three editing modes');
     expect(doc.content).toContain('## Version history and export');
 

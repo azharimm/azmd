@@ -11,7 +11,7 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     expect(res.headers.get('Content-Type')).toContain('text/html');
 
     const html = await res.text();
-    expect(html).toContain('<title>Terms of Service — MarkSync</title>');
+    expect(html).toContain('<title>Terms of Service — AzMD</title>');
     expect(html).toMatch(/<h1[^>]*>Terms of Service<\/h1>/);
     expect(html).toContain('Terms Summary at a Glance');
     expect(html).toContain('Acceptance of Terms');
@@ -45,7 +45,7 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     expect(res.headers.get('Content-Type')).toContain('text/html');
 
     const html = await res.text();
-    expect(html).toContain('<title>Privacy Policy — MarkSync</title>');
+    expect(html).toContain('<title>Privacy Policy — AzMD</title>');
     expect(html).toMatch(/<h1[^>]*>Privacy Policy<\/h1>/);
     expect(html).toContain('Privacy Summary at a Glance');
     expect(html).toContain('Information We Collect');
@@ -183,15 +183,23 @@ describe('Privacy Policy & Terms of Service Suite', () => {
     expect(await appRes.text()).toContain('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"');
   });
 
-  it('serves new option-b logo across all endpoints and navbar', async () => {
-    const logoRes = await app.request('/marksync-logo.svg', {}, env);
+  it('serves AzMD logo, lockup, and favicon across endpoints and navbar', async () => {
+    const logoRes = await app.request('/azmd-logo.svg', {}, env);
     expect(logoRes.status).toBe(200);
     const svg = await logoRes.text();
     expect(svg).toContain('viewBox="0 0 64 64"');
     expect(svg).toContain('#10B981');
 
+    const legacyLogoRes = await app.request('/marksync-logo.svg', {}, env);
+    expect(legacyLogoRes.status).toBe(200);
+
+    const icoRes = await app.request('/favicon.ico', {}, env);
+    expect(icoRes.status).toBe(200);
+    expect(icoRes.headers.get('Content-Type')).toContain('image/x-icon');
+
     const landing = await (await app.request('/', {}, env)).text();
     expect(landing).toContain('viewBox="0 0 64 64"');
+    expect(landing).toContain('class="azmd-lockup"');
     expect(landing).toContain('#10B981');
   });
 });

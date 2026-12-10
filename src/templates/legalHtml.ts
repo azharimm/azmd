@@ -5,7 +5,7 @@ import {
   DESIGN_FONTS_HTML,
   DESIGN_ICONS_SPRITE,
   DESIGN_TOKENS_CSS,
-  MARKSYNC_LOGO_SVG,
+  AZMD_LOCKUP_SVG,
   THEME_BOOT_SCRIPT,
   escapeHtml,
 } from "./designSystem.js";
@@ -117,12 +117,12 @@ html[data-theme="light"] .theme-btn .moon{transform:none;opacity:1}
 export function renderLegalHtml(page: LegalPageType, user?: UserSession | null): string {
   const isPrivacy = page === "privacy";
   const title = isPrivacy
-    ? "Privacy Policy — MarkSync"
-    : "Terms of Service — MarkSync";
+    ? "Privacy Policy — AzMD"
+    : "Terms of Service — AzMD";
   const pageHeading = isPrivacy ? "Privacy Policy" : "Terms of Service";
   const metaDescription = isPrivacy
-    ? "Learn how MarkSync collects, uses, and safeguards your document data and personal information in our real-time Markdown collaboration platform."
-    : "Review the Terms of Service for using MarkSync, our collaborative Markdown workspace, detailing user rights, acceptable use, and service policies.";
+    ? "Learn how AzMD collects, uses, and safeguards your document data and personal information in our real-time Markdown collaboration platform."
+    : "Review the Terms of Service for using AzMD, our collaborative Markdown workspace, detailing user rights, acceptable use, and service policies.";
   const canonicalUrl = `${SITE_URL}/${isPrivacy ? "privacy" : "terms"}`;
   const effectiveDate = "November 26, 2026";
 
@@ -156,10 +156,11 @@ export function renderLegalHtml(page: LegalPageType, user?: UserSession | null):
   <meta name="theme-color" content="#10b981">
   ${THEME_BOOT_SCRIPT}
   <link rel="canonical" href="${canonicalUrl}">
-  <link rel="icon" type="image/svg+xml" href="/marksync-logo.svg">
+  <link rel="icon" type="image/svg+xml" href="/azmd-logo.svg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <meta property="og:type" content="article">
-  <meta property="og:site_name" content="MarkSync">
+  <meta property="og:site_name" content="AzMD">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${metaDescription}">
   <meta property="og:url" content="${canonicalUrl}">
@@ -184,7 +185,7 @@ ${LEGAL_CSS}
   <!-- ========================================================================= -->
   <header class="nav">
     <div class="wrap nav-in">
-      <a href="/" class="logo" aria-label="MarkSync home">${MARKSYNC_LOGO_SVG}<span class="logo-name"><b>MarkSync<span>.md</span></b><small>Legal</small></span></a>
+      <a href="/" class="logo" aria-label="AzMD home">${AZMD_LOCKUP_SVG}</a>
 
       <nav class="legal-tabs" aria-label="Legal documents">${tabsHtml}</nav>
 
@@ -231,15 +232,15 @@ ${LEGAL_CSS}
           <svg class="i i-lg"><use href="#i-shield-check"/></svg>
           <div>
             <p class="legal-callout-title">Privacy Summary at a Glance</p>
-            <p>MarkSync is built on privacy-first collaboration. We collect only what is necessary to authenticate your account (via Google OAuth), sync your Markdown documents across collaborators in real time, and safeguard our services against unauthorized access. We never sell your data or use your private document text for third-party model training.</p>
+            <p>AzMD is built on privacy-first collaboration. We collect only what is necessary to authenticate your account (via Google OAuth), sync your Markdown documents across collaborators in real time, and safeguard our services against unauthorized access. We never sell your data or use your private document text for third-party model training.</p>
           </div>
         </div>
 
         <!-- SECTION 1 -->
         <section class="legal-section">
           <h2><span class="legal-num">01.</span><span>Introduction & Scope</span></h2>
-          <p>Welcome to <strong>MarkSync</strong> ("we", "us", or "our"), accessible at <strong>marksync.my.id</strong>. MarkSync is a modern, real-time Markdown collaboration platform powered by Cloudflare Workers, Durable Objects, and Yjs CRDT technology.</p>
-          <p>This Privacy Policy explains how we collect, store, process, and protect your information when you access or use our website, real-time collaboration services, APIs, and associated web tools (collectively, the "Services"). By accessing or using MarkSync, you acknowledge that you have read and understood this Privacy Policy.</p>
+          <p>Welcome to <strong>AzMD</strong> ("we", "us", or "our"), accessible at <strong>marksync.my.id</strong>. AzMD is a modern, real-time Markdown collaboration platform powered by Cloudflare Workers, Durable Objects, and Yjs CRDT technology.</p>
+          <p>This Privacy Policy explains how we collect, store, process, and protect your information when you access or use our website, real-time collaboration services, APIs, and associated web tools (collectively, the "Services"). By accessing or using AzMD, you acknowledge that you have read and understood this Privacy Policy.</p>
         </section>
 
         <!-- SECTION 2 -->
@@ -257,7 +258,7 @@ ${LEGAL_CSS}
             </div>
             <div>
               <h3><svg class="i ic-amber"><use href="#i-activity"/></svg><span>C. Technical & Security Logs</span></h3>
-              <p>When you connect to MarkSync, our edge servers receive standard network transmission metadata: client IP address, browser user-agent, referrers, request timestamps, and transient connection tokens. IP addresses are utilized for rate-limiting, DDoS mitigation, and abuse prevention.</p>
+              <p>When you connect to AzMD, our edge servers receive standard network transmission metadata: client IP address, browser user-agent, referrers, request timestamps, and transient connection tokens. IP addresses are utilized for rate-limiting, DDoS mitigation, and abuse prevention.</p>
             </div>
             <div>
               <h3><svg class="i ic-indigo"><use href="#i-cookie"/></svg><span>D. Cookies & Local Storage</span></h3>
@@ -281,12 +282,12 @@ ${LEGAL_CSS}
         <!-- SECTION 4 -->
         <section class="legal-section">
           <h2><span class="legal-num">04.</span><span>Data Storage, Security & Cloud Architecture</span></h2>
-          <p>MarkSync is architected on Cloudflare's global edge cloud infrastructure:</p>
+          <p>AzMD is architected on Cloudflare's global edge cloud infrastructure:</p>
           <ul class="legal-ul">
             <li><strong>Edge Execution:</strong> Server logic executes within Cloudflare Workers isolates with strict sandboxing.</li>
             <li><strong>Stateful Real-Time Rooms:</strong> Active document rooms are coordinated via Cloudflare Durable Objects maintaining in-memory CRDT state with transactional disk backups.</li>
             <li><strong>Relational Persistence:</strong> Document metadata, permissions, and version records reside in Cloudflare D1 (distributed SQL database).</li>
-            <li><strong>Encryption in Transit:</strong> All data transmissions between your browser and MarkSync are encrypted using Transport Layer Security (TLS 1.3 / HTTPS) and secure WebSockets (WSS).</li>
+            <li><strong>Encryption in Transit:</strong> All data transmissions between your browser and AzMD are encrypted using Transport Layer Security (TLS 1.3 / HTTPS) and secure WebSockets (WSS).</li>
           </ul>
         </section>
 
@@ -310,7 +311,7 @@ ${LEGAL_CSS}
         <!-- SECTION 6 -->
         <section class="legal-section">
           <h2><span class="legal-num">06.</span><span>Data Retention, Export & Deletion</span></h2>
-          <p>You retain full control over your content on MarkSync:</p>
+          <p>You retain full control over your content on AzMD:</p>
           <ul class="legal-ul">
             <li><strong>Export:</strong> You may export any of your documents, including prior snapshot versions, at any time as raw Markdown (<code>.md</code>) or formatted HTML (<code>.html</code>).</li>
             <li><strong>Document Deletion:</strong> When a document owner deletes a document, all associated document text, comments, suggestions, and version snapshots are purged from our primary database and active Durable Object storage.</li>
@@ -340,21 +341,21 @@ ${LEGAL_CSS}
           <svg class="i i-lg"><use href="#i-scale"/></svg>
           <div>
             <p class="legal-callout-title">Terms Summary at a Glance</p>
-            <p>You own all rights to the Markdown documents and content you create on MarkSync. By using MarkSync, you agree to respect community safety, avoid abusive or malicious activities, and use our collaboration infrastructure in compliance with applicable laws.</p>
+            <p>You own all rights to the Markdown documents and content you create on AzMD. By using AzMD, you agree to respect community safety, avoid abusive or malicious activities, and use our collaboration infrastructure in compliance with applicable laws.</p>
           </div>
         </div>
 
         <!-- SECTION 1 -->
         <section class="legal-section">
           <h2><span class="legal-num">01.</span><span>Acceptance of Terms</span></h2>
-          <p>These Terms of Service ("Terms") constitute a legally binding agreement between you ("User", "you", or "your") and <strong>MarkSync</strong> ("we", "us", or "our") governing your access to and use of <strong>marksync.my.id</strong> and our collaborative editing services.</p>
-          <p>By creating an account, signing in with Google, or accessing any document hosted on MarkSync, you agree to be bound by these Terms. If you do not agree to these Terms, you must immediately discontinue use of the Services.</p>
+          <p>These Terms of Service ("Terms") constitute a legally binding agreement between you ("User", "you", or "your") and <strong>AzMD</strong> ("we", "us", or "our") governing your access to and use of <strong>marksync.my.id</strong> and our collaborative editing services.</p>
+          <p>By creating an account, signing in with Google, or accessing any document hosted on AzMD, you agree to be bound by these Terms. If you do not agree to these Terms, you must immediately discontinue use of the Services.</p>
         </section>
 
         <!-- SECTION 2 -->
         <section class="legal-section">
           <h2><span class="legal-num">02.</span><span>Service Description</span></h2>
-          <p>MarkSync provides an edge-native, real-time Markdown editing workspace featuring:</p>
+          <p>AzMD provides an edge-native, real-time Markdown editing workspace featuring:</p>
           <ul class="legal-ul">
             <li><strong>Collaborative Editing:</strong> Simultaneous multiplayer editing powered by Conflict-free Replicated Data Types (Yjs CRDTs).</li>
             <li><strong>Suggestions & Review:</strong> Git-style track-changes, inline diff comparisons, and review workflows (Accept / Reject / Withdraw).</li>
@@ -368,20 +369,20 @@ ${LEGAL_CSS}
         <section class="legal-section">
           <h2><span class="legal-num">03.</span><span>User Accounts & Security</span></h2>
           <p>Access to authenticated features requires signing in through Google Identity OAuth. You are responsible for maintaining the security of your Google account credentials and for all activities that occur under your session.</p>
-          <p>You agree to notify us immediately if you discover any unauthorized use of your account or security breach relating to MarkSync.</p>
+          <p>You agree to notify us immediately if you discover any unauthorized use of your account or security breach relating to AzMD.</p>
         </section>
 
         <!-- SECTION 4 -->
         <section class="legal-section">
           <h2><span class="legal-num">04.</span><span>Content Ownership & Intellectual Property</span></h2>
-          <p><strong>You retain 100% ownership of your content.</strong> MarkSync does not claim any intellectual property rights, copyright, or ownership in the Markdown documents, text, images, or files you create or upload to the platform.</p>
-          <p>By using MarkSync, you grant us solely the limited, non-exclusive license to transmit, store, synchronize, display, and process your content as strictly necessary to operate the Services and provide real-time collaboration features to you and your chosen collaborators.</p>
+          <p><strong>You retain 100% ownership of your content.</strong> AzMD does not claim any intellectual property rights, copyright, or ownership in the Markdown documents, text, images, or files you create or upload to the platform.</p>
+          <p>By using AzMD, you grant us solely the limited, non-exclusive license to transmit, store, synchronize, display, and process your content as strictly necessary to operate the Services and provide real-time collaboration features to you and your chosen collaborators.</p>
         </section>
 
         <!-- SECTION 5 -->
         <section class="legal-section">
           <h2><span class="legal-num">05.</span><span>Sharing, Roles & Public Links</span></h2>
-          <p>MarkSync provides permission controls for documents:</p>
+          <p>AzMD provides permission controls for documents:</p>
           <ul class="legal-ul">
             <li><strong>Owner:</strong> Has full administrative control, including permission management, document deletion, and version restoration.</li>
             <li><strong>Editor:</strong> Authorized to propose changes, make suggestions, add comments, and edit content according to document mode policies.</li>
@@ -393,7 +394,7 @@ ${LEGAL_CSS}
         <!-- SECTION 6 -->
         <section class="legal-section">
           <h2><span class="legal-num">06.</span><span>Acceptable Use Policy</span></h2>
-          <p>You agree not to misuse MarkSync. Specifically, you may not:</p>
+          <p>You agree not to misuse AzMD. Specifically, you may not:</p>
           <ul class="legal-ul">
             <li>Upload or publish unlawful, defamatory, harassing, or fraudulent content.</li>
             <li>Distribute malware, ransomware, phishing scripts, or harmful code via Markdown links or embedded HTML.</li>
@@ -406,7 +407,7 @@ ${LEGAL_CSS}
         <!-- SECTION 7 -->
         <section class="legal-section">
           <h2><span class="legal-num">07.</span><span>Service Availability & Modifications</span></h2>
-          <p>While we strive for 99.9% uptime, MarkSync is provided on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis. We reserve the right to modify, upgrade, suspend, or discontinue parts of the Services at any time to improve system performance or security.</p>
+          <p>While we strive for 99.9% uptime, AzMD is provided on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis. We reserve the right to modify, upgrade, suspend, or discontinue parts of the Services at any time to improve system performance or security.</p>
           <p>We recommend regularly utilizing our Markdown and HTML export features to maintain local backups of critical documentation.</p>
         </section>
 
@@ -414,9 +415,9 @@ ${LEGAL_CSS}
         <section class="legal-section">
           <h2><span class="legal-num">08.</span><span>Disclaimers & Limitation of Liability</span></h2>
           <p class="legal-kicker">Disclaimer of Warranties</p>
-          <p>To the maximum extent permitted by applicable law, MarkSync and its creators disclaim all warranties, whether express or implied, including warranties of merchantability, fitness for a particular purpose, and non-infringement.</p>
+          <p>To the maximum extent permitted by applicable law, AzMD and its creators disclaim all warranties, whether express or implied, including warranties of merchantability, fitness for a particular purpose, and non-infringement.</p>
           <p class="legal-kicker">Limitation of Liability</p>
-          <p>In no event shall MarkSync, its operators, or affiliates be liable for any indirect, incidental, special, consequential, or punitive damages (including loss of data, profits, or goodwill) arising out of or connected with your use of the Services.</p>
+          <p>In no event shall AzMD, its operators, or affiliates be liable for any indirect, incidental, special, consequential, or punitive damages (including loss of data, profits, or goodwill) arising out of or connected with your use of the Services.</p>
         </section>
 
         <!-- SECTION 9 -->
@@ -434,7 +435,7 @@ ${LEGAL_CSS}
 
       <!-- Back to top and quick links -->
       <div class="legal-back">
-        <a href="/"><svg class="i i-sm"><use href="#i-arrow-left"/></svg><span>Back to MarkSync Home</span></a>
+        <a href="/"><svg class="i i-sm"><use href="#i-arrow-left"/></svg><span>Back to AzMD Home</span></a>
         <div class="legal-back-links">
           <a href="/terms" class="${!isPrivacy ? "is-cur" : ""}">Terms of Service</a>
           <span>·</span>
@@ -452,7 +453,7 @@ ${LEGAL_CSS}
   <!-- ========================================================================= -->
   <footer class="foot">
     <div class="wrap foot-in">
-      <div><span class="mono foot-brand"># MarkSync.md</span><span>— Real-time Markdown Collaboration Platform</span></div>
+      <div><span class="mono foot-brand"># AzMD</span><span>— Real-time Markdown Collaboration Platform</span></div>
       <nav aria-label="Footer">
         <a href="/">Home</a>
         <a href="${isLoggedIn ? "/app" : "/auth/google"}">Workspace</a>

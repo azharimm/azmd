@@ -12,6 +12,7 @@ import { UserInboxDO } from './durable-objects/UserInboxDO.js';
 import { TAILWIND_CSS, TAILWIND_CSS_VERSION } from './generated/tailwindCss.js';
 import { OG_IMAGE_PNG_BASE64 } from './generated/ogImage.js';
 import { APPLE_TOUCH_ICON_PNG_BASE64 } from './generated/appleTouchIcon.js';
+import { FAVICON_ICO_BASE64 } from './generated/faviconIco.js';
 // @ts-ignore
 import collabBundle from '../public/collab.bundle.js' with { type: 'text' };
 
@@ -140,7 +141,7 @@ const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" heigh
   <rect width="1200" height="630" fill="url(#bg)"/>
   <circle cx="1050" cy="110" r="220" fill="#10b981" fill-opacity="0.12"/>
   <circle cx="140" cy="560" r="180" fill="#38bdf8" fill-opacity="0.08"/>
-  <g transform="translate(80, 78)">
+  <g transform="translate(80, 78) scale(1.15)">
     <rect width="64" height="64" rx="14.08" fill="#10B981"/>
     <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20.9 14.1V49.9" stroke-width="6.2"/>
@@ -149,8 +150,13 @@ const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" heigh
       <path d="M11.3 38.8H50.5" stroke-width="5.95"/>
       <path d="M47.35 24.9A5.35 5.35 0 1 0 42.5 17.29" stroke-width="5.5"/>
     </g>
+    <g transform="translate(78.468 50)">
+      <path d="M0.532 0 12.709 -36H22.663L34.84 0H26.674L24.258 -7.345H11.066L8.65 0ZM13.144 -13.868H22.18L17.686 -27.737Z" fill="#F1F5F9"/>
+      <path transform="translate(33.922 0)" d="M0.532 0V-5.799L13.53 -20.102H1.16V-26.384H23.195V-20.585L10.583 -6.282H23.243V0Z" fill="#F1F5F9"/>
+      <path transform="translate(55.667 0)" d="M3.189 0V-36H10.438L22.18 -20.392L33.632 -36H40.881V0H33.391V-23.195L22.518 -9.181H21.552L10.679 -23.726V0Z" fill="#34D399"/>
+      <path transform="translate(98.287 0)" d="M3.189 0V-36H14.932Q20.779 -36 25.079 -33.681Q29.38 -31.361 31.748 -27.302Q34.115 -23.243 34.115 -18.024Q34.115 -12.805 31.748 -8.722Q29.38 -4.639 25.079 -2.319Q20.779 0 14.932 0ZM10.679 -6.523H15.125Q18.652 -6.523 21.213 -7.949Q23.774 -9.374 25.2 -11.96Q26.626 -14.545 26.626 -18.024Q26.626 -21.552 25.2 -24.113Q23.774 -26.674 21.213 -28.075Q18.652 -29.477 15.125 -29.477H10.679Z" fill="#34D399"/>
+    </g>
   </g>
-  <text x="164" y="124" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="40" font-weight="800" fill="#f8fafc">MarkSync</text>
   <text x="80" y="300" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="66" font-weight="800" fill="#f8fafc">Real-time Markdown</text>
   <text x="80" y="382" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="66" font-weight="800" fill="#34d399">collaboration.</text>
   <text x="80" y="462" font-family="Inter, Arial, sans-serif" font-size="26" fill="#94a3b8">Live editing · Git-style suggestions · Comments · Version history · Export</text>
@@ -160,6 +166,7 @@ const OG_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" heigh
 
 const OG_IMAGE_PNG = Uint8Array.from(atob(OG_IMAGE_PNG_BASE64), (ch) => ch.charCodeAt(0));
 const APPLE_TOUCH_ICON_PNG = Uint8Array.from(atob(APPLE_TOUCH_ICON_PNG_BASE64), (ch) => ch.charCodeAt(0));
+const FAVICON_ICO = Uint8Array.from(atob(FAVICON_ICO_BASE64), (ch) => ch.charCodeAt(0));
 
 app.get('/og-image.png', (c) => {
   return c.body(OG_IMAGE_PNG, 200, {
@@ -170,6 +177,13 @@ app.get('/og-image.png', (c) => {
 
 app.get('/og-image.svg', (c) => {
   return c.body(OG_IMAGE_SVG, 200, {
+    'Content-Type': 'image/svg+xml',
+    'Cache-Control': 'public, max-age=86400',
+  });
+});
+
+app.get('/azmd-logo.svg', (c) => {
+  return c.body(LOGO_SVG, 200, {
     'Content-Type': 'image/svg+xml',
     'Cache-Control': 'public, max-age=86400',
   });
@@ -190,8 +204,8 @@ app.get('/logo.svg', (c) => {
 });
 
 app.get('/favicon.ico', (c) => {
-  return c.body(LOGO_SVG, 200, {
-    'Content-Type': 'image/svg+xml',
+  return c.body(FAVICON_ICO, 200, {
+    'Content-Type': 'image/x-icon',
     'Cache-Control': 'public, max-age=86400',
   });
 });
@@ -262,7 +276,7 @@ app.get('/sitemap.xml', (c) => {
 app.get('/api/health', (c) => {
   return c.json({
     status: 'ok',
-    name: 'MarkSync.md',
+    name: 'AzMD',
     phase: 'Phase 3: Real-time Engine (Durable Objects + Yjs + Presence & Multi-cursor)',
     version: '3.0.0',
     timestamp: new Date().toISOString(),
